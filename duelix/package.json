@@ -1,0 +1,13 @@
+{
+  "name": "duelix",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Duelix room server with HoarfenLabs 1v1 web client",
+  "main": "duelix-server.js",
+  "scripts": {
+    "start": "node duelix-server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

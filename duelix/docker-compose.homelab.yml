@@ -1,0 +1,12 @@
+services:
+  duelix:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: duelix-web
+    restart: unless-stopped
+    environment:
+      PORT: 8100
+      OMNI_URL: ${OMNI_URL}
+    ports:
+      - "8100:8100"

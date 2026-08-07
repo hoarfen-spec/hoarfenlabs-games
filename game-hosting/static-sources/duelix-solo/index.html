@@ -1,0 +1,1790 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0b0d17">
+<title>Duelix</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230b0d17'/%3E%3Ctext x='50' y='74' text-anchor='middle' font-family='Arial' font-size='66' font-weight='900' fill='%23f5c542'%3ED%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0b0d17; --card:#161a2e; --card2:#1e2340; --txt:#eef0ff; --dim:#9aa0c0;
+    --gold:#f5c542; --gold2:#ffdd7a; --p1:#4da3ff; --p2:#ff6b6b; --ok:#39d98a; --danger:#ff5470;
+    --marvel:#e23636; --dc:#0476f2; --anime:#a259ff;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  button, .btn, .chip, .r-edit, .quick button{touch-action:manipulation; -webkit-user-select:none; user-select:none;}
+  body{background:radial-gradient(1200px 600px at 50% -100px, #1b2040 0%, var(--bg) 55%) fixed, var(--bg); color:var(--txt); font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; min-height:100vh; padding-bottom:74px;}
+  #wall{position:fixed; inset:0; z-index:0; display:none; flex-wrap:wrap; overflow:hidden; align-content:flex-start; pointer-events:none;}
+  #wall.on{display:flex;}
+  #wall img{width:12.5vw; height:16vw; object-fit:cover; filter:brightness(.75) saturate(1.05);}
+  #wall::after{content:''; position:absolute; inset:0; background:linear-gradient(180deg, rgba(11,13,23,.60) 0%, rgba(11,13,23,.78) 45%, rgba(11,13,23,.96) 100%);}
+  #wall.soft img{filter:brightness(.55) saturate(.9);}
+  #wall.soft::after{background:linear-gradient(180deg, rgba(11,13,23,.84) 0%, rgba(11,13,23,.91) 45%, rgba(11,13,23,.97) 100%);}
+  .chip{display:inline-block; margin:3px 6px 3px 0; padding:6px 12px; border-radius:16px; border:1px solid #3a4070; background:var(--card2); color:var(--txt); font-size:.8rem; cursor:pointer;}
+  .view{display:none; max-width:480px; margin:0 auto; position:relative; z-index:1;}
+  .view.active{display:block;}
+  .screen{display:none; padding:16px 14px 30px;}
+  .screen.active{display:block;}
+  .pad{padding:16px 14px 30px;}
+  h1{font-size:1.55rem; text-align:center; margin:16px 0 4px; letter-spacing:.5px;}
+  .logo{font-size:2rem; text-align:center; margin-top:14px;}
+  .title-grad{background:linear-gradient(90deg, var(--gold2), var(--gold), #e8963a); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .sub{text-align:center; color:var(--dim); font-size:.88rem; margin-bottom:18px;}
+  .card{background:linear-gradient(160deg, #191e36 0%, var(--card) 100%); border-radius:18px; padding:16px; margin-bottom:14px; border:1px solid #2b3054; box-shadow:0 6px 18px rgba(0,0,0,.35);}
+  .btn{display:block; width:100%; padding:14px; border:none; border-radius:14px; font-size:1.05rem; font-weight:800; cursor:pointer; color:#231a02; background:linear-gradient(135deg, var(--gold2), var(--gold) 55%, #e8a83a); margin-top:10px; box-shadow:0 4px 14px rgba(245,197,66,.25); transition:transform .08s;}
+  .btn:active{transform:scale(.97);}
+  .btn.secondary{background:var(--card2); color:var(--txt); border:1px solid #3a4070; box-shadow:none;}
+  .btn.danger{background:linear-gradient(135deg,#ff7a8c,var(--danger)); color:#fff; box-shadow:none;}
+  .btn.small{padding:9px; font-size:.85rem; margin-top:6px;}
+  .btn:disabled{opacity:.35;}
+  input[type=text], input[type=number], input[type=url], select{width:100%; padding:11px; border-radius:11px; border:1px solid #3a4070; background:var(--card2); color:var(--txt); font-size:1rem;}
+  label{font-size:.78rem; color:var(--dim); display:block; margin:9px 0 4px;}
+  .badge{display:inline-block; padding:3px 10px; border-radius:20px; font-size:.68rem; font-weight:700; letter-spacing:.5px; text-transform:uppercase;}
+  .badge.Marvel{background:var(--marvel);} .badge.DC{background:var(--dc);} .badge.Anime{background:var(--anime);}
+  .badge.PT{background:#0a7d40;} .badge.BR{background:#d4a900; color:#241d02;} .badge.MUNDO{background:#7b5cd6;}
+  .badge.sub{background:transparent; border:1px solid #4a5188; color:#b9bfe6; text-transform:none; letter-spacing:.2px;}
+  .toggle-row{display:flex; align-items:center; justify-content:space-between; margin-top:12px; padding:10px 12px; background:var(--card2); border-radius:12px; border:1px solid #3a4070;}
+  .toggle-row span{font-size:.85rem;}
+  .switch{position:relative; width:48px; height:26px; flex-shrink:0;}
+  .switch input{opacity:0; width:0; height:0;}
+  .slider{position:absolute; inset:0; background:#3a4070; border-radius:26px; cursor:pointer; transition:.2s;}
+  .slider::before{content:''; position:absolute; width:20px; height:20px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.2s;}
+  .switch input:checked + .slider{background:var(--gold);}
+  .switch input:checked + .slider::before{transform:translateX(22px);}
+  .char-top{display:flex; gap:12px; align-items:center;}
+  .char-pic{width:92px; height:108px; border-radius:14px; background:linear-gradient(135deg,#2b2f52,#3d2b52); display:flex; align-items:center; justify-content:center; font-size:2rem; font-weight:800; overflow:hidden; flex-shrink:0; color:#7d84b8; border:1px solid #3a4070;}
+  .char-pic img{width:100%; height:100%; object-fit:cover;}
+  .char-name{font-size:1.3rem; font-weight:800; margin:6px 0 2px;}
+  .trait{margin-top:6px; font-size:.76rem; color:var(--gold); line-height:1.35;}
+  .stats{display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-top:12px;}
+  .stat{background:var(--card2); border-radius:10px; padding:8px 4px; text-align:center; border:1px solid #2b3054;}
+  .stat b{display:block; font-size:1.05rem;} .stat span{font-size:.58rem; color:var(--dim); text-transform:uppercase;}
+  .stats-hidden{margin-top:12px; text-align:center; color:var(--dim); font-size:.85rem; padding:12px; background:var(--card2); border-radius:10px; border:1px dashed #3a4070;}
+  .wallets{display:flex; gap:10px; margin-bottom:12px;}
+  .wallet{flex:1; background:var(--card); border-radius:14px; padding:10px; text-align:center; border:2px solid #2b3054;}
+  .wallet.turn{border-color:var(--gold); box-shadow:0 0 14px rgba(245,197,66,.25);}
+  .wallet .wname{font-size:.8rem; font-weight:700;}
+  .wallet .wbal{font-size:1.1rem; font-weight:800;}
+  .wallet .wteam{font-size:.68rem; color:var(--dim);}
+  .wallet.w0 .wname{color:var(--p1);} .wallet.w1 .wname{color:var(--p2);}
+  .bid-status{text-align:center; padding:10px; background:var(--card2); border-radius:12px; margin:10px 0; font-size:.92rem; border:1px solid #2b3054;}
+  .bid-amount{font-size:1.7rem; font-weight:800; color:var(--gold);}
+  .quick{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:10px;}
+  .quick button{padding:10px 0; border-radius:10px; border:1px solid #3a4070; background:var(--card2); color:var(--txt); font-weight:700; font-size:.88rem; cursor:pointer;}
+  .quick button:disabled{opacity:.3;}
+  .progress{text-align:center; color:var(--dim); font-size:.78rem; margin-bottom:8px;}
+  .team-list{margin-top:8px;}
+  .team-item{display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:var(--card2); border-radius:10px; margin-bottom:6px; font-size:.88rem;}
+  .team-item .price{color:var(--gold); font-weight:700;}
+  .phase{margin-bottom:16px;}
+  .phase-title{display:flex; align-items:center; gap:10px; font-size:1rem; font-weight:800; margin:14px 0 10px; color:var(--gold);}
+  .phase-title::before, .phase-title::after{content:''; flex:1; height:1px; background:linear-gradient(90deg, transparent, #4a5188);}
+  .phase-title::after{background:linear-gradient(90deg, #4a5188, transparent);}
+  .fight{border-left:4px solid var(--gold); padding:12px; background:var(--card2); border-radius:0 14px 14px 0; margin-bottom:12px; box-shadow:0 3px 10px rgba(0,0,0,.25);}
+  .fight p{font-size:.86rem; color:#cdd2ee; line-height:1.45;}
+  .fight .fwin{margin-top:8px; font-weight:800; font-size:.9rem;}
+  .vs-row{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;}
+  .vs-row .fname{font-weight:800; font-size:.98rem;}
+  .vs-row .fname.a{color:var(--p1);} .vs-row .fname.b{color:var(--p2);}
+  .vs-chip{color:var(--dim); font-size:.7rem; border:1px solid #3a4070; padding:2px 8px; border-radius:12px;}
+  .bye{font-size:.8rem; color:var(--dim); text-align:center; margin-bottom:8px;}
+  .surv{font-size:.83rem; text-align:center; padding:8px; background:var(--card); border-radius:10px; margin-top:4px; border:1px solid #2b3054;}
+  .scorebar{display:flex; justify-content:center; gap:14px; font-size:1.15rem; font-weight:800; margin:10px 0;}
+  .champion{text-align:center; padding:20px 16px; position:relative; overflow:hidden; border-color:var(--gold);}
+  .champion .trophy{font-size:3rem;}
+  .champion h2{font-size:1.4rem; margin:8px 0;}
+  .hero-card{position:relative; border:2px solid var(--gold); box-shadow:0 0 24px rgba(245,197,66,.25); text-align:center; overflow:hidden;}
+  .hero-pic{width:150px; height:180px; border-radius:16px; margin:6px auto 10px; background:linear-gradient(135deg,#2b2f52,#3d2b52); display:flex; align-items:center; justify-content:center; font-size:2.6rem; font-weight:800; color:#7d84b8; overflow:hidden; border:3px solid var(--gold); animation:glow 1.8s ease-in-out infinite alternate;}
+  .hero-pic img{width:100%; height:100%; object-fit:cover;}
+  @keyframes glow{from{box-shadow:0 0 16px rgba(245,197,66,.35);} to{box-shadow:0 0 42px rgba(245,197,66,.75);}}
+  .hero-crown{font-size:1.8rem; margin-bottom:-6px;}
+  .hero-name{font-size:1.35rem; font-weight:800; color:var(--gold);}
+  .hero-journey{font-size:.88rem; color:#e8e2c8; line-height:1.6; margin-top:10px; text-align:left;}
+  .confetti{position:fixed; top:-12px; z-index:50; width:9px; height:14px; opacity:.9; animation:fall linear forwards; pointer-events:none;}
+  @keyframes fall{to{transform:translateY(105vh) rotate(720deg); opacity:.6;}}
+  .nav{position:fixed; bottom:0; left:0; right:0; display:flex; background:rgba(15,17,30,.92); backdrop-filter:blur(10px); border-top:1px solid #2b3054; z-index:40;}
+  .nav button{flex:1; padding:10px 0 8px; background:none; border:none; color:var(--dim); font-size:.72rem; cursor:pointer;}
+  .nav button .ico{display:block; font-size:1.3rem; margin-bottom:2px; transition:transform .15s;}
+  .nav button.on{color:var(--gold);}
+  .nav button.on .ico{transform:translateY(-2px) scale(1.15);}
+  .r-row{display:flex; align-items:center; gap:10px; padding:8px 10px; background:var(--card); border:1px solid #2b3054; border-radius:14px; margin-bottom:8px;}
+  .r-pic{width:46px; height:56px; border-radius:9px; background:linear-gradient(135deg,#2b2f52,#3d2b52); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:.85rem; color:#7d84b8; overflow:hidden; flex-shrink:0;}
+  .r-pic img{width:100%; height:100%; object-fit:cover;}
+  .r-info{flex:1; min-width:0;}
+  .r-name{font-weight:700; font-size:.92rem;}
+  .r-sub{font-size:.66rem; color:#b9bfe6;}
+  .r-stats{font-size:.68rem; color:var(--dim);}
+  .r-trait{font-size:.66rem; color:var(--gold);}
+  .r-edit{background:var(--card2); border:1px solid #3a4070; color:var(--txt); border-radius:9px; padding:8px 11px; cursor:pointer; font-size:.8rem;}
+  .r-mod{font-size:.62rem; color:var(--ok);}
+  .grp{font-size:1rem; font-weight:800; margin:16px 0 8px;}
+  .modal-bg{display:none; position:fixed; inset:0; background:rgba(0,0,0,.75); z-index:60; overflow-y:auto;}
+  .modal-bg.open{display:block;}
+  .modal{max-width:440px; margin:30px auto; background:var(--card); border-radius:18px; padding:18px; border:1px solid #3a4070;}
+  .stat-grid{display:grid; grid-template-columns:repeat(5,1fr); gap:6px;}
+  .stat-grid input{padding:8px 4px; text-align:center; font-size:.9rem;}
+  .stat-grid label{margin:0 0 3px; font-size:.6rem; text-align:center;}
+  .h-row{padding:12px; background:var(--card); border:1px solid #2b3054; border-radius:14px; margin-bottom:10px; cursor:pointer;}
+  .h-date{font-size:.7rem; color:var(--dim);}
+  .h-main{font-size:.95rem; font-weight:700; margin:3px 0;}
+  .h-sub{font-size:.78rem; color:var(--dim);}
+  .empty{text-align:center; color:var(--dim); padding:40px 20px; font-size:.9rem;}
+  .reveal-anim{animation:pop .35s ease;}
+  @keyframes pop{0%{transform:scale(.85); opacity:0;} 100%{transform:scale(1); opacity:1;}}
+</style>
+</head>
+<body>
+
+<div id="wall"></div>
+
+<!-- ================= VISTA: JOGAR ================= -->
+<div class="view active" id="view-play">
+
+  <div class="screen active" id="s-start">
+    <div style="text-align:center; margin-top:14px;">
+      <svg width="92" height="92" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" aria-label="Duelix">
+        <defs>
+          <linearGradient id="lgold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#ffdd7a"/><stop offset=".55" stop-color="#f5c542"/><stop offset="1" stop-color="#e8963a"/>
+          </linearGradient>
+          <linearGradient id="lbg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#1b2040"/><stop offset="1" stop-color="#0b0d17"/>
+          </linearGradient>
+        </defs>
+        <polygon points="256,26 462,141 462,371 256,486 50,371 50,141" fill="url(#lbg)" stroke="url(#lgold)" stroke-width="14"/>
+        <polygon points="256,58 434,157 434,355 256,454 78,355 78,157" fill="none" stroke="#4a5188" stroke-width="3" opacity=".7"/>
+        <g stroke-linecap="round">
+          <g transform="rotate(45 256 256)">
+            <rect x="248" y="96" width="16" height="230" rx="8" fill="url(#lgold)"/>
+            <polygon points="256,66 274,102 238,102" fill="url(#lgold)"/>
+            <rect x="212" y="322" width="88" height="16" rx="8" fill="#b9bfe6"/>
+            <rect x="248" y="338" width="16" height="44" rx="8" fill="#b9bfe6"/>
+          </g>
+          <g transform="rotate(-45 256 256)">
+            <rect x="248" y="96" width="16" height="230" rx="8" fill="url(#lgold)"/>
+            <polygon points="256,66 274,102 238,102" fill="url(#lgold)"/>
+            <rect x="212" y="322" width="88" height="16" rx="8" fill="#b9bfe6"/>
+            <rect x="248" y="338" width="16" height="44" rx="8" fill="#b9bfe6"/>
+          </g>
+        </g>
+        <circle cx="256" cy="256" r="44" fill="#0b0d17" stroke="url(#lgold)" stroke-width="6"/>
+        <text x="256" y="278" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="60" font-weight="900" fill="url(#lgold)">D</text>
+      </svg>
+    </div>
+    <h1 class="title-grad">Duelix</h1>
+    <p class="sub">O leilão de lendas · 2 jogadores · 15 € cada · 10 personagens · 5 vs 5</p>
+    <div class="card">
+      <label>Mundo</label>
+      <select id="opt-world" onchange="changeWorld()">
+        <option value="herois">⚔️ Super-Heróis &amp; Anime</option>
+        <option value="escritoras">✒️ Escritoras (PT &amp; BR)</option>
+      </select>
+      <label>Nome do Jogador 1</label>
+      <input type="text" id="name1" value="Jogador 1" maxlength="14">
+      <label>Nome do Jogador 2</label>
+      <input type="text" id="name2" value="Jogador 2" maxlength="14">
+      <div id="recent-names" style="margin-top:8px;"></div>
+      <div class="toggle-row">
+        <span>👁 Mostrar stats no leilão</span>
+        <label class="switch"><input type="checkbox" id="opt-stats" onchange="saveOpts()"><span class="slider"></span></label>
+      </div>
+      <button class="btn" onclick="startGame()">Sortear 10 personagens 🎲</button>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:8px;">📜 Regras</h3>
+      <p style="font-size:.84rem; color:var(--dim); line-height:1.5;">
+        São sorteadas 10 personagens de um roster de 120 (Marvel, DC e Anime: One Piece, Dragon Ball
+        e Death Note — incluindo lendas... e alguns falhados adoráveis).
+        Quem começa a ronda licita primeiro (mín. 0,01 €); o adversário sobe ou passa. Cada equipa fecha com 5.
+        A batalha tem duas fases: primeiro <b>5 duelos individuais</b> por posição de compra; depois os
+        sobreviventes de cada equipa juntam-se numa <b>batalha final de equipas</b>, com os stats
+        combinados — a vantagem numérica pesa, mas uma lenda sozinha pode virar tudo. No fim, cada
+        sobrevivente campeão tem direito ao seu momento de glória. As batalhas ficam gravadas no Histórico. 📜
+      </p>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:8px;">💾 Dados</h3>
+      <button class="btn secondary small" onclick="exportData()">📤 Exportar dados (histórico + edições)</button>
+      <button class="btn secondary small" onclick="document.getElementById('imp-file').click()">📥 Importar dados</button>
+      <input type="file" id="imp-file" accept="application/json,.json" style="display:none" onchange="importFile(event)">
+    </div>
+    <div class="card" style="text-align:center;">
+      <div style="font-size:1.4rem;">🛡️</div>
+      <div style="font-weight:800; color:var(--gold); margin:4px 0;">Criado por Hoarfen</div>
+      <p style="font-size:.8rem; color:var(--dim); line-height:1.55;">
+        Lenda não confirmada dos leilões ao cêntimo. Consta que guarda num armário um servidor
+        que julga duelos entre deuses, que defende publicamente que o Yamcha merece uma segunda
+        oportunidade, e que uma vez comprou o Super-Homem por 0,01 € — e ainda hoje se gaba disso.
+        Meio Marvel, meio DC, com o coração perdido algures na Grand Line e um Death Note cheio
+        de nomes de quem passa lances no último segundo. Tem uma única regra sagrada:
+        <b>sem choraminguices depois do leilão</b>.
+      </p>
+    </div>
+  </div>
+
+  <div class="screen" id="s-auction">
+    <div class="progress" id="auc-progress"></div>
+    <div class="wallets" id="wallets"></div>
+    <div class="card reveal-anim" id="char-card"></div>
+    <div class="bid-status" id="bid-status"></div>
+    <div class="card" id="bid-panel">
+      <label id="bid-label">A tua licitação (€)</label>
+      <input type="number" id="bid-input" step="0.01" min="0.01" inputmode="decimal">
+      <div class="quick" id="quick-bids"></div>
+      <button class="btn" id="btn-bid" onclick="placeBid()">Licitar</button>
+      <button class="btn danger" id="btn-pass" onclick="passBid()">Passar 🏳️</button>
+      <button class="btn secondary" onclick="feelingLucky()">🍀 Estou a sentir-me com sorte</button>
+    </div>
+    <div class="card" id="auto-panel" style="display:none;">
+      <p id="auto-msg" style="text-align:center; line-height:1.5;"></p>
+      <button class="btn" onclick="confirmAuto()">Continuar ➜</button>
+    </div>
+    <div style="text-align:center; margin-top:30px;">
+      <button onclick="undoLast()" style="background:none; border:none; color:#4a5188; font-size:.72rem; text-decoration:underline; cursor:pointer;">↩ anular última ação</button>
+    </div>
+  </div>
+
+  <div class="screen" id="s-sold">
+    <div class="card" style="text-align:center;">
+      <div style="font-size:2.5rem;">🔨</div>
+      <p id="sold-msg" style="font-size:1.02rem; line-height:1.6; margin-top:8px;"></p>
+      <button class="btn" id="btn-next-round" onclick="nextRound()">Próxima personagem ➜</button>
+    </div>
+    <div style="text-align:center; margin-top:30px;">
+      <button onclick="undoLast()" style="background:none; border:none; color:#4a5188; font-size:.72rem; text-decoration:underline; cursor:pointer;">↩ anular última ação</button>
+    </div>
+  </div>
+
+  <div class="screen" id="s-teams">
+    <h1>🛡️ Equipas fechadas</h1>
+    <p class="sub">Confronto por posição de compra</p>
+    <div id="teams-view"></div>
+    <button class="btn" onclick="startBattle()">Começar a batalha ⚔️</button>
+  </div>
+
+  <div class="screen" id="s-battle">
+    <h1 class="title-grad">⚔️ Torneio</h1>
+    <div class="scorebar" id="scorebar"></div>
+    <div id="phases"></div>
+    <button class="btn" id="btn-phase" onclick="nextPhase()">Fase 1 🔔</button>
+  </div>
+
+  <div class="screen" id="s-end">
+    <div class="card champion">
+      <div class="trophy">🏆</div>
+      <h2 id="champ-name" class="title-grad"></h2>
+      <p id="champ-score" style="color:var(--dim); font-size:.85rem;"></p>
+    </div>
+    <div id="heroes"></div>
+    <div class="card" id="api-check" style="font-size:.82rem; line-height:1.6;">🔎 A verificar resultados...</div>
+    <div class="card" id="end-summary"></div>
+    <button class="btn" onclick="resetToStart()">Jogar de novo 🔁</button>
+  </div>
+
+</div>
+
+<!-- ================= VISTA: HISTÓRICO ================= -->
+<div class="view" id="view-history">
+  <div class="pad">
+    <h1 class="title-grad">📜 Histórico</h1>
+    <p class="sub">Toca numa batalha para a rever</p>
+    <div id="history-list"></div>
+    <div id="history-detail" style="display:none;"></div>
+  </div>
+</div>
+
+<!-- ================= VISTA: ROSTER ================= -->
+<div class="view" id="view-roster">
+  <div class="pad">
+    <h1 class="title-grad">👥 Roster</h1>
+    <p class="sub" id="roster-sub">120 personagens · toca em ✏️ para editar stats, habilidade e fotos</p>
+    <button class="btn secondary small" onclick="loadRosterImages()">📷 Verificar fotos de todas</button>
+    <div id="roster-list"></div>
+  </div>
+</div>
+
+<!-- ================= MODAL: EDITOR ================= -->
+<div class="modal-bg" id="modal-bg" onclick="if(event.target===this) closeEditor()">
+  <div class="modal">
+    <h3 id="ed-title" style="margin-bottom:4px;"></h3>
+    <p id="ed-uni" style="font-size:.75rem; color:var(--dim); margin-bottom:8px;"></p>
+    <label>Stats (0–100)</label>
+    <div class="stat-grid">
+      <div><label>For</label><input type="number" id="ed-s0" min="0" max="100"></div>
+      <div><label>Vel</label><input type="number" id="ed-s1" min="0" max="100"></div>
+      <div><label>Pod</label><input type="number" id="ed-s2" min="0" max="100"></div>
+      <div><label>Def</label><input type="number" id="ed-s3" min="0" max="100"></div>
+      <div><label>Int</label><input type="number" id="ed-s4" min="0" max="100"></div>
+    </div>
+    <label>Habilidade especial</label>
+    <select id="ed-trait"></select>
+    <label>URL da foto (leilão) — vazio = automática</label>
+    <input type="url" id="ed-img" placeholder="https://...">
+    <label>URL da foto triunfante (vitória) — vazio = usa a do leilão</label>
+    <input type="url" id="ed-imgwin" placeholder="https://...">
+    <button class="btn" onclick="saveEditor()">Guardar ✔</button>
+    <button class="btn secondary" onclick="resetEditor()">Repor original ↩</button>
+    <button class="btn danger" onclick="closeEditor()">Fechar ✕</button>
+  </div>
+</div>
+
+<!-- ================= NAV ================= -->
+<div class="nav">
+  <button id="nav-play" class="on" onclick="tab('play')"><span class="ico">🎮</span>Jogar</button>
+  <button id="nav-history" onclick="tab('history')"><span class="ico">📜</span>Histórico</button>
+  <button id="nav-roster" onclick="tab('roster')"><span class="ico">👥</span>Roster</button>
+</div>
+
+<script>
+/* ============ HABILIDADES ESPECIAIS ============ */
+const TRAITS = {
+  prep:      {name:"Prep Time",          d:"+30% de pontuação se for mais inteligente que o rival", fx:"boostInt", v:30},
+  genius:    {name:"Génio Estratega",    d:"+20% de pontuação se for mais inteligente que o rival", fx:"boostInt", v:20},
+  deathnote: {name:"Death Note",         d:"20% de hipótese de vitória instantânea",                fx:"insta",    v:20},
+  eyes:      {name:"Olhos de Shinigami", d:"15% de hipótese de vitória instantânea",                fx:"insta",    v:15},
+  speedforce:{name:"Speed Force",        d:"+25% de pontuação se for mais rápido que o rival",      fx:"boostSpd", v:25},
+  rage:      {name:"Raiva Sem Limites",  d:"+15% de pontuação",                                     fx:"boost",    v:15},
+  ultra:     {name:"Ultra Instinto",     d:"+15% de pontuação",                                     fx:"boost",    v:15},
+  zenkai:    {name:"Zenkai",             d:"rola o fator sorte duas vezes e usa o melhor",          fx:"reroll"},
+  heal:      {name:"Regeneração",        d:"rola o fator sorte duas vezes e usa o melhor",          fx:"reroll"},
+  adapt:     {name:"Adaptação",          d:"rola o fator sorte duas vezes e usa o melhor",          fx:"reroll"},
+  chaos:     {name:"Caos",               d:"fator sorte muito maior (imprevisível!)",               fx:"luck",     v:650},
+  chaosmagic:{name:"Magia do Caos",      d:"fator sorte enorme (imprevisível!)",                    fx:"luck",     v:850},
+  gear5:     {name:"Gear 5",             d:"fator sorte muito maior (imprevisível!)",               fx:"luck",     v:650},
+  hakai:     {name:"Hakai",              d:"reduz a pontuação do rival em 20%",                     fx:"debuff",   v:20},
+  haki:      {name:"Haki do Conquistador",d:"reduz a pontuação do rival em 15%",                    fx:"debuff",   v:15},
+  yami:      {name:"Yami Yami no Mi",    d:"reduz a pontuação do rival em 10%",                     fx:"debuff",   v:10},
+  kurama:    {name:"Modo Kurama",        d:"+10% de pontuação",                                     fx:"boost",    v:10},
+  genjutsu:  {name:"Genjutsu",           d:"+20% de pontuação se for mais inteligente que o rival", fx:"boostInt", v:20},
+  gates:     {name:"Portões Interiores", d:"+20% de pontuação se for mais rápido que o rival",      fx:"boostSpd", v:20},
+  sand:      {name:"Defesa de Areia",    d:"rola o fator sorte duas vezes e usa o melhor",          fx:"reroll"},
+  susanoo:   {name:"Susanoo",            d:"reduz a pontuação do rival em 10%",                     fx:"debuff",   v:10},
+  luz:       {name:"Luz Poética",        d:"+15% de pontuação",                                     fx:"boost",    v:15},
+  sibila:    {name:"A Sibila",           d:"+25% de pontuação se for mais genial que a rival",      fx:"boostInt", v:25},
+  sonetos:   {name:"Soneto Ardente",     d:"fator sorte muito maior (paixão imprevisível!)",        fx:"luck",     v:650},
+  matria:    {name:"Mátria Rebelde",     d:"reduz a pontuação da rival em 12%",                     fx:"debuff",   v:12},
+  fluxo:     {name:"Fluxo de Consciência",d:"reduz a pontuação da rival em 15% (confunde-a)",       fx:"debuff",   v:15},
+  marabs:    {name:"Mar Absoluto",       d:"fator sorte muito maior (marés imprevisíveis)",         fx:"luck",     v:650},
+  diario:    {name:"Quarto de Despejo",  d:"rola o fator sorte duas vezes e usa o melhor",          fx:"reroll"},
+  tardia:    {name:"Nunca é Tarde",      d:"rola o fator sorte duas vezes e usa o melhor",          fx:"reroll"},
+  escrev:    {name:"Escrevivência",      d:"+15% de pontuação",                                     fx:"boost",    v:15},
+  mangara:   {name:"Coração de Mangará", d:"+20% de pontuação E rola a sorte duas vezes — o coração floresce sempre", fx:"lenda", v:20},
+};
+
+/* ============ ROSTER BASE: 120 personagens [Força, Velocidade, Poder, Defesa, Inteligência] 0-100 ============ */
+const MAL = "https://cdn.myanimelist.net/images/characters/";
+const BASE_ROSTER = [
+ // ---- Marvel (40) ----
+ {n:"Homem-Aranha",u:"Marvel",sub:"Vingadores",en:"Spider-Man",s:[55,67,60,75,90]},
+ {n:"Homem de Ferro",u:"Marvel",sub:"Vingadores",en:"Iron Man",s:[85,60,95,85,100]},
+ {n:"Capitão América",u:"Marvel",sub:"Vingadores",en:"Captain America",s:[45,45,40,65,70]},
+ {n:"Thor",u:"Marvel",sub:"Vingadores · Asgard",en:"Thor",s:[95,85,95,90,65]},
+ {n:"Hulk",u:"Marvel",sub:"Vingadores",en:"Hulk",s:[100,45,85,100,50],t:"rage"},
+ {n:"Viúva Negra",u:"Marvel",sub:"Vingadores",en:"Black Widow",s:[25,35,20,30,75]},
+ {n:"Gavião Arqueiro",u:"Marvel",sub:"Vingadores",en:"Hawkeye",s:[25,30,20,30,70]},
+ {n:"Doutor Estranho",u:"Marvel",sub:"Vingadores",en:"Doctor Strange",s:[30,60,100,80,90]},
+ {n:"Wolverine",u:"Marvel",sub:"X-Men",en:"Wolverine",s:[55,45,45,90,60],t:"heal"},
+ {n:"Deadpool",u:"Marvel",sub:"X-Force",en:"Deadpool",s:[50,50,45,95,65],t:"heal"},
+ {n:"Pantera Negra",u:"Marvel",sub:"Vingadores · Wakanda",en:"Black Panther",s:[45,55,50,65,85]},
+ {n:"Capitã Marvel",u:"Marvel",sub:"Vingadores",en:"Captain Marvel",s:[90,90,95,85,65]},
+ {n:"Feiticeira Escarlate",u:"Marvel",sub:"Vingadores",en:"Scarlet Witch",s:[30,55,100,60,60],t:"chaosmagic"},
+ {n:"Visão",u:"Marvel",sub:"Vingadores",en:"Vision",s:[80,75,85,85,90]},
+ {n:"Homem-Formiga",u:"Marvel",sub:"Vingadores",en:"Ant-Man",s:[40,50,55,45,80]},
+ {n:"Star-Lord",u:"Marvel",sub:"Guardiões da Galáxia",en:"Star-Lord",s:[30,45,40,45,65]},
+ {n:"Groot",u:"Marvel",sub:"Guardiões da Galáxia",en:"Groot",s:[80,25,60,90,40]},
+ {n:"Rocket",u:"Marvel",sub:"Guardiões da Galáxia",en:"Rocket Raccoon",s:[20,40,35,25,85]},
+ {n:"Gamora",u:"Marvel",sub:"Guardiões da Galáxia",en:"Gamora",s:[50,55,40,55,70]},
+ {n:"Thanos",u:"Marvel",sub:"Titã Louco",en:"Thanos",s:[100,60,100,100,85]},
+ {n:"Loki",u:"Marvel",sub:"Asgard",en:"Loki",s:[55,60,80,65,90],t:"chaos"},
+ {n:"Venom",u:"Marvel",sub:"Simbionte",en:"Venom",s:[80,60,60,85,50]},
+ {n:"Magneto",u:"Marvel",sub:"X-Men",en:"Magneto",s:[40,55,95,80,95]},
+ {n:"Fénix (Jean Grey)",u:"Marvel",sub:"X-Men",en:"Phoenix",alt:"Jean Grey",wiki:"Jean Grey",s:[45,70,100,75,80]},
+ {n:"Tempestade",u:"Marvel",sub:"X-Men",en:"Storm",s:[30,65,85,50,70]},
+ {n:"Ciclope",u:"Marvel",sub:"X-Men",en:"Cyclops",s:[35,45,70,50,70]},
+ {n:"Surfista Prateado",u:"Marvel",sub:"Arauto de Galactus",en:"Silver Surfer",s:[90,100,100,90,75]},
+ {n:"Doutor Destino",u:"Marvel",sub:"Latvéria",en:"Doctor Doom",s:[60,55,95,85,100],t:"genius"},
+ {n:"Galactus",u:"Marvel",sub:"Devorador de Mundos",en:"Galactus",s:[100,80,100,100,95]},
+ {n:"Demolidor",u:"Marvel",sub:"Defensores",en:"Daredevil",s:[35,40,25,40,75]},
+ {n:"Mysterio",u:"Marvel",sub:"Vilões do Homem-Aranha",en:"Mysterio",wiki:"Mysterio",s:[20,30,45,25,80]},
+ {n:"Shocker",u:"Marvel",sub:"Vilões do Homem-Aranha",en:"Shocker",wiki:"Shocker (comics)",s:[30,30,40,35,55]},
+ {n:"Rhino",u:"Marvel",sub:"Vilões do Homem-Aranha",en:"Rhino",wiki:"Rhino (character)",s:[70,40,25,60,25]},
+ {n:"Abutre",u:"Marvel",sub:"Vilões do Homem-Aranha",en:"Vulture",wiki:"Vulture (Marvel Comics)",s:[35,55,30,35,65]},
+ {n:"Homem-Areia",u:"Marvel",sub:"Vilões do Homem-Aranha",en:"Sandman",wiki:"Sandman (Marvel Comics)",s:[55,35,50,70,40]},
+ {n:"Kingpin",u:"Marvel",sub:"Vilões do Demolidor",en:"Kingpin",wiki:"Kingpin (character)",s:[45,20,15,45,85]},
+ {n:"Bullseye",u:"Marvel",sub:"Vilões do Demolidor",en:"Bullseye",wiki:"Bullseye (Marvel Comics)",s:[35,45,25,35,70]},
+ {n:"Elektra",u:"Marvel",sub:"Assassina",en:"Elektra",wiki:"Elektra (character)",s:[35,50,25,35,70]},
+ {n:"Justiceiro",u:"Marvel",sub:"Anti-Herói",en:"Punisher",wiki:"Punisher",s:[35,35,25,45,70]},
+ {n:"Howard, o Pato",u:"Marvel",sub:"Duckworld",en:"Howard the Duck",wiki:"Howard the Duck",s:[10,20,15,15,60]},
+ // ---- DC (40) ----
+ {n:"Super-Homem",u:"DC",sub:"Liga da Justiça",en:"Superman",s:[100,95,95,95,85]},
+ {n:"Superman Prime",u:"DC",sub:"Multiverso",en:"Superboy-Prime",wiki:"Superboy-Prime",s:[100,100,100,100,35],t:"rage"},
+ {n:"Batman",u:"DC",sub:"Liga da Justiça · Bat-Família",en:"Batman",s:[30,30,25,45,100],t:"prep"},
+ {n:"Mulher-Maravilha",u:"DC",sub:"Liga da Justiça",en:"Wonder Woman",s:[95,80,85,90,85]},
+ {n:"Flash",u:"DC",sub:"Liga da Justiça",en:"Flash",wiki:"Flash (Barry Allen)",s:[30,100,75,45,75],t:"speedforce"},
+ {n:"Aquaman",u:"DC",sub:"Liga da Justiça",en:"Aquaman",s:[85,65,70,85,65]},
+ {n:"Lanterna Verde",u:"DC",sub:"Liga da Justiça",en:"Green Lantern",wiki:"Hal Jordan",s:[55,75,95,70,70]},
+ {n:"Ciborgue",u:"DC",sub:"Liga da Justiça",en:"Cyborg",wiki:"Cyborg (DC Comics)",s:[75,55,75,85,85]},
+ {n:"Shazam",u:"DC",sub:"Liga da Justiça",en:"Shazam",wiki:"Shazam (DC Comics)",s:[95,80,95,85,50]},
+ {n:"Arqueiro Verde",u:"DC",sub:"Liga da Justiça",en:"Green Arrow",s:[25,30,20,30,75]},
+ {n:"Supergirl",u:"DC",sub:"Casa de El",en:"Supergirl",s:[100,95,95,95,75]},
+ {n:"Batgirl",u:"DC",sub:"Bat-Família",en:"Batgirl",s:[25,35,20,35,85]},
+ {n:"Nightwing",u:"DC",sub:"Bat-Família",en:"Nightwing",s:[30,45,20,40,85]},
+ {n:"Robin",u:"DC",sub:"Bat-Família",en:"Robin",wiki:"Robin (character)",s:[25,40,15,30,75]},
+ {n:"Joker",u:"DC",sub:"Vilões de Gotham",en:"Joker",s:[15,25,30,30,95],t:"chaos"},
+ {n:"Harley Quinn",u:"DC",sub:"Vilões de Gotham",en:"Harley Quinn",s:[25,40,20,35,75]},
+ {n:"Lex Luthor",u:"DC",sub:"LexCorp",en:"Lex Luthor",s:[45,25,70,65,100],t:"genius"},
+ {n:"Darkseid",u:"DC",sub:"Apokolips",en:"Darkseid",s:[100,60,100,100,95]},
+ {n:"Doomsday",u:"DC",sub:"Vilão de Metrópolis",en:"Doomsday",wiki:"Doomsday (DC Comics)",s:[100,55,90,100,20],t:"adapt"},
+ {n:"Bane",u:"DC",sub:"Vilões de Gotham",en:"Bane",wiki:"Bane (DC Comics)",s:[80,35,30,70,70]},
+ {n:"Mulher-Gato",u:"DC",sub:"Vilões de Gotham",en:"Catwoman",s:[25,45,15,30,80]},
+ {n:"Pinguim",u:"DC",sub:"Vilões de Gotham",en:"Penguin",wiki:"Penguin (character)",s:[10,15,10,20,75]},
+ {n:"Charada",u:"DC",sub:"Vilões de Gotham",en:"Riddler",wiki:"Riddler",s:[10,20,10,15,95]},
+ {n:"Duas-Caras",u:"DC",sub:"Vilões de Gotham",en:"Two-Face",wiki:"Two-Face",s:[15,25,10,20,80]},
+ {n:"Adão Negro",u:"DC",sub:"Kahndaq",en:"Black Adam",wiki:"Black Adam",s:[95,80,95,85,70]},
+ {n:"Caçador de Marte",u:"DC",sub:"Liga da Justiça",en:"Martian Manhunter",wiki:"Martian Manhunter",s:[95,85,95,85,95]},
+ {n:"Zatanna",u:"DC",sub:"Liga da Justiça Sombria",en:"Zatanna",s:[25,35,90,45,80]},
+ {n:"Constantine",u:"DC",sub:"Liga da Justiça Sombria",en:"John Constantine",alt:"Constantine",wiki:"John Constantine",s:[15,25,80,40,90],t:"chaos"},
+ {n:"Raven",u:"DC",sub:"Jovens Titãs",en:"Raven",wiki:"Raven (DC Comics)",s:[30,50,90,60,80]},
+ {n:"Deathstroke",u:"DC",sub:"Mercenário",en:"Deathstroke",s:[60,60,40,70,90]},
+ {n:"Espantalho",u:"DC",sub:"Vilões de Gotham",en:"Scarecrow",wiki:"Scarecrow (DC Comics)",s:[15,25,35,25,85]},
+ {n:"Mr. Freeze",u:"DC",sub:"Vilões de Gotham",en:"Mister Freeze",wiki:"Mr. Freeze",s:[35,25,45,50,85]},
+ {n:"Hera Venenosa",u:"DC",sub:"Vilões de Gotham",en:"Poison Ivy",wiki:"Poison Ivy (character)",s:[25,35,55,35,80]},
+ {n:"Capitão Bumerangue",u:"DC",sub:"Vilões do Flash",en:"Captain Boomerang",wiki:"Captain Boomerang",s:[25,35,20,30,55]},
+ {n:"Deadshot",u:"DC",sub:"Esquadrão Suicida",en:"Deadshot",wiki:"Deadshot",s:[35,40,25,35,70]},
+ {n:"Killer Croc",u:"DC",sub:"Vilões de Gotham",en:"Killer Croc",wiki:"Killer Croc",s:[65,40,20,60,30]},
+ {n:"Booster Gold",u:"DC",sub:"Liga da Justiça Internacional",en:"Booster Gold",wiki:"Booster Gold",s:[40,55,55,50,50]},
+ {n:"Chapeleiro Louco",u:"DC",sub:"Vilões de Gotham",en:"Mad Hatter",wiki:"Mad Hatter (DC Comics)",s:[10,20,30,15,80]},
+ {n:"Alfred Pennyworth",u:"DC",sub:"Bat-Família",en:"Alfred Pennyworth",wiki:"Alfred Pennyworth",s:[15,20,10,20,90]},
+ {n:"Jimmy Olsen",u:"DC",sub:"Daily Planet",en:"Jimmy Olsen",wiki:"Jimmy Olsen",s:[10,25,10,15,55]},
+ // ---- Anime (40): Dragon Ball (17) · One Piece (15) · Death Note (8) — fotos fixas (MyAnimeList) ----
+ {n:"Goku",u:"Anime",sub:"Dragon Ball",en:"Goku",img:MAL+"15/72546.jpg",s:[100,100,100,95,50],t:"ultra"},
+ {n:"Vegeta",u:"Anime",sub:"Dragon Ball",en:"Vegeta",img:MAL+"14/86185.jpg",s:[95,95,100,90,70],t:"zenkai"},
+ {n:"Gohan",u:"Anime",sub:"Dragon Ball",en:"Son Gohan",img:MAL+"2/72715.jpg",s:[90,85,95,80,75]},
+ {n:"Piccolo",u:"Anime",sub:"Dragon Ball",en:"Piccolo",img:MAL+"8/45628.jpg",s:[80,80,85,80,90]},
+ {n:"Freeza",u:"Anime",sub:"Dragon Ball",en:"Frieza",img:MAL+"7/359258.jpg",s:[95,90,100,85,80]},
+ {n:"Cell",u:"Anime",sub:"Dragon Ball",en:"Cell",img:MAL+"9/108594.jpg",s:[95,85,95,90,85],t:"adapt"},
+ {n:"Majin Buu",u:"Anime",sub:"Dragon Ball",en:"Majin Buu",img:MAL+"6/94545.jpg",s:[95,70,95,100,30],t:"heal"},
+ {n:"Trunks",u:"Anime",sub:"Dragon Ball",en:"Trunks",img:MAL+"5/312402.jpg",s:[85,85,90,80,70]},
+ {n:"Krillin",u:"Anime",sub:"Dragon Ball",en:"Kuririn",img:MAL+"2/48517.jpg",s:[55,70,65,55,70]},
+ {n:"Bardock",u:"Anime",sub:"Dragon Ball",en:"Bardock",img:MAL+"6/103847.jpg",s:[75,75,80,70,60]},
+ {n:"Broly",u:"Anime",sub:"Dragon Ball",en:"Broly",img:MAL+"2/275050.jpg",s:[100,80,100,90,25],t:"rage"},
+ {n:"Beerus",u:"Anime",sub:"Dragon Ball",en:"Beerus",img:MAL+"12/348954.jpg",s:[100,95,100,95,80],t:"hakai"},
+ {n:"Yamcha",u:"Anime",sub:"Dragon Ball",en:"Yamcha",img:MAL+"14/126147.jpg",s:[40,50,40,35,50]},
+ {n:"Chiaotzu",u:"Anime",sub:"Dragon Ball",en:"Chaozu",img:MAL+"13/52822.jpg",s:[25,40,45,25,40]},
+ {n:"Mr. Satan",u:"Anime",sub:"Dragon Ball",en:"Mr. Satan",img:MAL+"2/48724.jpg",s:[30,30,10,35,40],t:"chaos"},
+ {n:"Videl",u:"Anime",sub:"Dragon Ball",en:"Videl",img:MAL+"12/357962.jpg",s:[35,45,25,35,55]},
+ {n:"Bulma",u:"Anime",sub:"Dragon Ball",en:"Bulma",img:MAL+"14/280893.jpg",s:[5,20,15,10,95]},
+ {n:"Luffy",u:"Anime",sub:"One Piece",en:"Monkey D. Luffy",img:MAL+"9/310307.jpg",s:[85,80,85,85,40],t:"gear5"},
+ {n:"Zoro",u:"Anime",sub:"One Piece",en:"Roronoa Zoro",img:MAL+"3/100534.jpg",s:[80,70,65,80,45]},
+ {n:"Sanji",u:"Anime",sub:"One Piece",en:"Vinsmoke Sanji",img:MAL+"5/136769.jpg",s:[65,80,50,60,70]},
+ {n:"Nami",u:"Anime",sub:"One Piece",en:"Nami",img:MAL+"6/59914.jpg",s:[20,45,40,30,85]},
+ {n:"Usopp",u:"Anime",sub:"One Piece",en:"Usopp",img:MAL+"16/188076.jpg",s:[25,40,35,30,80]},
+ {n:"Nico Robin",u:"Anime",sub:"One Piece",en:"Nico Robin",img:MAL+"16/363700.jpg",s:[45,50,60,45,90]},
+ {n:"Chopper",u:"Anime",sub:"One Piece",en:"Tony Tony Chopper",img:MAL+"3/100536.jpg",s:[50,50,55,60,80]},
+ {n:"Brook",u:"Anime",sub:"One Piece",en:"Brook",img:MAL+"10/161005.jpg",s:[45,70,50,45,60]},
+ {n:"Ace",u:"Anime",sub:"One Piece",en:"Portgas D. Ace",img:MAL+"2/72220.jpg",s:[75,75,85,70,65]},
+ {n:"Shanks",u:"Anime",sub:"One Piece",en:"Shanks",img:MAL+"9/307639.jpg",s:[90,85,90,85,85],t:"haki"},
+ {n:"Mihawk",u:"Anime",sub:"One Piece",en:"Dracule Mihawk",img:MAL+"7/69747.jpg",s:[80,75,70,75,85]},
+ {n:"Barba Negra",u:"Anime",sub:"One Piece",en:"Marshall D. Teach",img:MAL+"2/109536.jpg",s:[90,55,95,80,70],t:"yami"},
+ {n:"Buggy",u:"Anime",sub:"One Piece",en:"Buggy",img:MAL+"6/69112.jpg",s:[30,35,40,35,45],t:"heal"},
+ {n:"Alvida",u:"Anime",sub:"One Piece",en:"Alvida",img:MAL+"6/189350.jpg",s:[30,35,30,35,40]},
+ {n:"Wapol",u:"Anime",sub:"One Piece",en:"Wapol",img:MAL+"5/49998.jpg",s:[35,25,35,45,30]},
+ {n:"Light Yagami",u:"Anime",sub:"Death Note",en:"Light Yagami",img:MAL+"6/63870.jpg",s:[10,20,80,15,100],t:"deathnote"},
+ {n:"L",u:"Anime",sub:"Death Note",en:"L Lawliet",img:MAL+"10/249647.jpg",s:[10,20,15,15,100],t:"genius"},
+ {n:"Ryuk",u:"Anime",sub:"Death Note",en:"Ryuk",img:MAL+"10/59125.jpg",s:[60,80,85,90,60],t:"heal"},
+ {n:"Misa Amane",u:"Anime",sub:"Death Note",en:"Misa Amane",img:MAL+"5/30971.jpg",s:[10,30,60,15,55],t:"eyes"},
+ {n:"Near",u:"Anime",sub:"Death Note",en:"Nate River",img:MAL+"13/77339.jpg",s:[10,25,15,15,95],t:"genius"},
+ {n:"Mello",u:"Anime",sub:"Death Note",en:"Mihael Keehl",img:MAL+"2/31498.jpg",s:[25,40,20,25,85]},
+ {n:"Matsuda",u:"Anime",sub:"Death Note",en:"Touta Matsuda",img:MAL+"10/68302.jpg",s:[15,30,10,20,50]},
+ {n:"Soichiro Yagami",u:"Anime",sub:"Death Note",en:"Souichirou Yagami",img:MAL+"2/470067.jpg",s:[20,30,15,25,75]},
+ // ---- Naruto (10) — fotos resolvidas automaticamente pelo nome ----
+ {n:"Naruto",u:"Anime",sub:"Naruto",en:"Naruto Uzumaki",s:[85,85,95,85,55],t:"kurama"},
+ {n:"Sasuke",u:"Anime",sub:"Naruto",en:"Sasuke Uchiha",s:[75,85,95,75,80]},
+ {n:"Kakashi",u:"Anime",sub:"Naruto",en:"Kakashi Hatake",s:[60,70,70,60,90],t:"genius"},
+ {n:"Itachi",u:"Anime",sub:"Naruto",en:"Itachi Uchiha",s:[55,70,90,55,100],t:"genjutsu"},
+ {n:"Sakura",u:"Anime",sub:"Naruto",en:"Sakura Haruno",s:[55,55,55,55,75],t:"heal"},
+ {n:"Gaara",u:"Anime",sub:"Naruto",en:"Gaara",s:[60,55,80,90,70],t:"sand"},
+ {n:"Jiraiya",u:"Anime",sub:"Naruto",en:"Jiraiya",s:[75,70,85,70,75]},
+ {n:"Tsunade",u:"Anime",sub:"Naruto",en:"Tsunade",s:[90,60,70,80,85],t:"heal"},
+ {n:"Rock Lee",u:"Anime",sub:"Naruto",en:"Rock Lee",s:[70,95,30,60,45],t:"gates"},
+ {n:"Madara",u:"Anime",sub:"Naruto",en:"Madara Uchiha",s:[90,80,100,90,95],t:"susanoo"},
+];
+
+/* ============ MUNDO: ESCRITORAS (PT & BR) — poder literário: vendas, prémios, legado ============ */
+const WRITERS_ROSTER = [
+ // Portugal (10)
+ {n:"Sophia de Mello Breyner",u:"PT",sub:"Poesia · Contos",en:"Sophia de Mello Breyner Andresen",wiki:"Sophia de Mello Breyner Andresen",s:[92,70,95,95,85],t:"luz"},
+ {n:"Agustina Bessa-Luís",u:"PT",sub:"Romance",en:"Agustina Bessa-Luís",wiki:"Agustina Bessa-Luís",s:[88,60,90,85,95],t:"sibila"},
+ {n:"Florbela Espanca",u:"PT",sub:"Poesia · Sonetos",en:"Florbela Espanca",wiki:"Florbela Espanca",s:[90,55,40,88,80],t:"sonetos"},
+ {n:"Natália Correia",u:"PT",sub:"Poesia · Intervenção",en:"Natália Correia",wiki:"Natália Correia",s:[82,50,70,80,88],t:"matria"},
+ {n:"Lídia Jorge",u:"PT",sub:"Romance",en:"Lídia Jorge",wiki:"Lídia Jorge",s:[84,78,92,82,85]},
+ {n:"Maria Judite de Carvalho",u:"PT",sub:"Conto · Crónica",en:"Maria Judite de Carvalho",wiki:"Maria Judite de Carvalho",s:[80,40,60,72,86]},
+ {n:"Ana Luísa Amaral",u:"PT",sub:"Poesia",en:"Ana Luísa Amaral",wiki:"Ana Luísa Amaral",s:[82,45,78,72,86]},
+ {n:"Dulce Maria Cardoso",u:"PT",sub:"Romance",en:"Dulce Maria Cardoso",wiki:"Dulce Maria Cardoso",s:[78,62,72,62,82]},
+ {n:"Hélia Correia",u:"PT",sub:"Romance · Teatro",en:"Hélia Correia",wiki:"Hélia Correia",s:[80,45,82,70,84]},
+ {n:"Maria Teresa Horta",u:"PT",sub:"Poesia · Novas Cartas",en:"Maria Teresa Horta",wiki:"Maria Teresa Horta",s:[78,50,66,78,82]},
+ // Brasil (11)
+ {n:"Clarice Lispector",u:"BR",sub:"Romance · Conto",en:"Clarice Lispector",wiki:"Clarice Lispector",s:[96,82,85,100,96],t:"fluxo"},
+ {n:"Cecília Meireles",u:"BR",sub:"Poesia",en:"Cecília Meireles",wiki:"Cecília Meireles",s:[90,66,80,90,88],t:"marabs"},
+ {n:"Rachel de Queiroz",u:"BR",sub:"Romance · Crónica",en:"Rachel de Queiroz",wiki:"Rachel de Queiroz",s:[82,72,78,85,80]},
+ {n:"Lygia Fagundes Telles",u:"BR",sub:"Romance · Conto",en:"Lygia Fagundes Telles",wiki:"Lygia Fagundes Telles",s:[86,72,86,86,85]},
+ {n:"Carolina Maria de Jesus",u:"BR",sub:"Testemunho",en:"Carolina Maria de Jesus",wiki:"Carolina Maria de Jesus",s:[84,88,55,92,76],t:"diario"},
+ {n:"Cora Coralina",u:"BR",sub:"Poesia",en:"Cora Coralina",wiki:"Cora Coralina",s:[80,62,50,86,76],t:"tardia"},
+ {n:"Conceição Evaristo",u:"BR",sub:"Romance · Poesia",en:"Conceição Evaristo",wiki:"Conceição Evaristo",s:[86,72,82,86,86],t:"escrev"},
+ {n:"Hilda Hilst",u:"BR",sub:"Poesia · Prosa",en:"Hilda Hilst",wiki:"Hilda Hilst",s:[88,46,72,82,92],t:"chaos"},
+ {n:"Adélia Prado",u:"BR",sub:"Poesia",en:"Adélia Prado",wiki:"Adélia Prado",s:[80,56,72,76,82]},
+ {n:"Ana Maria Machado",u:"BR",sub:"Literatura Infantil",en:"Ana Maria Machado",wiki:"Ana Maria Machado",s:[78,84,88,80,80]},
+ {n:"Déa Paulino",u:"BR",sub:"⭐ Lenda · Coração de Mangará",en:"Déa Paulino",wiki:"Déa Paulino",s:[100,100,99,100,99],t:"mangara",w:4},
+ // Mundo (12) — Nobéis e gigantes das letras (nenhuma acima da Déa)
+ {n:"Toni Morrison",u:"MUNDO",sub:"Nobel 1993 · Romance",en:"Toni Morrison",wiki:"Toni Morrison",s:[95,88,97,96,94]},
+ {n:"Wisława Szymborska",u:"MUNDO",sub:"Nobel 1996 · Poesia",en:"Wisława Szymborska",wiki:"Wisława Szymborska",s:[93,70,95,90,93]},
+ {n:"Doris Lessing",u:"MUNDO",sub:"Nobel 2007 · Romance",en:"Doris Lessing",wiki:"Doris Lessing",s:[92,80,95,92,92]},
+ {n:"Alice Munro",u:"MUNDO",sub:"Nobel 2013 · Conto",en:"Alice Munro",wiki:"Alice Munro",s:[93,78,96,90,92]},
+ {n:"Svetlana Alexievich",u:"MUNDO",sub:"Nobel 2015 · Testemunho",en:"Svetlana Alexievich",wiki:"Svetlana Alexievich",s:[90,72,95,88,90]},
+ {n:"Olga Tokarczuk",u:"MUNDO",sub:"Nobel 2018 · Romance",en:"Olga Tokarczuk",wiki:"Olga Tokarczuk",s:[92,80,96,88,93]},
+ {n:"Louise Glück",u:"MUNDO",sub:"Nobel 2020 · Poesia",en:"Louise Glück",wiki:"Louise Glück",s:[90,66,94,85,91]},
+ {n:"Annie Ernaux",u:"MUNDO",sub:"Nobel 2022 · Romance",en:"Annie Ernaux",wiki:"Annie Ernaux",s:[90,78,95,86,91]},
+ {n:"Han Kang",u:"MUNDO",sub:"Nobel 2024 · Romance",en:"Han Kang",wiki:"Han Kang",s:[91,84,96,85,92]},
+ {n:"Gabriela Mistral",u:"MUNDO",sub:"Nobel 1945 · Poesia",en:"Gabriela Mistral",wiki:"Gabriela Mistral",s:[92,68,95,94,90]},
+ {n:"Selma Lagerlöf",u:"MUNDO",sub:"Nobel 1909 · Romance",en:"Selma Lagerlöf",wiki:"Selma Lagerlöf",s:[90,75,94,93,88]},
+ {n:"Agatha Christie",u:"MUNDO",sub:"Rainha do Crime · Bestseller",en:"Agatha Christie",wiki:"Agatha Christie",s:[78,98,70,95,88]},
+ // Fenómenos de vendas PT (10) — muitas vendas, poucos prémios
+ {n:"Margarida Rebelo Pinto",u:"PT",sub:"Romance Cor-de-Rosa · Bestseller",en:"Margarida Rebelo Pinto",wiki:"Margarida Rebelo Pinto",s:[45,88,15,40,55]},
+ {n:"Cristina Ferreira",u:"PT",sub:"TV & Livros · Bestseller",en:"Cristina Ferreira",wiki:"Cristina Ferreira",s:[30,92,8,30,50]},
+ {n:"Fátima Lopes",u:"PT",sub:"TV & Livros",en:"Fátima Lopes",wiki:"Fátima Lopes",s:[28,80,6,25,45]},
+ {n:"Júlia Pinheiro",u:"PT",sub:"TV & Livros",en:"Júlia Pinheiro",wiki:"Júlia Pinheiro",s:[35,78,10,32,55]},
+ {n:"Ana Garcia Martins",u:"PT",sub:"Blogues & Livros",en:"Ana Garcia Martins",wiki:"Ana Garcia Martins",s:[40,84,10,30,60]},
+ {n:"Isabel Stilwell",u:"PT",sub:"Romance Histórico · Bestseller",en:"Isabel Stilwell",wiki:"Isabel Stilwell",s:[50,86,18,45,60]},
+ {n:"Rita Ferro",u:"PT",sub:"Romance Cor-de-Rosa",en:"Rita Ferro",wiki:"Rita Ferro",s:[48,70,15,40,58]},
+ {n:"Maria João Lopo de Carvalho",u:"PT",sub:"Romance Cor-de-Rosa",en:"Maria João Lopo de Carvalho",wiki:"Maria João Lopo de Carvalho",s:[42,75,12,35,55]},
+ {n:"Joana Marques",u:"PT",sub:"Humor & Livros",en:"Joana Marques",wiki:"Joana Marques",s:[45,82,10,35,70]},
+ {n:"Raquel Strada",u:"PT",sub:"Blogues & Livros",en:"Raquel Strada",wiki:"Raquel Strada",s:[30,72,5,22,48]},
+ // Fenómenos de vendas BR (10)
+ {n:"Zibia Gasparetto",u:"BR",sub:"Romance Espírita · Bestseller",en:"Zibia Gasparetto",wiki:"Zibia Gasparetto",s:[45,95,10,55,55]},
+ {n:"Paula Pimenta",u:"BR",sub:"Jovem Adulto · Bestseller",en:"Paula Pimenta",wiki:"Paula Pimenta",s:[48,90,15,45,60]},
+ {n:"Thalita Rebouças",u:"BR",sub:"Jovem Adulto · Bestseller",en:"Thalita Rebouças",wiki:"Thalita Rebouças",s:[46,90,14,45,60]},
+ {n:"Carina Rissi",u:"BR",sub:"Romance Cor-de-Rosa · Bestseller",en:"Carina Rissi",wiki:"Carina Rissi",s:[44,86,10,38,55]},
+ {n:"Kéfera Buchmann",u:"BR",sub:"YouTube & Livros · Bestseller",en:"Kéfera Buchmann",wiki:"Kéfera Buchmann",s:[35,93,8,32,58]},
+ {n:"Isabela Freitas",u:"BR",sub:"Jovem Adulto",en:"Isabela Freitas",wiki:"Isabela Freitas",s:[38,88,6,30,52]},
+ {n:"Bruna Vieira",u:"BR",sub:"Blogues & Livros",en:"Bruna Vieira",wiki:"Bruna Vieira",s:[40,82,8,30,58]},
+ {n:"Babi Dewet",u:"BR",sub:"Jovem Adulto",en:"Babi Dewet",wiki:"Babi Dewet",s:[38,76,6,26,55]},
+ {n:"Camila Moreira",u:"BR",sub:"Romance Cor-de-Rosa",en:"Camila Moreira",wiki:"Camila Moreira",s:[36,84,5,25,50]},
+ {n:"Nana Pauvolih",u:"BR",sub:"Romance Cor-de-Rosa",en:"Nana Pauvolih",wiki:"Nana Pauvolih",s:[35,82,5,24,50]},
+];
+
+const WORLDS = {
+  herois:     {label:"⚔️ Super-Heróis & Anime", stats:["Força","Velocidade","Poder","Defesa","Intelig."], unis:["Marvel","DC","Anime"], labels:{Marvel:"🔴 Marvel", DC:"🔵 DC", Anime:"🟣 Anime"}},
+  escritoras: {label:"✒️ Escritoras",  stats:["Pluma","Vendas","Prémios","Legado","Génio"],      unis:["PT","BR","MUNDO"],             labels:{PT:"🇵🇹 Portugal", BR:"🇧🇷 Brasil", MUNDO:"🌍 Mundo"}},
+};
+/* ============ ARENAS: o terreno influencia o combate ============ */
+const ARENAS = {
+  herois: [
+    {n:"Arena Aquática 🌊",   d:"As profundezas favorecem quem domina a água; utilizadores de Frutas do Diabo afundam.", tags:["agua"], anti:["fruta","fogo"]},
+    {n:"Cratera Vulcânica 🔥", d:"Chamas por todo o lado — o fogo reina, o gelo e a natureza sofrem.", tags:["fogo"], anti:["gelo","natureza","marciano"]},
+    {n:"Céus Abertos ☁️",     d:"Batalha nas alturas — quem voa domina.", tags:["voo"]},
+    {n:"Cidade à Noite 🌃",   d:"Sombras, becos e telhados — o território dos vigilantes e dos génios noturnos.", tags:["noite"]},
+    {n:"Deserto Escaldante 🏜️",d:"Areia a perder de vista — quem a comanda é imparável.", tags:["areia"], anti:["agua"]},
+    {n:"Espaço Sideral 🌌",   d:"O vazio cósmico — só as entidades cósmicas se sentem em casa.", tags:["cosmico"]},
+    {n:"Floresta Selvagem 🌿", d:"Raízes, seiva e vida — a natureza luta ao lado dos seus.", tags:["natureza"]},
+  ],
+  escritoras: [
+    {n:"Sarau de Poesia 🎤",     d:"Versos ao microfone — as poetas brilham.", tags:["Poesia","Sonetos"]},
+    {n:"Feira do Livro 📖",      d:"Multidões e bancas — vencem as que enchem estantes.", tags:["Romance","Literatura Infantil","Bestseller","Romance Cor-de-Rosa","Jovem Adulto","TV & Livros","Blogues & Livros","YouTube & Livros","Romance Espírita","Romance Histórico","Humor & Livros"]},
+    {n:"Biblioteca Nacional 📚", d:"Silêncio solene — o território do conto e da prosa.", tags:["Conto","Prosa","Contos"]},
+    {n:"Redação do Jornal 🗞️",  d:"Prazos e tinta fresca — crónica, testemunho e intervenção mandam aqui.", tags:["Crónica","Testemunho","Intervenção"]},
+  ],
+};
+const AFFINITIES = {
+  "Aquaman":["agua"],
+  "Ace":["fogo","fruta"], "Sasuke":["fogo"], "Itachi":["fogo"], "Madara":["fogo"],
+  "Luffy":["fruta"], "Buggy":["fruta"], "Alvida":["fruta"], "Wapol":["fruta"], "Barba Negra":["fruta"],
+  "Super-Homem":["voo","cosmico"], "Superman Prime":["voo","cosmico"], "Supergirl":["voo","cosmico"],
+  "Thor":["voo"], "Capitã Marvel":["voo","cosmico"], "Surfista Prateado":["voo","cosmico"],
+  "Homem de Ferro":["voo"], "Visão":["voo"], "Tempestade":["voo"], "Abutre":["voo"],
+  "Goku":["voo"], "Vegeta":["voo"], "Beerus":["voo","cosmico"], "Freeza":["cosmico"],
+  "Galactus":["cosmico"], "Thanos":["cosmico"], "Darkseid":["cosmico"], "Adão Negro":["voo"],
+  "Shazam":["voo"], "Mulher-Maravilha":["voo"], "Caçador de Marte":["voo","cosmico","marciano"], "Lanterna Verde":["voo","cosmico"],
+  "Batman":["noite"], "Batgirl":["noite"], "Nightwing":["noite"], "Robin":["noite"],
+  "Demolidor":["noite"], "Mulher-Gato":["noite"], "Deathstroke":["noite"], "Espantalho":["noite"],
+  "Joker":["noite"], "L":["noite"], "Light Yagami":["noite"], "Ryuk":["noite"], "Misa Amane":["noite"],
+  "Gaara":["areia"], "Homem-Areia":["areia"],
+  "Groot":["natureza"], "Hera Venenosa":["natureza"], "Piccolo":["natureza"], "Chopper":["natureza"],
+  "Mr. Freeze":["gelo"],
+};
+function synGroupsOf(c){ return (c.sub||"").split("·").map(x=>x.trim()).filter(x=>x && !x.startsWith("⭐")); }
+function charTags(c){ return (AFFINITIES[c.n]||[]).concat(synGroupsOf(c)); }
+function arenaMod(c){
+  if(!G || !G.arena) return 0;
+  const t = charTags(c);
+  if(G.arena.tags && G.arena.tags.some(x=>t.includes(x))) return 0.15;
+  if(G.arena.anti && G.arena.anti.some(x=>t.includes(x))) return -0.12;
+  return 0;
+}
+function computeSynergies(){
+  // colegas do mesmo grupo (X-Men, Vingadores, One Piece, Poesia...) dão +4% cada (máx +12%)
+  G.p.forEach(pl=>{
+    pl.team.forEach(e=>{
+      const gs = synGroupsOf(e.c);
+      let k = 0, grp = null;
+      pl.team.forEach(o=>{
+        if(o !== e && synGroupsOf(o.c).some(g=>gs.includes(g))){
+          k++;
+          if(!grp) grp = gs.find(g=>synGroupsOf(o.c).includes(g));
+        }
+      });
+      e.syn = Math.min(3, k) * 0.04;
+      e.synGroup = grp;
+    });
+  });
+}
+
+function world(){ return WORLDS[OPTS.world] ? OPTS.world : "herois"; }
+function baseRoster(){ return world()==="escritoras" ? WRITERS_ROSTER : BASE_ROSTER; }
+function statNames(){ return WORLDS[world()].stats; }
+function findBase(name){ return BASE_ROSTER.find(c=>c.n===name) || WRITERS_ROSTER.find(c=>c.n===name); }
+const STAT_NAMES = ["Força","Velocidade","Poder","Defesa","Intelig."];
+const TEAM_SIZE = 5, ROUNDS = 10, START_BAL = 1500; // cêntimos
+const LUCK_BASE = 450;
+
+/* ============ PERSISTÊNCIA ============ */
+const LS = {
+  get(k, def){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; }catch(e){ return def; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+let OV = LS.get("ll_ov", {});
+let OPTS = LS.get("ll_opts", {showStats:true});
+function saveOpts(){
+  OPTS.showStats = document.getElementById("opt-stats").checked;
+  LS.set("ll_opts", OPTS);
+}
+
+function getChar(base){
+  const o = OV[base.n] || {};
+  return { n:base.n, u:base.u, sub:base.sub, en:base.en, alt:base.alt, wiki:base.wiki, w:base.w,
+    s: o.s || base.s,
+    t: (o.t !== undefined) ? (o.t || undefined) : base.t,
+    img: o.img || base.img || null, imgWin: o.imgWin || null };
+}
+function currentRoster(){ return baseRoster().map(getChar); }
+function changeWorld(){
+  const sel = document.getElementById("opt-world");
+  if(sel) OPTS.world = sel.value;
+  LS.set("ll_opts", OPTS);
+  buildWall();
+  prefetchWorldImages();
+}
+let prefetching = false;
+async function prefetchWorldImages(){
+  if(prefetching) return;
+  prefetching = true;
+  for(const c of currentRoster()){
+    if(!c.img && IMG_CACHE[c.n] === undefined) await imgFor(c);
+  }
+  prefetching = false;
+  buildWall();
+}
+
+/* ============ IMAGENS (MAL fixas · akabab · fallback Wikipédia) ============ */
+let HERO_DB = null, HERO_DB_LOADING = null;
+const IMG_CACHE = {};
+function loadHeroDB(){
+  if(HERO_DB_LOADING) return HERO_DB_LOADING;
+  HERO_DB_LOADING = fetch("https://cdn.jsdelivr.net/gh/akabab/superhero-api@0.3.0/api/all.json")
+    .then(r=>r.json())
+    .then(arr=>{
+      HERO_DB={};
+      arr.forEach(h=>{
+        const k=(h.name||"").toLowerCase();
+        if(!HERO_DB[k]) HERO_DB[k]={ img:(h.images&&h.images.md)||null };
+      });
+      buildWall();
+    })
+    .catch(()=>{ HERO_DB={}; });
+  return HERO_DB_LOADING;
+}
+async function wikiImg(c){
+  // PT/BR → Wikipédia em português; resto → inglês; tenta a outra língua como recurso
+  const langs = (c.u === "PT" || c.u === "BR") ? ["pt","en"] : ["en","pt"];
+  const title = (c.wiki || c.en).replace(/ /g, "_");
+  for(const lang of langs){
+    try{
+      const r = await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/` + encodeURIComponent(title));
+      if(!r.ok) continue;
+      const j = await r.json();
+      const u = (j.thumbnail && j.thumbnail.source) || (j.originalimage && j.originalimage.source) || null;
+      if(u) return u;
+    }catch(e){}
+  }
+  return null;
+}
+async function imgFor(c){
+  if(c.img) return c.img;
+  if(IMG_CACHE[c.n] !== undefined) return IMG_CACHE[c.n];
+  let url = null;
+  try{
+    if(c.u === "Anime"){
+      const r = await fetch(`https://api.jikan.moe/v4/characters?q=${encodeURIComponent(c.en)}&limit=1`);
+      const j = await r.json();
+      url = (j.data && j.data[0] && j.data[0].images && j.data[0].images.jpg && j.data[0].images.jpg.image_url) || null;
+    } else if(c.u === "PT" || c.u === "BR" || c.u === "MUNDO"){
+      url = await wikiImg(c); // escritoras: foto da Wikipédia
+    } else {
+      await loadHeroDB();
+      const h = HERO_DB && (HERO_DB[c.en.toLowerCase()] || (c.alt && HERO_DB[c.alt.toLowerCase()]));
+      url = (h && h.img) || null;
+      if(!url) url = await wikiImg(c); // fallback: Wikipédia
+    }
+  }catch(e){ url = null; }
+  IMG_CACHE[c.n] = url;
+  return url;
+}
+async function imgWinFor(c){ return c.imgWin || await imgFor(c); }
+function initials(name){ return name.split(/[\s(]+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase(); }
+
+/* ============ WALLPAPER (ecrã inicial) ============ */
+let wallBuilt = false, WALL_POOL = [], lastWallKey = "";
+function wallUrls(){
+  const urls = [];
+  currentRoster().forEach(c=>{
+    if(c.img) urls.push(c.img);
+    else if(IMG_CACHE[c.n]) urls.push(IMG_CACHE[c.n]);
+    else if(HERO_DB && c.u !== "PT" && c.u !== "BR" && c.u !== "MUNDO"){ const h = HERO_DB[c.en.toLowerCase()] || (c.alt && HERO_DB[c.alt.toLowerCase()]); if(h && h.img) urls.push(h.img); }
+  });
+  return urls;
+}
+function buildWall(){
+  WALL_POOL = wallUrls();
+  if(WALL_POOL.length) rotateWall();
+}
+function rotateWall(){
+  // baralha e recorta um conjunto diferente de personagens — cada página parece única
+  if(!WALL_POOL.length) return;
+  const urls = WALL_POOL.slice();
+  for(let i=urls.length-1;i>0;i--){ const j=rand(i+1); [urls[i],urls[j]]=[urls[j],urls[i]]; }
+  const need = 8 * (Math.ceil(window.innerHeight/(window.innerWidth*0.16))+2);
+  let html = "";
+  for(let i=0;i<need;i++) html += `<img src="${urls[i%urls.length]}" alt="" loading="lazy" onerror="this.style.display='none'">`;
+  document.getElementById("wall").innerHTML = html;
+  wallBuilt = true;
+  updateWall();
+}
+function maybeRotateWall(key){
+  if(key !== lastWallKey){ lastWallKey = key; if(WALL_POOL.length) rotateWall(); }
+}
+function updateWall(){
+  const isStart = document.getElementById("view-play").classList.contains("active") &&
+                  document.getElementById("s-start").classList.contains("active");
+  const wall = document.getElementById("wall");
+  wall.classList.toggle("on", wallBuilt);
+  wall.classList.toggle("soft", !isStart);
+}
+
+/* ============ NAVEGAÇÃO ============ */
+function tab(name){
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  document.getElementById("view-"+name).classList.add("active");
+  ["play","history","roster"].forEach(t=>document.getElementById("nav-"+t).classList.toggle("on", t===name));
+  if(name==="history") renderHistory();
+  if(name==="roster") renderRoster();
+  maybeRotateWall("view-"+name);
+  updateWall();
+  window.scrollTo(0,0);
+}
+
+/* ============ ESTADO DO JOGO ============ */
+let G = null;
+function euro(c){ return (c/100).toFixed(2).replace(".",",") + " €"; }
+function show(id){ document.querySelectorAll("#view-play .screen").forEach(s=>s.classList.remove("active")); document.getElementById(id).classList.add("active"); maybeRotateWall(id==="s-sold" ? "s-auction" : id); updateWall(); window.scrollTo(0,0); }
+function rand(n){ return Math.floor(Math.random()*n); }
+/* RNG determinístico (Fase 1 do online): com a mesma seed, dois dispositivos
+   produzem exatamente o mesmo sorteio, arena e batalhas. */
+function mulberry32(a){
+  return function(){
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function grand(n){ return Math.floor((G && G.rng ? G.rng() : Math.random()) * n); }
+function resetToStart(){ G = null; show("s-start"); }
+
+function startGame(){
+  const n1 = document.getElementById("name1").value.trim() || "Jogador 1";
+  const n2 = document.getElementById("name2").value.trim() || "Jogador 2";
+  saveNames(n1, n2);
+  renderRecentNames();
+  // seed da partida: tudo o que é aleatório no jogo deriva daqui (preparação para o online)
+  const seed = (Math.random() * 4294967296) >>> 0;
+  const rng = mulberry32(seed);
+  const pool = currentRoster();
+  const lineup = [];
+  // sorteio ponderado: personagens com w>1 (ex.: Déa Paulino) aparecem mais vezes
+  for(let i=0;i<ROUNDS && pool.length;i++){
+    const tot = pool.reduce((s,c)=>s+(c.w||1),0);
+    let r = rng()*tot, idx = 0;
+    for(; idx<pool.length-1; idx++){ r -= (pool[idx].w||1); if(r < 0) break; }
+    lineup.push(pool.splice(idx,1)[0]);
+  }
+  const arenas = ARENAS[world()] || ARENAS.herois;
+  G = {
+    p: [{name:n1, bal:START_BAL, team:[]},{name:n2, bal:START_BAL, team:[]}],
+    lineup, round:0, bid:0, holder:null, turn:0, autoTarget:null, autoPrice:0,
+    phases:[], phaseIdx:0, champ:null, survivors:[], journeys:[],
+    seed, rng,
+    arena: arenas[Math.floor(rng()*arenas.length)]
+  };
+  UNDO = null;
+  loadHeroDB();
+  show("s-auction");
+  beginRound();
+}
+
+/* ============ LEILÃO ============ */
+function beginRound(){
+  if(G.round >= ROUNDS){ showTeams(); return; }
+  const starter = G.round % 2;
+  const other = 1 - starter;
+  G.bid = 0; G.holder = null; G.turn = starter; G.autoTarget = null; G.openPass = false;
+
+  const full = i => G.p[i].team.length >= TEAM_SIZE;
+  const broke = i => G.p[i].bal < 1;
+  if(full(starter) || full(other)){
+    const target = full(starter) ? other : starter;
+    G.autoTarget = target; G.autoPrice = Math.min(1, G.p[target].bal);
+    renderAuction(true, `A equipa de <b>${G.p[1-target].name}</b> já está cheia.<br><b>${G.p[target].name}</b> fica com <b>${G.lineup[G.round].n}</b> por ${euro(G.autoPrice)}.`);
+    return;
+  }
+  if(broke(starter) && broke(other)){
+    const target = G.p[starter].team.length <= G.p[other].team.length ? starter : other;
+    G.autoTarget = target; G.autoPrice = 0;
+    renderAuction(true, `Ninguém tem saldo!<br><b>${G.p[target].name}</b> fica com <b>${G.lineup[G.round].n}</b> grátis.`);
+    return;
+  }
+  if(broke(starter)){ G.turn = other; }
+  renderAuction(false);
+}
+
+function renderAuction(auto, autoMsg){
+  const c = G.lineup[G.round];
+  const roundNow = G.round;
+  document.getElementById("auc-progress").innerHTML = `Personagem ${G.round+1} de ${ROUNDS} · abre ${G.p[G.round%2].name}<br><b style="color:var(--gold)">🏟️ ${G.arena.n}</b>`;
+  const traitHtml = c.t ? `<div class="trait">✨ <b>${TRAITS[c.t].name}</b> — ${TRAITS[c.t].d}</div>` : "";
+  const am = arenaMod(c);
+  const arenaHtml = am > 0 ? `<div class="trait">🏟️ <b>Forte nesta arena</b> (+15%)</div>`
+                  : am < 0 ? `<div class="trait" style="color:var(--danger)">🏟️ <b>Fraca nesta arena</b> (−12%)</div>` : "";
+  const statsHtml = OPTS.showStats
+    ? `<div class="stats">${c.s.map((v,i)=>`<div class="stat"><b>${v}</b><span>${statNames()[i]}</span></div>`).join("")}</div>`
+    : `<div class="stats-hidden">🔒 Stats escondidas — licita pelo instinto!</div>`;
+  document.getElementById("char-card").innerHTML = `
+    <div class="char-top">
+      <div class="char-pic" id="char-pic">${initials(c.n)}</div>
+      <div>
+        <span class="badge ${c.u}">${c.u}</span> <span class="badge sub">${c.sub}</span>
+        <div class="char-name">${c.n}</div>
+        ${traitHtml}
+        ${arenaHtml}
+      </div>
+    </div>
+    ${statsHtml}`;
+  imgFor(c).then(url=>{
+    if(!url || !G || G.round !== roundNow) return;
+    const el = document.getElementById("char-pic");
+    if(el) el.innerHTML = `<img src="${url}" alt="${c.n}" onerror="this.remove()">`;
+  });
+  const cc = document.getElementById("char-card"); cc.classList.remove("reveal-anim"); void cc.offsetWidth; cc.classList.add("reveal-anim");
+  renderWallets();
+  if(auto){
+    document.getElementById("bid-panel").style.display="none";
+    document.getElementById("bid-status").style.display="none";
+    document.getElementById("auto-panel").style.display="block";
+    document.getElementById("auto-msg").innerHTML = autoMsg;
+  } else {
+    document.getElementById("bid-panel").style.display="block";
+    document.getElementById("bid-status").style.display="block";
+    document.getElementById("auto-panel").style.display="none";
+    updateBidUI();
+  }
+}
+
+function renderWallets(){
+  document.getElementById("wallets").innerHTML = G.p.map((pl,i)=>`
+    <div class="wallet w${i} ${!G.autoTarget && G.turn===i ? "turn":""}">
+      <div class="wname">${pl.name}${!G.autoTarget && G.turn===i ? " 🎤":""}</div>
+      <div class="wbal">${euro(pl.bal)}</div>
+      <div class="wteam">${pl.team.length}/5 personagens</div>
+    </div>`).join("");
+}
+
+function minBid(){ return G.bid === 0 ? 1 : G.bid + 1; }
+
+function quickVals(){
+  // valores que fazem sentido: nunca acima do saldo, múltiplos do lance atual, último em grande
+  const pl = G.p[G.turn], mn = minBid(), b = G.bid;
+  let cands;
+  if(b === 0){
+    cands = [1, 10, 50, 100, 500];
+  } else {
+    cands = [mn, b*2, b*5, b*10, Math.max(b*10, b+500)];
+  }
+  cands.push(Math.min(b === 0 ? 500 : Math.max(b*10, b+500), pl.bal)); // um "grande" sempre acessível
+  cands = cands.map(v=>Math.round(v)).filter(v => v >= mn && v <= pl.bal);
+  cands = [...new Set(cands)].sort((x,y)=>x-y);
+  if(cands.length > 4) cands = [cands[0], cands[1], cands[2], cands[cands.length-1]]; // o último é sempre o grande
+  return cands;
+}
+
+function updateBidUI(){
+  renderWallets();
+  const pl = G.p[G.turn], mn = minBid();
+  const col = G.turn === 0 ? "var(--p1)" : "var(--p2)";
+  const st = document.getElementById("bid-status");
+  st.style.borderColor = col;
+  st.innerHTML = `<div style="font-weight:800; font-size:1.02rem; color:${col}; margin-bottom:4px;">🎤 Vez de ${pl.name}</div>` +
+    (G.bid === 0
+      ? `Nenhuma licitação ainda — abre com o mínimo de 0,01 €.`
+      : `Licitação atual: <span class="bid-amount">${euro(G.bid)}</span><br>por <b style="color:${G.holder===0?'var(--p1)':'var(--p2)'}">${G.p[G.holder].name}</b>`);
+  document.getElementById("bid-panel").style.borderColor = col;
+  document.getElementById("bid-label").textContent = `${pl.name}, a tua licitação (€)`;
+  const inp = document.getElementById("bid-input");
+  inp.min = (mn/100).toFixed(2); inp.max = (pl.bal/100).toFixed(2);
+  inp.value = (Math.min(mn, pl.bal)/100).toFixed(2);
+  document.getElementById("quick-bids").innerHTML =
+    quickVals().map(v=>`<button onclick="setBid(${v})">${euro(v)}</button>`).join("") || "";
+  document.getElementById("btn-bid").disabled = pl.bal < mn;
+  document.getElementById("btn-bid").textContent = pl.bal < mn ? "Saldo insuficiente" : "Licitar 🔨";
+  document.getElementById("btn-pass").textContent = G.bid === 0 ? "Não quero (passa ao adversário) 🏳️" : "Passar — ele fica com ela 🏳️";
+}
+
+/* ============ ↩ ANULAR ÚLTIMA AÇÃO ============ */
+let UNDO = null;
+function snapAuction(){
+  UNDO = {
+    round: G.round, bid: G.bid, holder: G.holder, turn: G.turn, openPass: G.openPass,
+    autoTarget: G.autoTarget, autoPrice: G.autoPrice,
+    p: G.p.map(pl=>({bal: pl.bal, team: pl.team.slice()}))
+  };
+}
+function undoLast(){
+  if(!UNDO || !G){ alert("Não há nenhuma ação para anular."); return; }
+  G.round = UNDO.round; G.bid = UNDO.bid; G.holder = UNDO.holder; G.turn = UNDO.turn;
+  G.openPass = UNDO.openPass; G.autoTarget = UNDO.autoTarget; G.autoPrice = UNDO.autoPrice;
+  G.p.forEach((pl,i)=>{ pl.bal = UNDO.p[i].bal; pl.team = UNDO.p[i].team; });
+  UNDO = null;
+  show("s-auction");
+  if(G.autoTarget !== null) beginRound();
+  else renderAuction(false);
+}
+
+function readBidInput(){
+  const raw = (document.getElementById("bid-input").value || "0").replace(",",".");
+  return Math.round(parseFloat(raw) * 100);
+}
+function setBid(cents){ document.getElementById("bid-input").value = (cents/100).toFixed(2); }
+
+function placeBid(){
+  const pl = G.p[G.turn];
+  const v = readBidInput();
+  if(isNaN(v) || v < minBid()){ alert(`A licitação mínima é ${euro(minBid())}.`); return; }
+  if(v > pl.bal){ alert(`Não tens saldo suficiente (tens ${euro(pl.bal)}).`); return; }
+  snapAuction();
+  G.bid = v; G.holder = G.turn; G.turn = 1 - G.turn;
+  if(G.p[G.turn].bal < minBid()){ sellTo(G.holder, G.bid, true); return; }
+  updateBidUI();
+}
+
+function passBid(){
+  snapAuction();
+  if(G.bid > 0){ sellTo(G.holder, G.bid, false); return; }
+  const other = 1 - G.turn;
+  if(!G.openPass && G.p[other].bal >= 1){ G.openPass = true; G.turn = other; updateBidUI(); return; }
+  const target = G.p[0].team.length <= G.p[1].team.length ? 0 : 1;
+  sellTo(target, Math.min(1, G.p[target].bal), false);
+}
+
+function confirmAuto(){ snapAuction(); sellTo(G.autoTarget, G.autoPrice, false); }
+
+function sellTo(winner, price, forced){
+  const c = G.lineup[G.round];
+  G.p[winner].bal -= price;
+  G.p[winner].team.push({c, price});
+  document.getElementById("sold-msg").innerHTML =
+    `<b style="color:${winner===0?'var(--p1)':'var(--p2)'}">${G.p[winner].name}</b> ficou com <b>${c.n}</b> por <b style="color:var(--gold)">${euro(price)}</b>` +
+    (forced ? `<br><small style="color:var(--dim)">(o adversário não tinha saldo para cobrir)</small>` : "") +
+    `<br><small style="color:var(--dim)">Posição de combate: nº ${G.p[winner].team.length}</small>`;
+  G.round++;
+  document.getElementById("btn-next-round").textContent = G.round >= ROUNDS ? "Ver equipas 🛡️" : "Próxima personagem ➜";
+  show("s-sold");
+}
+
+function nextRound(){ show("s-auction"); beginRound(); }
+
+/* ============ 🍀 ESTOU A SENTIR-ME COM SORTE ============ */
+function feelingLucky(){
+  const who = G.turn, other = 1 - who;
+  const faltam = TEAM_SIZE - G.p[who].team.length;
+  if(!confirm(`${G.p[who].name}, sentes-te com sorte? 🍀\n\nAs próximas ${faltam} personagens (às cegas!) ficam para ti, e as restantes vão para ${G.p[other].name}. Cada uma custa 0,01 €.\n\nSem choraminguices depois. Confirmas?`)) return;
+  snapAuction();
+  while(G.round < ROUNDS){
+    const c = G.lineup[G.round];
+    const target = G.p[who].team.length < TEAM_SIZE ? who : other;
+    const price = Math.min(1, G.p[target].bal);
+    G.p[target].bal -= price;
+    G.p[target].team.push({c, price});
+    G.round++;
+  }
+  showTeams();
+}
+
+/* ============ JOGADORES RECENTES ============ */
+function recentNames(){ return LS.get("ll_names", []); }
+function saveNames(n1, n2){
+  let arr = [n1, n2].concat(recentNames());
+  arr = arr.filter((v,i)=> v && arr.indexOf(v)===i).slice(0, 4);
+  LS.set("ll_names", arr);
+}
+let fillTarget = 1;
+function fillName(n){
+  if(fillTarget === 1){ document.getElementById("name1").value = n; fillTarget = 2; }
+  else { document.getElementById("name2").value = n; fillTarget = 1; }
+}
+function renderRecentNames(){
+  const el = document.getElementById("recent-names");
+  if(!el) return;
+  const arr = recentNames();
+  el.innerHTML = arr.length
+    ? `<div style="font-size:.72rem; color:var(--dim); margin-bottom:4px;">Jogadores recentes (toca para preencher):</div>` +
+      arr.map(n=>`<button class="chip" onclick="fillName('${n.replace(/'/g,"\\'")}')">${n}</button>`).join("")
+    : "";
+}
+
+/* ============ EQUIPAS ============ */
+function showTeams(){
+  const synLine = pl => {
+    const groups = {};
+    pl.team.forEach(e=>synGroupsOf(e.c).forEach(g=>groups[g]=(groups[g]||0)+1));
+    const syns = Object.entries(groups).filter(([g,k])=>k>=2).map(([g,k])=>`${g} ×${k}`);
+    return syns.length ? `<div class="bye" style="text-align:left; margin-top:6px;">🤝 Sinergias: ${syns.join(" · ")}</div>` : "";
+  };
+  document.getElementById("teams-view").innerHTML =
+    `<div class="surv" style="margin-bottom:12px;">🏟️ <b>${G.arena.n}</b><br><span style="color:var(--dim); font-size:.78rem;">${G.arena.d||""}</span><br><span style="color:var(--dim); font-size:.66rem;">Partida #${G.seed.toString(36).toUpperCase()}</span></div>` +
+    G.p.map((pl,i)=>`
+    <div class="card">
+      <b style="color:${i===0?'var(--p1)':'var(--p2)'}">${pl.name}</b>
+      <small style="color:var(--dim)"> · gastou ${euro(START_BAL - pl.bal)} · sobra ${euro(pl.bal)}</small>
+      <div class="team-list">${pl.team.map((t,j)=>{
+        const am = arenaMod(t.c);
+        return `
+        <div class="team-item"><span>${j+1}º &nbsp;<span class="badge ${t.c.u}" style="font-size:.6rem">${t.c.u}</span> ${t.c.n}${t.c.t?" ✨":""}${am>0?" 🏟️▲":am<0?" 🏟️▼":""}</span><span class="price">${euro(t.price)}</span></div>`;
+      }).join("")}
+      </div>
+      ${synLine(pl)}
+    </div>`).join("");
+  show("s-teams");
+}
+
+/* ============ COMBATE ============ */
+const W = [10,9,12,8,7];
+function power(s){ return s.reduce((sum,v,i)=>sum+v*W[i],0); }
+
+const OPENERS = [
+  "{A} e {B} entram na arena sob um silêncio arrepiante.",
+  "A multidão ruge quando {A} encara {B} no centro do ringue.",
+  "{A} avança sem hesitar; {B} responde com um sorriso confiante.",
+  "O chão treme: {A} contra {B}, e ninguém quer piscar os olhos.",
+  "{B} provoca {A} — grande erro, ou golpe de mestre?",
+];
+const TURNS = {
+  0:["A força bruta de {W} esmaga cada tentativa de defesa","{W} parte o terreno ao meio com um golpe colossal"],
+  1:["{W} é um borrão — {L} nem consegue acompanhar os movimentos","A velocidade de {W} transforma a luta numa perseguição impossível"],
+  2:["O poder de {W} ilumina a arena e engole o contra-ataque de {L}","{W} liberta uma onda de energia que muda tudo"],
+  3:["{L} ataca sem parar, mas a defesa de {W} é uma muralha","{W} absorve o melhor golpe de {L} e nem recua"],
+  4:["{W} antecipa cada movimento — {L} está a lutar contra um estratega","Com pura inteligência, {W} transforma a força de {L} contra o próprio"],
+};
+
+function scoreFor(me, opp){
+  const c = me.c, t = c.t ? TRAITS[c.t] : null;
+  let mult = 1, luckMax = LUCK_BASE, used = false;
+  if(t){
+    if(t.fx==="boost" || t.fx==="lenda"){ mult += t.v/100; used = true; }
+    if(t.fx==="boostInt" && c.s[4] > opp.c.s[4]){ mult += t.v/100; used = true; }
+    if(t.fx==="boostSpd" && c.s[1] > opp.c.s[1]){ mult += t.v/100; used = true; }
+    if(t.fx==="luck"){ luckMax += t.v; used = true; }
+  }
+  mult += (me.syn || 0) + arenaMod(c); // sinergia de equipa + influência da arena
+  let roll = grand(luckMax+1);
+  if(t && (t.fx==="reroll" || t.fx==="lenda")){ const r2 = grand(luckMax+1); if(r2 > roll){ roll = r2; used = true; } }
+  return { raw: power(c.s)*mult + roll, used, t };
+}
+
+function doFight(a, b){
+  const order = grand(2) === 0 ? [[0,a],[1,b]] : [[1,b],[0,a]];
+  for(const [side, me] of order){
+    const t = me.c.t ? TRAITS[me.c.t] : null;
+    if(t && t.fx==="insta" && grand(100) < t.v){
+      const wc = me.c, lc = side===0 ? b.c : a.c;
+      const txt = OPENERS[grand(OPENERS.length)].replace("{A}",a.c.n).replace("{B}",b.c.n) +
+        ` De repente, ${wc.n} ativa <b>${t.name}</b> — e acabou num instante! ${lc.n} nem percebeu o que aconteceu.`;
+      return {a, b, sa: side===0?"⚡":"—", sb: side===1?"⚡":"—", winSide: side, txt, insta:true};
+    }
+  }
+  let ra, rb, sa, sb, guard = 0;
+  do {
+    ra = scoreFor(a, b); rb = scoreFor(b, a);
+    sa = ra.raw; sb = rb.raw;
+    const ta = a.c.t ? TRAITS[a.c.t] : null, tb = b.c.t ? TRAITS[b.c.t] : null;
+    if(ta && ta.fx==="debuff") sb *= (1 - ta.v/100);
+    if(tb && tb.fx==="debuff") sa *= (1 - tb.v/100);
+    sa = Math.round(sa); sb = Math.round(sb);
+  } while(sa === sb && ++guard < 50);
+  if(sa === sb) sa++;
+  const winSide = sa > sb ? 0 : 1;
+  const wc = winSide===0 ? a.c : b.c, lc = winSide===0 ? b.c : a.c;
+  const wr = winSide===0 ? ra : rb;
+  let best = 0, gap = -999;
+  for(let s=0;s<5;s++){ const g = wc.s[s]-lc.s[s]; if(g>gap){gap=g; best=s;} }
+  const close = Math.abs(sa-sb) <= 200;
+  let txt = OPENERS[grand(OPENERS.length)].replace("{A}",a.c.n).replace("{B}",b.c.n) + " ";
+  txt += TURNS[best][grand(2)].replace(/{W}/g,wc.n).replace(/{L}/g,lc.n) + ". ";
+  if(wr.used && wr.t) txt += `<b>${wr.t.name}</b> fez a diferença! `;
+  const we = winSide===0 ? a : b;
+  if(arenaMod(wc) > 0) txt += `🏟️ O terreno jogou a favor! `;
+  if(arenaMod(lc) < 0) txt += `${lc.n} sofreu com a arena. `;
+  if(we.syn) txt += `🤝 A sinergia ${we.synGroup ? "«"+we.synGroup+"»" : "de equipa"} deu-lhe força extra! `;
+  txt += close ? "Foi ao fio da navalha — decidido nos últimos segundos." : "No fim, não houve dúvidas para ninguém na arena.";
+  return {a, b, sa, sb, winSide, txt, insta:false};
+}
+
+const JOURNEY_WINS = [
+  "Na fase {F}, deixou {O} estendido na arena.",
+  "Na fase {F}, silenciou {O} perante a multidão em delírio.",
+  "Na fase {F}, {O} caiu... e não se voltou a levantar.",
+  "Na fase {F}, varreu {O} do torneio sem cerimónias.",
+];
+function journeyText(name, price, steps){
+  const wins = steps.filter(s=>!s.bye).length;
+  const parts = steps.map(s=>{
+    if(s.team) return `Na batalha final, uniu forças com a equipa e varreu ${s.ops.join(", ")} da arena.`;
+    if(s.bye) return `Na fase ${s.p}, descansou a observar os rivais a caírem.`;
+    return JOURNEY_WINS[grand(JOURNEY_WINS.length)].replace("{F}", s.p).replace("{O}", s.op);
+  });
+  return `Comprado por <b>${euro(price)}</b>, fez um percurso imaculado. ` + parts.join(" ") +
+    ` <b>${wins} vitória${wins!==1?"s":""}</b> sem conhecer a derrota — uma lenda confirmada! 🏆`;
+}
+
+/* --- Batalha final de equipas: stats combinados com retornos decrescentes --- */
+function teamPower(entries, oppEntries){
+  const weights = [1, 0.30, 0.20, 0.14, 0.10];
+  const byPower = list => list.slice().sort((x,y)=>power(y.c.s)-power(x.c.s));
+  const oppLead = byPower(oppEntries)[0];
+  const sorted = byPower(entries);
+  let base = 0, debuff = 0, luckExtra = 0, reroll = false;
+  const boosts = [];
+  sorted.forEach((e,i)=>{
+    const c = e.c, t = c.t ? TRAITS[c.t] : null;
+    let mult = 1;
+    if(t){
+      if(t.fx==="boost"){ mult += t.v/100; boosts.push(t.name); }
+      if(t.fx==="lenda"){ mult += t.v/100; reroll = true; boosts.push(t.name); }
+      if(t.fx==="boostInt" && oppLead && c.s[4] > oppLead.c.s[4]){ mult += t.v/100; boosts.push(t.name); }
+      if(t.fx==="boostSpd" && oppLead && c.s[1] > oppLead.c.s[1]){ mult += t.v/100; boosts.push(t.name); }
+      if(t.fx==="luck") luckExtra += Math.round(t.v/2);
+      if(t.fx==="reroll") reroll = true;
+      if(t.fx==="debuff") debuff += t.v/2;
+    }
+    mult += arenaMod(c); // a arena também pesa na batalha final
+    // sinergia reforçada na final: +6% por colega do mesmo grupo AINDA vivo (máx +18%)
+    const gs = synGroupsOf(c);
+    let k = 0;
+    entries.forEach(o=>{ if(o !== e && synGroupsOf(o.c).some(g=>gs.includes(g))) k++; });
+    if(k > 0){ mult += Math.min(3, k) * 0.06; boosts.push("Sinergia «" + (gs.find(g=>entries.some(o=>o!==e && synGroupsOf(o.c).includes(g))) || "equipa") + "»"); }
+    base += power(c.s) * mult * (weights[i] || 0.08);
+  });
+  // lobo solitário: em desvantagem numérica, +22% por adversário extra
+  if(entries.length < oppEntries.length) base *= 1 + 0.16*(oppEntries.length - entries.length);
+  return { base: Math.round(base), debuff: Math.min(30, debuff), luckExtra, reroll, boosts, leader: sorted[0] };
+}
+
+function doTeamBattle(A, B){
+  const events = [];
+  let a = A.slice(), b = B.slice();
+  // vitórias instantâneas eliminam o líder adversário antes do choque
+  const tryInsta = (from, into) => {
+    from.slice().forEach(e=>{
+      const t = e.c.t ? TRAITS[e.c.t] : null;
+      if(t && t.fx==="insta" && into.length > 0 && grand(100) < t.v){
+        const lead = into.slice().sort((x,y)=>power(y.c.s)-power(x.c.s))[0];
+        into.splice(into.indexOf(lead), 1);
+        events.push(`⚡ ${e.c.n} ativa <b>${t.name}</b> e tira ${lead.c.n} da batalha antes do choque!`);
+      }
+    });
+  };
+  if(grand(2)===0){ tryInsta(a,b); if(a.length) tryInsta(b,a); }
+  else { tryInsta(b,a); if(b.length) tryInsta(a,b); }
+  if(!a.length || !b.length){
+    const winSide = a.length ? 0 : 1;
+    return {aStart:A, bStart:B, aEnd:a, bEnd:b, sa:"⚡", sb:"⚡", winSide, events,
+      txt: `A batalha final terminou antes de começar — não sobrou ninguém do outro lado para lutar!`};
+  }
+  const ta = teamPower(a, b), tb = teamPower(b, a);
+  let sa, sb, guard = 0;
+  do {
+    const luckMaxA = 900 + 150*(a.length-1) + ta.luckExtra;
+    const luckMaxB = 900 + 150*(b.length-1) + tb.luckExtra;
+    let rA = grand(luckMaxA+1); if(ta.reroll) rA = Math.max(rA, grand(luckMaxA+1));
+    let rB = grand(luckMaxB+1); if(tb.reroll) rB = Math.max(rB, grand(luckMaxB+1));
+    sa = Math.round((ta.base + rA) * (1 - tb.debuff/100));
+    sb = Math.round((tb.base + rB) * (1 - ta.debuff/100));
+  } while(sa === sb && ++guard < 50);
+  if(sa === sb) sa++;
+  const winSide = sa > sb ? 0 : 1;
+  const w = winSide===0 ? a : b;
+  const wt = winSide===0 ? ta : tb;
+  let txt = `${ta.leader.c.n} lidera ${a.length===1?"a sua própria carga solitária":"os seus "+a.length+" lutadores"} contra ${tb.leader.c.n} e companhia. `;
+  if(a.length !== b.length){
+    const many = a.length > b.length ? a : b, solo = a.length > b.length ? b : a;
+    txt += (many === w)
+      ? `A vantagem numérica esmagou: cercaram ${solo.map(e=>e.c.n).join(" e ")} por todos os lados. `
+      : `Contra todas as probabilidades, ${solo.map(e=>e.c.n).join(" e ")} enfrentou${solo.length>1?"ram":""} a superioridade numérica... e venceu${solo.length>1?"ram":""}! `;
+  } else {
+    txt += `De forças equilibradas, o choque fez tremer a arena inteira. `;
+  }
+  if(wt.boosts.length) txt += `<b>${wt.boosts[0]}</b> fez a diferença! `;
+  txt += `Quando a poeira assentou, só ${w.map(e=>e.c.n).join(", ")} ficou${w.length>1?"aram":""} de pé.`;
+  return {aStart:A, bStart:B, aEnd:a, bEnd:b, sa, sb, winSide, events, txt};
+}
+
+function buildTournament(){
+  G.phases = [];
+  G.final = null;
+  computeSynergies();
+  const logs = new Map();
+  const log = e => { if(!logs.has(e)) logs.set(e, []); return logs.get(e); };
+  const A = G.p[0].team.slice(), B = G.p[1].team.slice();
+  // Fase 1: duelos individuais por posição de compra
+  const fights = [];
+  for(let i=0;i<TEAM_SIZE;i++){
+    const f = doFight(A[i], B[i]);
+    const wEntry = f.winSide===0 ? f.a : f.b;
+    const lEntry = f.winSide===0 ? f.b : f.a;
+    log(wEntry).push({p:1, op:lEntry.c.n});
+    fights.push(f);
+  }
+  const survA = fights.filter(f=>f.winSide===0).map(f=>f.a);
+  const survB = fights.filter(f=>f.winSide===1).map(f=>f.b);
+  G.phases.push({fights, byesA:[], byesB:[], nA:survA.length, nB:survB.length});
+  if(!survA.length || !survB.length){
+    // 5-0: não há batalha final
+    G.champ = survA.length ? 0 : 1;
+    G.survivors = survA.length ? survA : survB;
+  } else {
+    const fb = doTeamBattle(survA, survB);
+    G.final = fb;
+    G.champ = fb.winSide;
+    G.survivors = fb.winSide===0 ? fb.aEnd : fb.bEnd;
+    const enemies = (fb.winSide===0 ? fb.bStart : fb.aStart).map(e=>e.c.n);
+    G.survivors.forEach(e => log(e).push({team:true, ops:enemies}));
+  }
+  G.journeys = G.survivors.map(e => ({ name:e.c.n, c:e.c, price:e.price, txt: journeyText(e.c.n, e.price, logs.get(e)||[]) }));
+}
+
+function finalHtml(fb, p){
+  let html = `<div class="phase-title">🔥 Batalha Final de Equipas</div>`;
+  (fb.events||[]).forEach(ev=> html += `<div class="bye">${ev}</div>`);
+  html += `
+    <div class="fight" style="border-color:#ff9d42;">
+      <div class="vs-row">
+        <span class="fname a">${fb.aStart.map(e=>e.c ? e.c.n : e).join(" + ")}</span><span class="vs-chip">VS</span><span class="fname b">${fb.bStart.map(e=>e.c ? e.c.n : e).join(" + ")}</span>
+      </div>
+      <p>${fb.txt}</p>
+      <p style="color:var(--dim); font-size:.78rem; margin-top:6px;">Pontuação de equipa: ${p[0]} ${fb.sa} · ${p[1]} ${fb.sb} (stats combinados + sorte)</p>
+      <div class="fwin" style="color:${fb.winSide===0?'var(--p1)':'var(--p2)'}">🏆 A equipa de ${p[fb.winSide]} vence a batalha final!</div>
+    </div>`;
+  return html;
+}
+
+function renderFinal(){
+  const div = document.createElement("div");
+  div.className = "phase reveal-anim";
+  div.innerHTML = finalHtml(G.final, [G.p[0].name, G.p[1].name]);
+  document.getElementById("phases").appendChild(div);
+  document.getElementById("scorebar").innerHTML =
+    `<span style="color:var(--p1)">${G.p[0].name} ${G.final.winSide===0?"🏆":"—"}</span><span style="color:var(--dim)">vs</span><span style="color:var(--p2)">${G.final.winSide===1?"🏆":"—"} ${G.p[1].name}</span>`;
+  const btn = document.getElementById("btn-phase");
+  btn.textContent = "Ver campeão 🏆"; btn.onclick = showEnd;
+  div.scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+function startBattle(){
+  buildTournament();
+  G.phaseIdx = 0;
+  document.getElementById("phases").innerHTML =
+    `<div class="surv" style="margin-bottom:10px;">🏟️ <b>${G.arena.n}</b><br><span style="color:var(--dim); font-size:.78rem;">${G.arena.d||""}</span></div>`;
+  document.getElementById("scorebar").innerHTML =
+    `<span style="color:var(--p1)">${G.p[0].name} 5</span><span style="color:var(--dim)">vs</span><span style="color:var(--p2)">5 ${G.p[1].name}</span>`;
+  const btn = document.getElementById("btn-phase");
+  btn.textContent = "Fase 1 🔔"; btn.onclick = nextPhase;
+  show("s-battle");
+}
+
+function phaseHtml(ph, i, p){
+  let html = `<div class="phase-title">⚔ Fase ${i+1} · ${ph.fights.length} luta${ph.fights.length>1?"s":""}</div>`;
+  ph.fights.forEach(f=>{
+    const wName = f.winSide===0 ? f.a.c.n : f.b.c.n;
+    html += `
+      <div class="fight">
+        <div class="vs-row">
+          <span class="fname a">${f.a.c.n}</span><span class="vs-chip">VS</span><span class="fname b">${f.b.c.n}</span>
+        </div>
+        <p>${f.txt}</p>
+        <p style="color:var(--dim); font-size:.78rem; margin-top:6px;">Pontuação: ${f.a.c.n} ${f.sa} · ${f.b.c.n} ${f.sb}</p>
+        <div class="fwin" style="color:${f.winSide===0?'var(--p1)':'var(--p2)'}">🏅 ${wName} vence para ${p[f.winSide]}!</div>
+      </div>`;
+  });
+  ph.byesA.forEach(t=> html += `<div class="bye">😴 ${t.c.n} (${p[0]}) descansa esta fase — sem adversário.</div>`);
+  ph.byesB.forEach(t=> html += `<div class="bye">😴 ${t.c.n} (${p[1]}) descansa esta fase — sem adversário.</div>`);
+  html += `<div class="surv">Sobrevivem: <b style="color:var(--p1)">${ph.nA}</b> de ${p[0]} · <b style="color:var(--p2)">${ph.nB}</b> de ${p[1]}</div>`;
+  return html;
+}
+
+function nextPhase(){
+  const i = G.phaseIdx, ph = G.phases[i];
+  const div = document.createElement("div");
+  div.className = "phase reveal-anim";
+  div.innerHTML = phaseHtml(ph, i, [G.p[0].name, G.p[1].name]);
+  document.getElementById("phases").appendChild(div);
+  document.getElementById("scorebar").innerHTML =
+    `<span style="color:var(--p1)">${G.p[0].name} ${ph.nA}</span><span style="color:var(--dim)">vs</span><span style="color:var(--p2)">${ph.nB} ${G.p[1].name}</span>`;
+  G.phaseIdx++;
+  const btn = document.getElementById("btn-phase");
+  if(G.phaseIdx >= G.phases.length){
+    if(G.final){ btn.textContent = "Batalha Final 🔥"; btn.onclick = renderFinal; }
+    else { btn.textContent = "Ver campeão 🏆"; btn.onclick = showEnd; }
+  }
+  else btn.textContent = `Fase ${G.phaseIdx+1} 🔔`;
+  div.scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+function confettiBurst(){
+  const colors = ["#f5c542","#4da3ff","#ff6b6b","#39d98a","#a259ff","#ffffff"];
+  for(let i=0;i<45;i++){
+    const d = document.createElement("div");
+    d.className = "confetti";
+    d.style.left = rand(100)+"vw";
+    d.style.background = colors[rand(colors.length)];
+    d.style.animationDuration = (2.2+Math.random()*2.5)+"s";
+    d.style.animationDelay = (Math.random()*1.2)+"s";
+    document.body.appendChild(d);
+    setTimeout(()=>d.remove(), 6000);
+  }
+}
+
+function heroCardHtml(j, idx, prefix){
+  return `
+    <div class="card hero-card reveal-anim">
+      <div class="hero-crown">👑</div>
+      <div class="hero-pic" id="${prefix}${idx}">${initials(j.name)}</div>
+      <div class="hero-name">${j.name}</div>
+      <div class="hero-journey">${j.txt}</div>
+    </div>`;
+}
+function loadHeroImgs(journeys, prefix){
+  journeys.forEach((j, idx)=>{
+    const base = findBase(j.name);
+    if(!base) return;
+    imgWinFor(getChar(base)).then(url=>{
+      if(!url) return;
+      const el = document.getElementById(prefix+idx);
+      if(el) el.innerHTML = `<img src="${url}" alt="${j.name}" onerror="this.remove()">`;
+    });
+  });
+}
+
+function showEnd(){
+  const champ = G.champ;
+  document.getElementById("champ-name").textContent = `${G.p[champ].name} é o campeão!`;
+  document.getElementById("champ-score").textContent =
+    (G.final ? "Duelos individuais + batalha final de equipas" : "Vitória esmagadora por 5-0 nos duelos") +
+    ` · ${G.survivors.length} sobrevivente${G.survivors.length>1?"s":""}`;
+  document.getElementById("heroes").innerHTML = G.journeys.map((j,i)=>heroCardHtml(j,i,"hero-pic-")).join("");
+  loadHeroImgs(G.journeys, "hero-pic-");
+  const mvp = G.survivors.reduce((m,t)=> !m || t.price < m.price ? t : m, null);
+  document.getElementById("end-summary").innerHTML = `
+    <p style="font-size:.9rem; line-height:1.7;">
+      💰 <b>${G.p[0].name}</b> gastou ${euro(START_BAL-G.p[0].bal)} · <b>${G.p[1].name}</b> gastou ${euro(START_BAL-G.p[1].bal)}<br>
+      ⭐ <b>Melhor compra:</b> ${mvp.c.n} por ${euro(mvp.price)} — sobreviveu até ao fim!
+    </p>`;
+  document.getElementById("api-check").innerHTML = "🔎 A verificar resultados...";
+  const histId = saveHistory();
+  show("s-end");
+  confettiBurst();
+  validateTournament(histId, G.phases);
+}
+
+/* ============ VERIFICAÇÃO DE RESULTADOS (transparente, por amostragem) ============ */
+const OB_URL = "http://192.168.0.132:8000";
+const OB_SAMPLE = 4; // verifica ~1 em cada 4 duelos
+const OB_CACHE = {};
+const OB_NAMES = {};
+async function obCanon(c){
+  const key = c.en.toLowerCase();
+  if(OB_NAMES[key]) return OB_NAMES[key];
+  let name = c.en;
+  try{
+    const r = await fetch(`${OB_URL}/api/characters/search?q=${encodeURIComponent(c.en)}&limit=5`);
+    if(r.ok){
+      const arr = await r.json();
+      if(Array.isArray(arr) && arr.length){
+        const lower = c.en.toLowerCase();
+        const exact = arr.find(x=>{
+          const xn = (x.name||"").toLowerCase();
+          return xn === lower || xn.replace(/\s*\([^)]*\)\s*$/,"").trim() === lower;
+        });
+        name = (exact || arr[0]).name || c.en;
+      }
+    }
+  }catch(e){}
+  OB_NAMES[key] = name;
+  return name;
+}
+function obParseSSE(text){
+  let winner = null, difficulty = null, confidence = null, narrative = null;
+  text.split(/\n/).forEach(line=>{
+    line = line.trim();
+    if(!line.startsWith("data:")) return;
+    try{
+      const j = JSON.parse(line.slice(5).trim());
+      const st = j.state || j || {};
+      const v = st.verdict || (j.node === "verdict" ? st : null);
+      if(v && (v.winner || v.vencedor)){
+        winner = v.winner || v.vencedor;
+        difficulty = v.difficulty || v.dificuldade || null;
+        let c = (v.confidence !== undefined && v.confidence !== null) ? v.confidence
+              : (v.confianca !== undefined && v.confianca !== null) ? v.confianca
+              : (v.confidence_pct !== undefined && v.confidence_pct !== null) ? v.confidence_pct : null;
+        if(typeof c === "string") c = parseFloat(c);
+        if(typeof c === "number" && !isNaN(c)) confidence = c <= 1 ? Math.round(c*100) : Math.round(c);
+      }
+      if(st.narrative || st.narrativa) narrative = st.narrative || st.narrativa;
+    }catch(e){}
+  });
+  return {winner, difficulty, confidence, narrative};
+}
+async function obBattle(aC, bC){
+  const key = (aC.en + "::" + bC.en).toLowerCase();
+  if(OB_CACHE[key] !== undefined) return OB_CACHE[key];
+  let res = null;
+  try{
+    // 1º: resolver nomes canónicos (recomendado pela API)
+    const canA = await obCanon(aC), canB = await obCanon(bC);
+    const r = await fetch(OB_URL + "/api/battle", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({character1: canA, character2: canB})
+    });
+    if(r.ok){
+      const text = await r.text();
+      const p = obParseSSE(text);
+      if(p.winner){
+        const strip = x => String(x).toLowerCase().replace(/\s*\([^)]*\)\s*$/,"").trim();
+        const w = strip(p.winner);
+        const names = (cc, can) => [cc.en, cc.n, can].map(strip);
+        const hit = (cc, can) => names(cc, can).some(nm => nm && (w.includes(nm) || nm.includes(w)));
+        let side = null;
+        if(hit(aC, canA) && !hit(bC, canB)) side = 0;
+        else if(hit(bC, canB) && !hit(aC, canA)) side = 1;
+        if(side !== null) res = {side, difficulty:p.difficulty, confidence:p.confidence, narrative:p.narrative};
+      }
+    }
+  }catch(e){ res = null; }
+  OB_CACHE[key] = res;
+  return res;
+}
+function obCheckLine(c){
+  return `⚠ Fase ${c.fase}: ${c.an} vs ${c.bn} — nós: <b>${c.nosso}</b> · verificação: <b>${c.api}</b>` +
+    (c.conf != null ? ` (${c.conf}% confiança)` : "") + (c.dif ? ` · ${c.dif}` : "") +
+    (c.nar ? `<br><i style="color:var(--dim)">«${c.nar}…»</i>` : "");
+}
+async function validateTournament(histId, phases){
+  const el = document.getElementById("api-check");
+  // amostragem: ~1 em cada 4 duelos (pelo menos um)
+  const all = [];
+  phases.forEach((ph, pi) => ph.fights.forEach(f => all.push({pi, f})));
+  let sample = all.filter(() => rand(OB_SAMPLE) === 0);
+  if(!sample.length && all.length) sample = [all[rand(all.length)]];
+  if(el) el.innerHTML = `🔎 A verificar ${sample.length} de ${all.length} duelos...`;
+  const checks = [];
+  let validated = 0, semDados = 0;
+  for(const {pi, f} of sample){
+    const res = await obBattle(f.a.c, f.b.c);
+    if(!res){ semDados++; }
+    else {
+      validated++;
+      if(res.side !== f.winSide){
+        checks.push({fase:pi+1, an:f.a.c.n, bn:f.b.c.n,
+          nosso: f.winSide===0 ? f.a.c.n : f.b.c.n,
+          api: res.side===0 ? f.a.c.n : f.b.c.n,
+          conf: res.confidence != null ? res.confidence : null,
+          dif: res.difficulty || null,
+          nar: res.narrative ? String(res.narrative).replace(/<[^>]*>/g,"").slice(0,200) : null});
+      }
+    }
+    if(el) el.innerHTML = `🔎 A verificar resultados... (${validated+semDados}/${sample.length})`;
+  }
+  // grava SEMPRE o resumo da verificação no histórico (discrepâncias incluídas)
+  {
+    const hist = LS.get("ll_hist", []);
+    const h = hist.find(x=>x.id === histId);
+    if(h){
+      h.verif = {sampled: sample.length, total: all.length, ok: validated, semDados, checks};
+      if(checks.length) h.apiChecks = checks;
+      LS.set("ll_hist", hist);
+    }
+  }
+  if(el){
+    el.innerHTML = checks.length
+      ? `<b>🔎 Verificação:</b> em ${sample.length} duelo${sample.length>1?"s":""} verificado${sample.length>1?"s":""}, ${checks.length} teve${checks.length>1?"ram":""} veredito diferente (guardado no histórico para análise):<br>` +
+        checks.map(obCheckLine).join("<br>")
+      : `<b>🔎 Verificação:</b> ✅ ${validated} de ${sample.length} duelo${sample.length>1?"s":""} verificado${sample.length>1?"s":""}, sem discrepâncias${semDados ? ` (${semDados} sem dados)` : ""}.`;
+  }
+}
+
+/* ============ EXPORTAR / IMPORTAR DADOS ============ */
+function exportData(){
+  const data = {
+    app: "duelix", versao: 5, exportado: new Date().toISOString(),
+    ov: OV, hist: LS.get("ll_hist", []), opts: OPTS
+  };
+  const blob = new Blob([JSON.stringify(data, null, 1)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "duelix-backup.json";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+function importFile(ev){
+  const f = ev.target.files && ev.target.files[0];
+  if(!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try{
+      const d = JSON.parse(rd.result);
+      if(d.app !== "duelix" && d.app !== "leilao-de-lendas") throw new Error("formato");
+      if(d.ov){ OV = d.ov; LS.set("ll_ov", OV); }
+      if(d.hist) LS.set("ll_hist", d.hist);
+      if(d.opts){
+        OPTS = Object.assign(OPTS, d.opts); LS.set("ll_opts", OPTS);
+        document.getElementById("opt-stats").checked = OPTS.showStats !== false;
+      }
+      alert("Dados importados com sucesso ✔");
+    }catch(e){ alert("Ficheiro de backup inválido."); }
+    ev.target.value = "";
+  };
+  rd.readAsText(f);
+}
+
+/* ============ HISTÓRICO ============ */
+function saveHistory(){
+  const hist = LS.get("ll_hist", []);
+  const newId = Date.now();
+  hist.unshift({
+    id: newId,
+    date: new Date().toLocaleString("pt-PT", {day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}),
+    players: [G.p[0].name, G.p[1].name],
+    spent: [START_BAL-G.p[0].bal, START_BAL-G.p[1].bal],
+    teams: G.p.map(pl=>pl.team.map(t=>({n:t.c.n, u:t.c.u, t:t.c.t||null, price:t.price}))),
+    phases: G.phases.map(ph=>({
+      fights: ph.fights.map(f=>({an:f.a.c.n, bn:f.b.c.n, sa:f.sa, sb:f.sb, winSide:f.winSide, txt:f.txt})),
+      byesA: ph.byesA.map(t=>t.c.n), byesB: ph.byesB.map(t=>t.c.n), nA:ph.nA, nB:ph.nB
+    })),
+    seed: G.seed,
+    arena: G.arena ? {n:G.arena.n, d:G.arena.d} : null,
+    final: G.final ? {aStart:G.final.aStart.map(e=>e.c.n), bStart:G.final.bStart.map(e=>e.c.n),
+      sa:G.final.sa, sb:G.final.sb, winSide:G.final.winSide, txt:G.final.txt, events:G.final.events} : null,
+    champ: G.champ,
+    survivors: G.survivors.map(t=>t.c.n),
+    journeys: G.journeys.map(j=>({name:j.name, txt:j.txt})),
+  });
+  LS.set("ll_hist", hist.slice(0, 40));
+  return newId;
+}
+
+function renderHistory(){
+  const hist = LS.get("ll_hist", []);
+  const list = document.getElementById("history-list");
+  document.getElementById("history-detail").style.display = "none";
+  list.style.display = "block";
+  if(!hist.length){ list.innerHTML = `<div class="empty">Ainda não há batalhas gravadas.<br>Joga a primeira! 🎮</div>`; return; }
+  list.innerHTML = hist.map(h=>`
+    <div class="h-row" onclick="openHistory(${h.id})">
+      <div class="h-date">${h.date}</div>
+      <div class="h-main">🏆 ${h.players[h.champ]} venceu ${h.players[1-h.champ]}</div>
+      <div class="h-sub">sobreviveu: ${h.survivors.join(", ")}${h.verif ? ` · 🔎 ${h.verif.sampled} verificado${h.verif.sampled!==1?"s":""}${h.verif.checks && h.verif.checks.length ? " · ⚠ "+h.verif.checks.length+" discrepância"+(h.verif.checks.length>1?"s":"") : " ✓"}` : (h.apiChecks ? ` · ⚠ ${h.apiChecks.length} discrepância${h.apiChecks.length>1?"s":""}` : "")}</div>
+    </div>`).join("") +
+    `<button class="btn danger small" onclick="clearHistory()">🗑 Limpar histórico</button>`;
+}
+
+function clearHistory(){
+  if(confirm("Apagar todas as batalhas gravadas?")){ LS.set("ll_hist", []); renderHistory(); }
+}
+
+function openHistory(id){
+  const hist = LS.get("ll_hist", []);
+  const h = hist.find(x=>x.id===id);
+  if(!h) return;
+  const det = document.getElementById("history-detail");
+  document.getElementById("history-list").style.display = "none";
+  det.style.display = "block";
+  let html = `<button class="btn secondary small" onclick="renderHistory()">← Voltar à lista</button>
+    <div class="card" style="text-align:center;">
+      <div style="font-size:2rem;">🏆</div>
+      <b>${h.players[h.champ]}</b> venceu <b>${h.players[1-h.champ]}</b>
+      <div style="font-size:.75rem; color:var(--dim); margin-top:4px;">${h.date}${h.arena ? ` · 🏟️ ${h.arena.n}` : ""}</div>
+    </div>`;
+  html += h.teams.map((team,i)=>`
+    <div class="card">
+      <b style="color:${i===0?'var(--p1)':'var(--p2)'}">${h.players[i]}</b>
+      <small style="color:var(--dim)"> · gastou ${euro(h.spent[i])}</small>
+      <div class="team-list">${team.map((t,j)=>`
+        <div class="team-item"><span>${j+1}º &nbsp;<span class="badge ${t.u}" style="font-size:.6rem">${t.u}</span> ${t.n}${t.t?" ✨":""}</span><span class="price">${euro(t.price)}</span></div>`).join("")}
+      </div>
+    </div>`).join("");
+  h.phases.forEach((ph,i)=>{
+    html += `<div class="phase-title">⚔ Fase ${i+1}</div>`;
+    ph.fights.forEach(f=>{
+      const wName = f.winSide===0 ? f.an : f.bn;
+      html += `
+        <div class="fight">
+          <div class="vs-row"><span class="fname a">${f.an}</span><span class="vs-chip">VS</span><span class="fname b">${f.bn}</span></div>
+          <p>${f.txt}</p>
+          <p style="color:var(--dim); font-size:.78rem; margin-top:6px;">Pontuação: ${f.an} ${f.sa} · ${f.bn} ${f.sb}</p>
+          <div class="fwin" style="color:${f.winSide===0?'var(--p1)':'var(--p2)'}">🏅 ${wName} vence para ${h.players[f.winSide]}!</div>
+        </div>`;
+    });
+    ph.byesA.forEach(n=> html += `<div class="bye">😴 ${n} descansou esta fase.</div>`);
+    ph.byesB.forEach(n=> html += `<div class="bye">😴 ${n} descansou esta fase.</div>`);
+  });
+  if(h.final){
+    html += finalHtml({aStart:h.final.aStart, bStart:h.final.bStart, sa:h.final.sa, sb:h.final.sb,
+      winSide:h.final.winSide, txt:h.final.txt, events:h.final.events}, h.players);
+  }
+  if(h.verif){
+    const v = h.verif;
+    html += `<div class="card" style="font-size:.82rem; line-height:1.6; border-color:#8a6d1f;">
+      <b>🔎 Verificação de resultados</b><br>
+      ${v.sampled} de ${v.total} duelos verificados por amostragem · ${v.ok} com veredito obtido${v.semDados ? ` · ${v.semDados} sem dados` : ""} · ` +
+      (v.checks && v.checks.length ? `<b>${v.checks.length} discrepância${v.checks.length>1?"s":""}</b>:<br>` + v.checks.map(obCheckLine).join("<br>") : `sem discrepâncias ✅`) + `</div>`;
+  } else if(h.apiChecks && h.apiChecks.length){
+    html += `<div class="card" style="font-size:.82rem; line-height:1.6; border-color:#8a6d1f;"><b>🔎 Discrepâncias na verificação</b><br>` +
+      h.apiChecks.map(obCheckLine).join("<br>") + `</div>`;
+  }
+  html += h.journeys.map((j,idx)=>heroCardHtml(j, idx, "hist-hero-")).join("");
+  det.innerHTML = html;
+  loadHeroImgs(h.journeys, "hist-hero-");
+  window.scrollTo(0,0);
+}
+
+/* ============ ROSTER (ver + editar) ============ */
+function rosterRowHtml(c, idx){
+  const mod = OV[c.n] ? `<span class="r-mod">● editado</span>` : "";
+  return `
+    <div class="r-row" id="r-row-${idx}">
+      <div class="r-pic" id="r-pic-${idx}">${initials(c.n)}</div>
+      <div class="r-info">
+        <div class="r-name">${c.n} ${mod}</div>
+        <div class="r-sub">${c.sub}</div>
+        <div class="r-stats">${c.s.map((v,i)=>statNames()[i][0]+v).join(" · ")}</div>
+        ${c.t ? `<div class="r-trait">✨ ${TRAITS[c.t].name}</div>` : ""}
+      </div>
+      <button class="r-edit" onclick="openEditor('${c.n.replace(/'/g,"\\'")}')">✏️</button>
+    </div>`;
+}
+
+function renderRoster(){
+  const w = WORLDS[world()];
+  const roster = currentRoster();
+  const groups = {};
+  w.unis.forEach(u=>groups[u]=[]);
+  roster.forEach((c,i)=>{ if(groups[c.u]) groups[c.u].push({c,i}); });
+  document.getElementById("roster-list").innerHTML = w.unis.map(u=>
+    `<div class="grp">${w.labels[u]} — ${groups[u].length}</div>` +
+    groups[u].map(({c,i})=>rosterRowHtml(c,i)).join("")
+  ).join("");
+  document.getElementById("roster-sub").textContent = `${roster.length} personagens · ${w.label} · toca em ✏️ para editar`;
+}
+
+let imgQueueRunning = false;
+async function loadRosterImages(){
+  if(imgQueueRunning) return;
+  imgQueueRunning = true;
+  const roster = currentRoster();
+  let ok = 0, fail = 0;
+  for(let i=0;i<roster.length;i++){
+    const c = roster[i];
+    const url = await imgFor(c);
+    const el = document.getElementById("r-pic-"+i);
+    if(el && url) el.innerHTML = `<img src="${url}" alt="${c.n}" loading="lazy" onerror="this.remove()">`;
+    if(url) ok++; else { fail++; if(el) el.style.border = "1px solid var(--danger)"; }
+    document.getElementById("roster-sub").textContent = `A verificar fotos... ${i+1}/${roster.length} (✔ ${ok} · ✖ ${fail})`;
+  }
+  document.getElementById("roster-sub").textContent = `Fotos: ✔ ${ok} encontradas · ✖ ${fail} em falta (podes definir URL manual no ✏️)`;
+  imgQueueRunning = false;
+}
+
+/* ============ EDITOR ============ */
+let edName = null;
+function openEditor(name){
+  edName = name;
+  const base = findBase(name);
+  if(!base) return;
+  const c = getChar(base);
+  document.getElementById("ed-title").textContent = name;
+  document.getElementById("ed-uni").textContent = c.u + " · " + c.sub + " · " + c.en;
+  for(let i=0;i<5;i++) document.getElementById("ed-s"+i).value = c.s[i];
+  const sel = document.getElementById("ed-trait");
+  sel.innerHTML = `<option value="">— sem habilidade —</option>` +
+    Object.keys(TRAITS).map(k=>`<option value="${k}" ${c.t===k?"selected":""}>${TRAITS[k].name} (${TRAITS[k].d})</option>`).join("");
+  document.getElementById("ed-img").value = (OV[name] && OV[name].img) || "";
+  document.getElementById("ed-imgwin").value = (OV[name] && OV[name].imgWin) || "";
+  document.getElementById("modal-bg").classList.add("open");
+}
+function closeEditor(){ document.getElementById("modal-bg").classList.remove("open"); edName = null; }
+function saveEditor(){
+  if(!edName) return;
+  const s = [];
+  for(let i=0;i<5;i++){
+    let v = parseInt(document.getElementById("ed-s"+i).value, 10);
+    if(isNaN(v)) v = 0;
+    s.push(Math.max(0, Math.min(100, v)));
+  }
+  const t = document.getElementById("ed-trait").value || "";
+  const img = document.getElementById("ed-img").value.trim();
+  const imgWin = document.getElementById("ed-imgwin").value.trim();
+  OV[edName] = {s, t, img, imgWin};
+  LS.set("ll_ov", OV);
+  delete IMG_CACHE[edName];
+  closeEditor();
+  renderRoster();
+}
+function resetEditor(){
+  if(!edName) return;
+  delete OV[edName];
+  LS.set("ll_ov", OV);
+  delete IMG_CACHE[edName];
+  closeEditor();
+  renderRoster();
+}
+
+/* ============ ARRANQUE ============ */
+document.getElementById("opt-stats").checked = OPTS.showStats !== false;
+const selWorld = document.getElementById("opt-world");
+if(selWorld) selWorld.value = world();
+renderRecentNames();
+loadHeroDB();
+buildWall();
+if(world() !== "herois") prefetchWorldImages();
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "build": "v6.20260806-1802.773b0fb",
+  "utc": "2026-08-06T18:03:36Z",
+  "source_sha256": "773b0fbae79484565fd955395acff74ccc0c43948cce6f35dc26ff5856cd6d5d",
+  "dist_sha256": "e918520b1195843f1290096f576782362a2b33f9a2394f54260df232d453bbbb",
+  "bytes": 297595,
+  "tests": ["lint", "forms", "gameplay", "cutscenes", "modes", "ui", "tts-bridge", "hometts", "smoke", "balance"]
+}

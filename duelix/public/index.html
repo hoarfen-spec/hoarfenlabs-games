@@ -1,0 +1,1326 @@
+<!doctype html>
+<html lang="pt-PT">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+    <meta name="theme-color" content="#0b0d17" />
+    <title>Duelix Online</title>
+    <style>
+      :root {
+        --bg: #0b0d17;
+        --bg-2: #151a31;
+        --card: #1a1f39;
+        --card-2: #20264a;
+        --line: #323a6b;
+        --txt: #eef1ff;
+        --dim: #98a3cf;
+        --gold: #f5c542;
+        --gold-2: #ffdf86;
+        --p1: #4da3ff;
+        --p2: #ff6b6b;
+        --ok: #39d98a;
+        --danger: #ff5878;
+        --dc: #2377ff;
+        --marvel: #f14a45;
+        --anime: #a66dff;
+        --pt: #1cad63;
+        --br: #dcb931;
+        --mundo: #7d88ff;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      body {
+        background:
+          radial-gradient(1100px 560px at 50% -120px, rgba(69, 88, 164, 0.3) 0%, transparent 55%),
+          radial-gradient(900px 440px at 80% 0%, rgba(245, 197, 66, 0.12) 0%, transparent 40%),
+          linear-gradient(180deg, #13182e 0%, var(--bg) 55%);
+        color: var(--txt);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        min-height: 100vh;
+        padding-bottom: 84px;
+      }
+
+      #wall {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+        background:
+          linear-gradient(180deg, rgba(7, 10, 24, 0.08), rgba(7, 10, 24, 0.68)),
+          radial-gradient(circle at center, rgba(255, 255, 255, 0.02), transparent 45%);
+      }
+
+      .view {
+        display: none;
+        max-width: 520px;
+        margin: 0 auto;
+        position: relative;
+        z-index: 1;
+      }
+
+      .view.active {
+        display: block;
+      }
+
+      .screen {
+        display: none;
+        padding: 16px 14px 32px;
+      }
+
+      .screen.active {
+        display: block;
+      }
+
+      .logo {
+        width: 90px;
+        height: 90px;
+        margin: 12px auto 0;
+        display: grid;
+        place-items: center;
+      }
+
+      .title-grad {
+        background: linear-gradient(90deg, #ffb758, var(--gold), #ff7e59, #d48cff);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      h1 {
+        font-size: 1.7rem;
+        text-align: center;
+        margin: 14px 0 4px;
+      }
+
+      .sub {
+        text-align: center;
+        color: var(--dim);
+        font-size: 0.92rem;
+        margin-bottom: 18px;
+        line-height: 1.5;
+      }
+
+      .eyebrow {
+        color: var(--gold);
+        text-transform: uppercase;
+        letter-spacing: 0.28em;
+        font-size: 0.72rem;
+        font-weight: 700;
+      }
+
+      .card {
+        background: linear-gradient(160deg, rgba(26, 31, 57, 0.98) 0%, rgba(18, 22, 42, 0.98) 100%);
+        border-radius: 18px;
+        border: 1px solid #2a315d;
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+        padding: 16px;
+        margin-bottom: 14px;
+      }
+
+      .hero-card {
+        border: 2px solid rgba(245, 197, 66, 0.38);
+        box-shadow: 0 0 34px rgba(245, 197, 66, 0.16);
+      }
+
+      .stack {
+        display: grid;
+        gap: 12px;
+      }
+
+      label {
+        display: block;
+        color: var(--dim);
+        font-size: 0.8rem;
+        margin-bottom: 6px;
+      }
+
+      input,
+      select,
+      textarea,
+      button {
+        font: inherit;
+      }
+
+      input,
+      select {
+        width: 100%;
+        padding: 12px;
+        border-radius: 12px;
+        border: 1px solid #3a4276;
+        background: var(--card-2);
+        color: var(--txt);
+      }
+
+      .btn {
+        display: block;
+        width: 100%;
+        padding: 14px;
+        border: none;
+        border-radius: 14px;
+        font-size: 1rem;
+        font-weight: 800;
+        cursor: pointer;
+        color: #231a02;
+        background: linear-gradient(135deg, var(--gold-2), var(--gold) 60%, #ef9f34);
+        box-shadow: 0 8px 18px rgba(245, 197, 66, 0.24);
+      }
+
+      .btn.secondary {
+        background: linear-gradient(135deg, #33437f, #253464);
+        color: var(--txt);
+        box-shadow: none;
+      }
+
+      .btn.ghost {
+        background: var(--card-2);
+        color: var(--txt);
+        border: 1px solid #3c467f;
+        box-shadow: none;
+      }
+
+      .btn.danger {
+        background: linear-gradient(135deg, #ff7990, var(--danger));
+        color: #fff;
+      }
+
+      .btn.small {
+        padding: 10px 12px;
+        font-size: 0.88rem;
+      }
+
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .wallets {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+
+      .wallet {
+        flex: 1;
+        background: rgba(29, 34, 63, 0.98);
+        border: 2px solid #2b315d;
+        border-radius: 16px;
+        padding: 12px 10px;
+        text-align: center;
+      }
+
+      .wallet.turn {
+        border-color: var(--gold);
+        box-shadow: 0 0 18px rgba(245, 197, 66, 0.18);
+      }
+
+      .wallet .name {
+        font-size: 0.88rem;
+        font-weight: 800;
+      }
+
+      .wallet .name.p0 {
+        color: var(--p1);
+      }
+
+      .wallet .name.p1 {
+        color: var(--p2);
+      }
+
+      .wallet .money {
+        font-size: 1.2rem;
+        font-weight: 800;
+        margin-top: 4px;
+      }
+
+      .wallet .meta {
+        color: var(--dim);
+        font-size: 0.73rem;
+        margin-top: 4px;
+      }
+
+      .char-top {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+      }
+
+      .char-pic,
+      .hero-pic {
+        background: linear-gradient(135deg, #2d3360, #1d2242);
+        border: 1px solid #404a87;
+        color: #8590c7;
+        display: grid;
+        place-items: center;
+        font-weight: 900;
+        flex-shrink: 0;
+      }
+
+      .char-pic {
+        width: 92px;
+        height: 108px;
+        border-radius: 14px;
+        font-size: 1.9rem;
+      }
+
+      .hero-pic {
+        width: 140px;
+        height: 170px;
+        border-radius: 18px;
+        font-size: 2.4rem;
+        margin: 8px auto 12px;
+        border: 2px solid rgba(245, 197, 66, 0.6);
+        box-shadow: 0 0 24px rgba(245, 197, 66, 0.24);
+      }
+
+      .char-name {
+        font-size: 1.45rem;
+        font-weight: 800;
+        margin: 8px 0 4px;
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.67rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        margin-right: 6px;
+      }
+
+      .badge.DC { background: var(--dc); }
+      .badge.Marvel { background: var(--marvel); }
+      .badge.Anime { background: var(--anime); }
+      .badge.PT { background: var(--pt); }
+      .badge.BR { background: var(--br); color: #2b2504; }
+      .badge.MUNDO { background: var(--mundo); }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 6px;
+        margin-top: 12px;
+      }
+
+      .stat {
+        background: var(--card-2);
+        border-radius: 10px;
+        border: 1px solid #31396a;
+        padding: 8px 4px;
+        text-align: center;
+      }
+
+      .stat b {
+        display: block;
+        font-size: 1rem;
+      }
+
+      .stat span {
+        font-size: 0.58rem;
+        color: var(--dim);
+        text-transform: uppercase;
+      }
+
+      .bid-status {
+        background: rgba(34, 40, 74, 0.95);
+        border: 1px solid #3657b3;
+        border-radius: 14px;
+        padding: 12px;
+        text-align: center;
+        margin-bottom: 12px;
+        line-height: 1.5;
+      }
+
+      .bid-status strong {
+        font-size: 1.1rem;
+      }
+
+      .quick {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin: 10px 0 12px;
+      }
+
+      .quick button {
+        border-radius: 10px;
+        border: 1px solid #3e4a86;
+        background: var(--card-2);
+        color: var(--txt);
+        padding: 9px 0;
+        font-weight: 700;
+      }
+
+      .status {
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: rgba(57, 217, 138, 0.08);
+        color: #9ee6c0;
+        border: 1px solid rgba(57, 217, 138, 0.18);
+        line-height: 1.45;
+      }
+
+      .status.error {
+        background: rgba(255, 88, 120, 0.12);
+        color: #ffc5d2;
+        border-color: rgba(255, 88, 120, 0.25);
+      }
+
+      .status.info {
+        background: rgba(77, 163, 255, 0.1);
+        color: #b9d9ff;
+        border-color: rgba(77, 163, 255, 0.24);
+      }
+
+      .mini-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+
+      .mini {
+        background: rgba(31, 37, 68, 0.96);
+        border-radius: 14px;
+        border: 1px solid #2d3566;
+        padding: 12px;
+      }
+
+      .mini .label {
+        color: var(--dim);
+        font-size: 0.68rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .mini .value {
+        font-size: 1.06rem;
+        font-weight: 800;
+        margin-top: 4px;
+      }
+
+      .team-list {
+        margin-top: 10px;
+      }
+
+      .team-item {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        align-items: center;
+        padding: 9px 10px;
+        background: var(--card-2);
+        border: 1px solid #31396d;
+        border-radius: 12px;
+        margin-bottom: 8px;
+      }
+
+      .team-item .who {
+        min-width: 0;
+      }
+
+      .team-item .who b {
+        display: block;
+        font-size: 0.92rem;
+      }
+
+      .team-item .who span {
+        font-size: 0.68rem;
+        color: var(--dim);
+      }
+
+      .team-item .price {
+        color: var(--gold);
+        font-weight: 800;
+        white-space: nowrap;
+      }
+
+      .timeline {
+        display: grid;
+        gap: 10px;
+      }
+
+      .timeline-item {
+        border-left: 3px solid rgba(245, 197, 66, 0.55);
+        padding: 10px 0 10px 12px;
+        color: #dbe2ff;
+        background: rgba(22, 27, 50, 0.72);
+        border-radius: 0 14px 14px 0;
+      }
+
+      .timeline-item small {
+        display: block;
+        color: var(--dim);
+        margin-bottom: 4px;
+      }
+
+      .duel {
+        background: rgba(29, 34, 63, 0.95);
+        border: 1px solid #2d3668;
+        border-radius: 16px;
+        padding: 12px;
+        margin-bottom: 10px;
+      }
+
+      .duel .vs {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+
+      .duel .vs b {
+        font-size: 0.95rem;
+      }
+
+      .duel .score {
+        font-size: 0.76rem;
+        color: var(--dim);
+        margin-top: 6px;
+      }
+
+      .cutscene {
+        margin-bottom: 14px;
+        animation: rise 0.45s ease both;
+      }
+
+      .cutscene h3 {
+        font-size: 1.08rem;
+        margin-bottom: 8px;
+      }
+
+      .cutscene p {
+        color: #d9def8;
+        line-height: 1.65;
+        font-size: 0.92rem;
+      }
+
+      .hero-name {
+        text-align: center;
+        font-size: 1.3rem;
+        font-weight: 800;
+        color: var(--gold);
+      }
+
+      .footer-note {
+        color: var(--dim);
+        text-align: center;
+        font-size: 0.78rem;
+        margin-top: 8px;
+      }
+
+      .nav {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 50;
+        display: flex;
+        background: rgba(12, 15, 30, 0.96);
+        backdrop-filter: blur(12px);
+        border-top: 1px solid #2c325d;
+      }
+
+      .nav button {
+        flex: 1;
+        border: none;
+        background: transparent;
+        color: var(--dim);
+        padding: 10px 0 9px;
+        font-size: 0.72rem;
+      }
+
+      .nav .ico {
+        display: block;
+        font-size: 1.25rem;
+        margin-bottom: 3px;
+      }
+
+      .nav button.on {
+        color: var(--gold);
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      @keyframes rise {
+        0% {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @media (max-width: 380px) {
+        .quick {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .row,
+        .mini-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="wall"></div>
+
+    <div class="view active" id="view-start">
+      <div class="screen active">
+        <div class="logo">
+          <svg width="90" height="90" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" aria-label="Duelix">
+            <defs>
+              <linearGradient id="lgold" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#ffdd7a" />
+                <stop offset=".55" stop-color="#f5c542" />
+                <stop offset="1" stop-color="#e8963a" />
+              </linearGradient>
+              <linearGradient id="lbg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#1b2040" />
+                <stop offset="1" stop-color="#0b0d17" />
+              </linearGradient>
+            </defs>
+            <polygon points="256,26 462,141 462,371 256,486 50,371 50,141" fill="url(#lbg)" stroke="url(#lgold)" stroke-width="14"/>
+            <polygon points="256,58 434,157 434,355 256,454 78,355 78,157" fill="none" stroke="#4a5188" stroke-width="3" opacity=".7"/>
+            <g stroke-linecap="round">
+              <g transform="rotate(45 256 256)">
+                <rect x="248" y="96" width="16" height="230" rx="8" fill="url(#lgold)"/>
+                <polygon points="256,66 274,102 238,102" fill="url(#lgold)"/>
+                <rect x="212" y="322" width="88" height="16" rx="8" fill="#b9bfe6"/>
+                <rect x="248" y="338" width="16" height="44" rx="8" fill="#b9bfe6"/>
+              </g>
+              <g transform="rotate(-45 256 256)">
+                <rect x="248" y="96" width="16" height="230" rx="8" fill="url(#lgold)"/>
+                <polygon points="256,66 274,102 238,102" fill="url(#lgold)"/>
+                <rect x="212" y="322" width="88" height="16" rx="8" fill="#b9bfe6"/>
+                <rect x="248" y="338" width="16" height="44" rx="8" fill="#b9bfe6"/>
+              </g>
+            </g>
+            <circle cx="256" cy="256" r="44" fill="#0b0d17" stroke="url(#lgold)" stroke-width="6"/>
+            <text x="256" y="278" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="60" font-weight="900" fill="url(#lgold)">D</text>
+          </svg>
+        </div>
+        <h1 class="title-grad">Duelix Online</h1>
+        <p class="sub">A alma do Duelix Solo, agora em dois dispositivos, com salas partilhadas, equipas reais e final cinematográfico.</p>
+
+        <div class="card stack">
+          <div>
+            <div class="eyebrow">Sessão</div>
+            <div class="footer-note" style="text-align:left; margin-top:6px;">
+              Cria uma sala, partilha o código com o outro jogador e entrem no mesmo leilão.
+            </div>
+          </div>
+
+          <div>
+            <label for="playerName">O teu nome</label>
+            <input id="playerName" maxlength="14" placeholder="Bruno" />
+          </div>
+
+          <div>
+            <label for="roomCode">Código da sala</label>
+            <input id="roomCode" maxlength="4" placeholder="ABCD" />
+          </div>
+
+          <div>
+            <label for="world">Mundo</label>
+            <select id="world">
+              <option value="herois">⚔️ Super-Heróis & Anime</option>
+              <option value="escritoras">✒️ Escritoras (PT & BR)</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <button class="btn" id="createRoom">Criar sala</button>
+            <button class="btn secondary" id="joinRoom">Entrar</button>
+          </div>
+          <button class="btn ghost" id="reconnect">Retomar sessão guardada</button>
+
+          <div class="status info" id="sessionStatus">À espera de ligação ao backend Duelix.</div>
+        </div>
+
+        <div class="card">
+          <div class="eyebrow">Como funciona</div>
+          <p class="footer-note" style="text-align:left; margin-top:10px; line-height:1.65;">
+            Cada sala sorteia 10 personagens únicas a partir da mesma seed para ambos os jogadores.
+            O leilão decorre por turnos, com equipas de 5 contra 5, e no fim os sobreviventes recebem uma
+            cena de vitória própria.
+          </p>
+        </div>
+
+        <div class="footer-note">Crafted by HoarfenLabs™</div>
+      </div>
+    </div>
+
+    <div class="view" id="view-game">
+      <div class="screen active" id="screen-play">
+        <div class="card">
+          <div class="eyebrow">Sala Online</div>
+          <h1 id="roomTitle">Leilão em curso</h1>
+          <p class="sub" id="roomSubtitle">A preparar a próxima lenda.</p>
+          <div class="mini-grid">
+            <div class="mini">
+              <div class="label">Código</div>
+              <div class="value" id="roomLabel">----</div>
+            </div>
+            <div class="mini">
+              <div class="label">Mundo</div>
+              <div class="value" id="worldLabel">Heróis</div>
+            </div>
+            <div class="mini">
+              <div class="label">Ronda</div>
+              <div class="value" id="roundLabel">0 / 10</div>
+            </div>
+            <div class="mini">
+              <div class="label">Seed</div>
+              <div class="value" id="seedLabel">-</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wallets" id="wallets"></div>
+
+        <div class="card" id="auctionCard">
+          <div class="char-top">
+            <div class="char-pic" id="charPic">?</div>
+            <div style="min-width:0;">
+              <div>
+                <span class="badge" id="charUniverse">MUNDO</span>
+                <span class="badge" style="background:#2c3563; color:#d7ddff;" id="charSubtitleBadge">Ronda</span>
+              </div>
+              <div class="char-name" id="charName">À espera da personagem</div>
+              <div class="footer-note" style="text-align:left;" id="charSubtitle">A próxima figura do leilão aparecerá aqui.</div>
+            </div>
+          </div>
+          <div class="stats" id="charStats"></div>
+        </div>
+
+        <div class="bid-status" id="bidStatus">
+          <strong>À espera de sala completa.</strong>
+        </div>
+
+        <div class="card">
+          <label for="bidInput" id="bidLabel">A tua licitação (€)</label>
+          <input id="bidInput" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0,01" />
+          <div class="quick" id="quickBids"></div>
+          <button class="btn" id="bidAction">Licitar</button>
+          <button class="btn danger" id="passAction" style="margin-top:10px;">Não quero (passa ao adversário)</button>
+          <button class="btn ghost" id="luckAction" style="margin-top:10px;">🍀 Forçar sorte</button>
+        </div>
+
+        <div class="status hidden" id="inlineError"></div>
+
+        <div class="card">
+          <div class="eyebrow">Última venda</div>
+          <div id="lastSalePanel" class="footer-note" style="text-align:left; margin-top:10px;">
+            Ainda não há vendas registadas nesta sala.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="eyebrow">Equipas</div>
+          <div class="row" style="margin-top:10px;">
+            <div>
+              <div class="footer-note" style="text-align:left; margin-bottom:8px;" id="team0Title">Jogador 1</div>
+              <div class="team-list" id="team0"></div>
+            </div>
+            <div>
+              <div class="footer-note" style="text-align:left; margin-bottom:8px;" id="team1Title">Jogador 2</div>
+              <div class="team-list" id="team1"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="screen" id="screen-chronicle">
+        <div class="card">
+          <div class="eyebrow">Crónica da Sala</div>
+          <h1>O que já aconteceu</h1>
+          <p class="sub">Lances, passagens, vitórias instantâneas e o fecho do torneio.</p>
+          <div class="timeline" id="timeline"></div>
+        </div>
+      </div>
+
+      <div class="screen" id="screen-finale">
+        <div class="card hero-card">
+          <div class="eyebrow">Final Cinematográfico</div>
+          <h1 id="finalTitle">À espera do desfecho</h1>
+          <p class="sub" id="finalSummary">O resultado aparece aqui assim que as 10 rondas forem fechadas.</p>
+          <div class="hero-pic" id="mvpPic">★</div>
+          <div class="hero-name" id="mvpName">Sem MVP ainda</div>
+          <div class="footer-note" id="mvpPrice">—</div>
+        </div>
+
+        <div class="card">
+          <div class="eyebrow">Duelo Final</div>
+          <div id="duelResults" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="eyebrow">Cutscenes</div>
+          <div id="cutscenes" style="margin-top:10px;"></div>
+        </div>
+      </div>
+
+      <div class="nav">
+        <button class="on" data-screen="screen-play">
+          <span class="ico">🎮</span>
+          Jogar
+        </button>
+        <button data-screen="screen-chronicle">
+          <span class="ico">📜</span>
+          Crónica
+        </button>
+        <button data-screen="screen-finale">
+          <span class="ico">🏆</span>
+          Final
+        </button>
+      </div>
+    </div>
+
+    <script>
+      const storageKey = "duelix-online-session-v2";
+      const currency = new Intl.NumberFormat("pt-PT", {
+        style: "currency",
+        currency: "EUR"
+      });
+
+      const state = {
+        socket: null,
+        playerName: "",
+        roomCode: "",
+        token: "",
+        world: "herois",
+        you: 0,
+        snapshot: null,
+        screen: "screen-play"
+      };
+
+      const els = {
+        startView: document.getElementById("view-start"),
+        gameView: document.getElementById("view-game"),
+        playerName: document.getElementById("playerName"),
+        roomCode: document.getElementById("roomCode"),
+        world: document.getElementById("world"),
+        createRoom: document.getElementById("createRoom"),
+        joinRoom: document.getElementById("joinRoom"),
+        reconnect: document.getElementById("reconnect"),
+        sessionStatus: document.getElementById("sessionStatus"),
+        wallets: document.getElementById("wallets"),
+        roomTitle: document.getElementById("roomTitle"),
+        roomSubtitle: document.getElementById("roomSubtitle"),
+        roomLabel: document.getElementById("roomLabel"),
+        worldLabel: document.getElementById("worldLabel"),
+        roundLabel: document.getElementById("roundLabel"),
+        seedLabel: document.getElementById("seedLabel"),
+        charPic: document.getElementById("charPic"),
+        charUniverse: document.getElementById("charUniverse"),
+        charSubtitleBadge: document.getElementById("charSubtitleBadge"),
+        charName: document.getElementById("charName"),
+        charSubtitle: document.getElementById("charSubtitle"),
+        charStats: document.getElementById("charStats"),
+        bidStatus: document.getElementById("bidStatus"),
+        bidInput: document.getElementById("bidInput"),
+        quickBids: document.getElementById("quickBids"),
+        bidAction: document.getElementById("bidAction"),
+        passAction: document.getElementById("passAction"),
+        luckAction: document.getElementById("luckAction"),
+        inlineError: document.getElementById("inlineError"),
+        lastSalePanel: document.getElementById("lastSalePanel"),
+        team0Title: document.getElementById("team0Title"),
+        team1Title: document.getElementById("team1Title"),
+        team0: document.getElementById("team0"),
+        team1: document.getElementById("team1"),
+        timeline: document.getElementById("timeline"),
+        finalTitle: document.getElementById("finalTitle"),
+        finalSummary: document.getElementById("finalSummary"),
+        mvpPic: document.getElementById("mvpPic"),
+        mvpName: document.getElementById("mvpName"),
+        mvpPrice: document.getElementById("mvpPrice"),
+        duelResults: document.getElementById("duelResults"),
+        cutscenes: document.getElementById("cutscenes"),
+        navButtons: Array.from(document.querySelectorAll(".nav button")),
+        screens: Array.from(document.querySelectorAll("#view-game .screen"))
+      };
+
+      function euro(cents) {
+        return currency.format((cents || 0) / 100);
+      }
+
+      function initials(name) {
+        return String(name || "?")
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((part) => part[0]?.toUpperCase() || "")
+          .join("");
+      }
+
+      function saveSession() {
+        localStorage.setItem(
+          storageKey,
+          JSON.stringify({
+            playerName: state.playerName,
+            roomCode: state.roomCode,
+            token: state.token,
+            world: state.world
+          })
+        );
+      }
+
+      function loadSession() {
+        try {
+          return JSON.parse(localStorage.getItem(storageKey) || "null");
+        } catch {
+          return null;
+        }
+      }
+
+      function setSessionStatus(text, type = "info") {
+        els.sessionStatus.textContent = text;
+        els.sessionStatus.className = `status ${type === "error" ? "error" : "info"}`;
+      }
+
+      function setInlineError(text, type = "error") {
+        if (!text) {
+          els.inlineError.classList.add("hidden");
+          return;
+        }
+        els.inlineError.textContent = text;
+        els.inlineError.className = `status ${type === "error" ? "error" : "info"}`;
+        els.inlineError.classList.remove("hidden");
+      }
+
+      function websocketUrl() {
+        const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+        const path = location.pathname.endsWith("/") ? location.pathname : `${location.pathname}/`;
+        return `${protocol}//${location.host}${path}`;
+      }
+
+      function ensurePlayerName() {
+        const value = String(els.playerName.value || "").trim();
+        if (!value) {
+          setSessionStatus("Escreve o teu nome antes de continuar.", "error");
+          return null;
+        }
+        state.playerName = value.slice(0, 14);
+        return state.playerName;
+      }
+
+      function connectSocket(onReady) {
+        if (state.socket && state.socket.readyState <= 1) {
+          if (onReady) onReady();
+          return;
+        }
+
+        setSessionStatus("A ligar ao backend Duelix…");
+        const socket = new WebSocket(websocketUrl());
+        state.socket = socket;
+
+        socket.addEventListener("open", () => {
+          setSessionStatus("Ligado ao backend Duelix.");
+          if (onReady) onReady();
+        });
+
+        socket.addEventListener("message", (event) => {
+          const data = JSON.parse(event.data);
+          if (data.t === "error") {
+            setSessionStatus(data.error || "Erro inesperado.", "error");
+            setInlineError(data.error || "Erro inesperado.", "error");
+            return;
+          }
+          if (data.t === "snapshot") {
+            state.token = data.token || state.token;
+            state.snapshot = data.state;
+            state.roomCode = data.state.roomCode;
+            state.world = data.state.world;
+            state.you = data.state.you;
+            saveSession();
+            renderGame();
+          }
+        });
+
+        socket.addEventListener("close", () => {
+          setSessionStatus("Ligação terminada. Podes retomar a sessão guardada.", "error");
+        });
+
+        socket.addEventListener("error", () => {
+          setSessionStatus("Erro ao ligar ao backend Duelix.", "error");
+        });
+      }
+
+      function send(payload) {
+        if (!state.socket || state.socket.readyState !== WebSocket.OPEN) {
+          setInlineError("Sem ligação ativa ao backend.");
+          return;
+        }
+        state.socket.send(JSON.stringify(payload));
+      }
+
+      function switchScreen(screenId) {
+        state.screen = screenId;
+        els.screens.forEach((screen) => {
+          screen.classList.toggle("active", screen.id === screenId);
+        });
+        els.navButtons.forEach((button) => {
+          button.classList.toggle("on", button.dataset.screen === screenId);
+        });
+      }
+
+      function walletHtml(playerName, balance, spent, team, index, isTurn) {
+        return `
+          <div class="wallet ${isTurn ? "turn" : ""}">
+            <div class="name p${index}">${playerName}</div>
+            <div class="money">${euro(balance)}</div>
+            <div class="meta">${team.length}/5 personagens · gastou ${euro(spent)}</div>
+          </div>
+        `;
+      }
+
+      function statCard(label, value) {
+        return `<div class="stat"><b>${value}</b><span>${label}</span></div>`;
+      }
+
+      function renderCurrentCard(snapshot) {
+        const card = snapshot.currentCard;
+        if (!card) {
+          els.charPic.textContent = "★";
+          els.charUniverse.textContent = "FINAL";
+          els.charUniverse.className = "badge";
+          els.charSubtitleBadge.textContent = "Concluído";
+          els.charName.textContent = "O leilão chegou ao fim";
+          els.charSubtitle.textContent = "Consulta a crónica e abre o final cinematográfico.";
+          els.charStats.innerHTML = "";
+          return;
+        }
+
+        els.charPic.textContent = initials(card.name);
+        els.charUniverse.textContent = card.universe;
+        els.charUniverse.className = `badge ${card.universeClass}`;
+        els.charSubtitleBadge.textContent = `Ronda ${snapshot.round}`;
+        els.charName.textContent = card.name;
+        els.charSubtitle.textContent = card.subtitle;
+        els.charStats.innerHTML = [
+          statCard("Força", card.stats.force),
+          statCard("Velocidade", card.stats.speed),
+          statCard("Poder", card.stats.power),
+          statCard("Defesa", card.stats.defense),
+          statCard("Intelig.", card.stats.intellect)
+        ].join("");
+      }
+
+      function renderBidPanel(snapshot) {
+        const isMyTurn = snapshot.turn === snapshot.you && snapshot.status === "auction";
+        const playerName = snapshot.players[snapshot.you] || "Tu";
+        const bidHolder =
+          snapshot.holder === null || snapshot.holder === undefined
+            ? "ninguém"
+            : snapshot.players[snapshot.holder];
+
+        if (snapshot.status === "ended") {
+          els.bidStatus.innerHTML = `<strong>Partida terminada.</strong><br>${snapshot.result?.summary || "Abre o separador final para ver o desfecho."}`;
+        } else if (snapshot.turn === null) {
+          els.bidStatus.innerHTML = `<strong>À espera do outro jogador.</strong><br>Assim que a sala ficar completa, o leilão abre sozinho.`;
+        } else if (snapshot.bid > 0) {
+          els.bidStatus.innerHTML = `<strong>Lance atual: ${euro(snapshot.bid)}</strong><br>Está nas mãos de ${bidHolder}. ${isMyTurn ? `${playerName}, responde agora.` : "Prepara a próxima resposta."}`;
+        } else {
+          els.bidStatus.innerHTML = `<strong>Sem licitação ainda.</strong><br>${isMyTurn ? `${playerName}, abres esta ronda.` : "O adversário vai abrir a ronda."}`;
+        }
+
+        els.bidInput.disabled = !isMyTurn;
+        els.bidAction.disabled = !isMyTurn;
+        els.passAction.disabled = !isMyTurn;
+        els.luckAction.disabled = !isMyTurn;
+        els.bidInput.min = (snapshot.minBid / 100).toFixed(2);
+        if (!els.bidInput.value || Number(els.bidInput.value) * 100 < snapshot.minBid) {
+          els.bidInput.value = (snapshot.minBid / 100).toFixed(2);
+        }
+
+        const presets = [
+          snapshot.minBid,
+          snapshot.minBid + 9,
+          snapshot.minBid + 49,
+          snapshot.minBid + 199
+        ];
+
+        els.quickBids.innerHTML = presets
+          .map((value) => {
+            const disabled = !isMyTurn || value > snapshot.balances[snapshot.you];
+            return `<button ${disabled ? "disabled" : ""} data-bid="${value}">${euro(value)}</button>`;
+          })
+          .join("");
+
+        els.quickBids.querySelectorAll("button").forEach((button) => {
+          button.addEventListener("click", () => {
+            els.bidInput.value = (Number(button.dataset.bid) / 100).toFixed(2);
+          });
+        });
+      }
+
+      function teamEntryHtml(entry) {
+        return `
+          <div class="team-item">
+            <div class="who">
+              <b>${entry.card.name}</b>
+              <span>${entry.card.universe} · ${entry.card.subtitle}</span>
+            </div>
+            <div class="price">${euro(entry.price)}</div>
+          </div>
+        `;
+      }
+
+      function renderTeams(snapshot) {
+        els.team0Title.textContent = snapshot.players[0] || "Jogador 1";
+        els.team1Title.textContent = snapshot.players[1] || "Jogador 2";
+        els.team0.innerHTML = snapshot.teams[0].length
+          ? snapshot.teams[0].map(teamEntryHtml).join("")
+          : `<div class="footer-note" style="text-align:left;">Ainda sem personagens.</div>`;
+        els.team1.innerHTML = snapshot.teams[1].length
+          ? snapshot.teams[1].map(teamEntryHtml).join("")
+          : `<div class="footer-note" style="text-align:left;">Ainda sem personagens.</div>`;
+      }
+
+      function renderTimeline(snapshot) {
+        els.timeline.innerHTML = snapshot.log.length
+          ? snapshot.log
+              .slice()
+              .reverse()
+              .map(
+                (entry) => `
+                  <div class="timeline-item">
+                    <small>${entry.type.toUpperCase()}</small>
+                    ${entry.text}
+                  </div>
+                `
+              )
+              .join("")
+          : `<div class="footer-note" style="text-align:left;">A crónica da sala ainda está vazia.</div>`;
+      }
+
+      function renderLastSale(snapshot) {
+        if (!snapshot.lastSale) {
+          els.lastSalePanel.textContent = "Ainda não há vendas registadas nesta sala.";
+          return;
+        }
+        const sale = snapshot.lastSale;
+        const winner = snapshot.players[sale.to] || "Jogador";
+        const tags = [];
+        if (sale.lucky) tags.push("por forçar sorte");
+        if (sale.forced) tags.push("fecho automático");
+        const suffix = tags.length ? ` (${tags.join(" · ")})` : "";
+        els.lastSalePanel.innerHTML = `<b>${winner}</b> levou <b>${sale.card.name}</b> por <b>${euro(sale.price)}</b>${suffix}.`;
+      }
+
+      function renderFinal(snapshot) {
+        const result = snapshot.result;
+        if (!result) {
+          els.finalTitle.textContent = "À espera do desfecho";
+          els.finalSummary.textContent = "O resultado aparece aqui assim que as 10 rondas forem fechadas.";
+          els.mvpPic.textContent = "★";
+          els.mvpName.textContent = "Sem MVP ainda";
+          els.mvpPrice.textContent = "—";
+          els.duelResults.innerHTML = "";
+          els.cutscenes.innerHTML = "";
+          return;
+        }
+
+        els.finalTitle.textContent = `${result.championName} vence o Duelix Online`;
+        els.finalSummary.textContent = result.summary;
+
+        if (result.mvp) {
+          els.mvpPic.textContent = initials(result.mvp.card.name);
+          els.mvpName.textContent = result.mvp.card.name;
+          els.mvpPrice.textContent = `MVP do torneio · comprado por ${euro(result.mvp.price)}`;
+        }
+
+        els.duelResults.innerHTML = result.duelReports
+          .map((duel) => {
+            const aName = duel.a ? duel.a.name : "—";
+            const bName = duel.b ? duel.b.name : "—";
+            const winner =
+              duel.winner === 0
+                ? snapshot.players[0]
+                : duel.winner === 1
+                  ? snapshot.players[1]
+                  : "—";
+            return `
+              <div class="duel">
+                <div class="vs">
+                  <b style="color:var(--p1)">${aName}</b>
+                  <span style="color:var(--dim)">VS</span>
+                  <b style="color:var(--p2)">${bName}</b>
+                </div>
+                <div>${duel.text}</div>
+                ${
+                  duel.scoreA !== undefined
+                    ? `<div class="score">Pontuação: ${duel.scoreA} · ${duel.scoreB} · vitória para ${winner}</div>`
+                    : `<div class="score">Vitória direta para ${winner}</div>`
+                }
+              </div>
+            `;
+          })
+          .join("") +
+          (result.finalBattle
+            ? `
+              <div class="duel">
+                <div class="vs">
+                  <b style="color:var(--p1)">${snapshot.players[0]}</b>
+                  <span style="color:var(--dim)">BATALHA FINAL</span>
+                  <b style="color:var(--p2)">${snapshot.players[1]}</b>
+                </div>
+                <div>${result.finalBattle.text}</div>
+                <div class="score">Pontuação final: ${result.finalBattle.scoreA} · ${result.finalBattle.scoreB}</div>
+              </div>
+            `
+            : "");
+
+        els.cutscenes.innerHTML = result.cutscenes.length
+          ? result.cutscenes
+              .map(
+                (scene) => `
+                  <div class="card cutscene">
+                    <div class="eyebrow">${scene.hero}</div>
+                    <h3>${scene.title}</h3>
+                    <p>${scene.body}</p>
+                  </div>
+                `
+              )
+              .join("")
+          : `<div class="footer-note" style="text-align:left;">Sem cutscenes registadas.</div>`;
+      }
+
+      function renderGame() {
+        const snapshot = state.snapshot;
+        if (!snapshot) return;
+
+        setInlineError("");
+        els.startView.classList.remove("active");
+        els.gameView.classList.add("active");
+
+        els.roomTitle.textContent =
+          snapshot.status === "waiting"
+            ? "À espera do adversário"
+            : snapshot.status === "ended"
+              ? "Leilão encerrado"
+              : "Leilão em curso";
+        els.roomSubtitle.textContent =
+          snapshot.status === "ended"
+            ? "As equipas já foram decididas. O separador Final tem a última palavra."
+            : `Sala ${snapshot.roomCode} · ${snapshot.players[0]} vs ${snapshot.players[1] || "—"}`;
+        els.roomLabel.textContent = snapshot.roomCode;
+        els.worldLabel.textContent = snapshot.worldLabel;
+        els.roundLabel.textContent = `${snapshot.round} / ${snapshot.totalRounds}`;
+        els.seedLabel.textContent = String(snapshot.seed).toUpperCase();
+
+        els.wallets.innerHTML =
+          walletHtml(snapshot.players[0], snapshot.balances[0], snapshot.spent[0], snapshot.teams[0], 0, snapshot.turn === 0) +
+          walletHtml(snapshot.players[1] || "A aguardar", snapshot.balances[1], snapshot.spent[1], snapshot.teams[1], 1, snapshot.turn === 1);
+
+        renderCurrentCard(snapshot);
+        renderBidPanel(snapshot);
+        renderTeams(snapshot);
+        renderTimeline(snapshot);
+        renderLastSale(snapshot);
+        renderFinal(snapshot);
+
+        if (snapshot.status === "ended") {
+          switchScreen(state.screen === "screen-chronicle" ? "screen-chronicle" : "screen-finale");
+        } else {
+          switchScreen(state.screen);
+        }
+      }
+
+      els.createRoom.addEventListener("click", () => {
+        const name = ensurePlayerName();
+        if (!name) return;
+        state.roomCode = "";
+        state.world = els.world.value;
+        connectSocket(() => {
+          send({
+            t: "criar_sala",
+            nome: name,
+            mundo: els.world.value
+          });
+        });
+      });
+
+      els.joinRoom.addEventListener("click", () => {
+        const name = ensurePlayerName();
+        if (!name) return;
+        const code = String(els.roomCode.value || "").trim().toUpperCase();
+        if (!code) {
+          setSessionStatus("Escreve o código da sala para entrar.", "error");
+          return;
+        }
+        state.roomCode = code;
+        state.world = els.world.value;
+        connectSocket(() => {
+          send({
+            t: "entrar",
+            codigo: code,
+            nome: name
+          });
+        });
+      });
+
+      els.reconnect.addEventListener("click", () => {
+        const saved = loadSession();
+        if (!saved?.roomCode || !saved?.token) {
+          setSessionStatus("Não existe sessão guardada neste dispositivo.", "error");
+          return;
+        }
+        state.playerName = saved.playerName || "";
+        state.roomCode = saved.roomCode;
+        state.token = saved.token;
+        state.world = saved.world || "herois";
+        els.playerName.value = state.playerName;
+        els.roomCode.value = state.roomCode;
+        els.world.value = state.world;
+        connectSocket(() => {
+          send({
+            t: "retomar",
+            codigo: saved.roomCode,
+            token: saved.token
+          });
+        });
+      });
+
+      els.bidAction.addEventListener("click", () => {
+        const cents = Math.round(Number(els.bidInput.value || "0") * 100);
+        send({ t: "acao", a: "licitar", v: cents });
+      });
+
+      els.passAction.addEventListener("click", () => {
+        send({ t: "acao", a: "passar" });
+      });
+
+      els.luckAction.addEventListener("click", () => {
+        send({ t: "acao", a: "sorte" });
+      });
+
+      els.navButtons.forEach((button) => {
+        button.addEventListener("click", () => switchScreen(button.dataset.screen));
+      });
+
+      const saved = loadSession();
+      if (saved?.playerName) els.playerName.value = saved.playerName;
+      if (saved?.roomCode) els.roomCode.value = saved.roomCode;
+      if (saved?.world) els.world.value = saved.world;
+      setSessionStatus("Pronto para criar ou retomar uma sala.");
+    </script>
+  </body>
+</html>

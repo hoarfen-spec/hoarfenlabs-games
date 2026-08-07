@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HoarfenLabs Game Hub</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #efe8d8;
+        --card: rgba(255,255,255,0.8);
+        --line: rgba(53, 72, 52, 0.15);
+        --ink: #1f1b16;
+        --moss: #354834;
+        --ember: #b25f3b;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at top, rgba(178,95,59,0.14), transparent 30%),
+          linear-gradient(180deg, #f5efe2 0%, var(--bg) 100%);
+        min-height: 100vh;
+      }
+      main { max-width: 980px; margin: 0 auto; padding: 48px 24px 80px; }
+      header { margin-bottom: 28px; }
+      h1 { font-size: clamp(2.2rem, 4vw, 3.6rem); margin: 0 0 10px; }
+      p.lead { max-width: 760px; line-height: 1.7; margin: 0; color: rgba(31,27,22,.78); }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; margin-top: 26px; }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 26px;
+        padding: 20px;
+        box-shadow: 0 12px 30px rgba(24, 18, 12, 0.08);
+      }
+      .eyebrow {
+        color: var(--ember);
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+      }
+      .card h2 { margin: 12px 0 10px; font-size: 1.55rem; }
+      .card p { margin: 0 0 14px; line-height: 1.6; color: rgba(31,27,22,.78); }
+      .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+      .meta span {
+        background: rgba(53,72,52,.08);
+        border-radius: 999px;
+        padding: 6px 10px;
+        font-size: 0.8rem;
+      }
+      a.button {
+        display: inline-block;
+        text-decoration: none;
+        background: var(--ember);
+        color: #fff7ef;
+        padding: 12px 18px;
+        border-radius: 999px;
+        font-weight: 700;
+      }
+      footer { margin-top: 38px; color: rgba(31,27,22,.58); font-size: 0.9rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="eyebrow">HoarfenLabs</div>
+        <h1>Game Hub</h1>
+        <p class="lead">
+          Este painel fica disponivel no gateway central do homelab e lista todos
+          os jogos ativos, as versoes atuais e os atalhos de versoes arquivadas.
+        </p>
+      </header>
+      <section class="grid">
+        <article class="card">
+          <div class="eyebrow">A preparar</div>
+          <h2>Sem jogos registados ainda</h2>
+          <p>Assim que o primeiro jogo for registado, esta pagina passa a ser gerada automaticamente.</p>
+        </article>
+      </section>
+      <footer>Crafted by HoarfenLabs™</footer>
+    </main>
+  </body>
+</html>
+

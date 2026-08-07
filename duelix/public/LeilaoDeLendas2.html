@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="pt-PT">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Duelix</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --sand: #efe4cf;
+        --paper: rgba(255, 250, 241, 0.88);
+        --ink: #20160f;
+        --line: rgba(74, 52, 37, 0.16);
+        --ember: #b65f38;
+        --moss: #445843;
+        --gold: #ca9b46;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at top, rgba(202, 155, 70, 0.18), transparent 26%),
+          linear-gradient(180deg, #f8f2e6 0%, var(--sand) 100%);
+        min-height: 100vh;
+      }
+      main {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 24px 18px 88px;
+      }
+      .hero, .panel, .log {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 28px;
+        box-shadow: 0 18px 40px rgba(35, 23, 14, 0.08);
+      }
+      .hero { padding: 28px; margin-bottom: 18px; }
+      .eyebrow {
+        color: var(--ember);
+        text-transform: uppercase;
+        letter-spacing: 0.3em;
+        font-size: 0.74rem;
+        font-weight: 700;
+      }
+      h1 { margin: 10px 0 10px; font-size: clamp(2.2rem, 4vw, 4rem); }
+      p { line-height: 1.6; }
+      .grid {
+        display: grid;
+        gap: 18px;
+        grid-template-columns: 1.05fr 0.95fr;
+      }
+      .panel, .log { padding: 20px; }
+      .stack { display: grid; gap: 14px; }
+      label { display: grid; gap: 8px; font-size: 0.95rem; }
+      input, select, button, textarea {
+        font: inherit;
+      }
+      input, select {
+        width: 100%;
+        padding: 13px 14px;
+        border-radius: 18px;
+        border: 1px solid rgba(74, 52, 37, 0.2);
+        background: #f8f1e4;
+        color: var(--ink);
+      }
+      button {
+        border: 0;
+        border-radius: 999px;
+        padding: 12px 18px;
+        background: var(--ember);
+        color: #fff8f0;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button.alt { background: var(--moss); }
+      button.ghost { background: rgba(68, 88, 67, 0.1); color: var(--moss); }
+      button:disabled { opacity: 0.5; cursor: not-allowed; }
+      .row { display: flex; gap: 10px; flex-wrap: wrap; }
+      .status {
+        margin-top: 10px;
+        padding: 12px 14px;
+        border-radius: 16px;
+        background: rgba(68, 88, 67, 0.09);
+        color: var(--moss);
+      }
+      .error { background: rgba(182, 95, 56, 0.12); color: var(--ember); }
+      .cards { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .card {
+        border-radius: 22px;
+        border: 1px solid var(--line);
+        background: rgba(255,255,255,0.7);
+        padding: 16px;
+      }
+      .card strong { display: block; font-size: 1.4rem; margin-top: 4px; }
+      .log {
+        margin-top: 18px;
+      }
+      .log-list {
+        margin: 0;
+        padding-left: 18px;
+        display: grid;
+        gap: 8px;
+      }
+      .mono {
+        font-family: Consolas, "Courier New", monospace;
+      }
+      .footer {
+        margin-top: 24px;
+        color: rgba(32, 22, 15, 0.58);
+        font-size: 0.92rem;
+      }
+      @media (max-width: 900px) {
+        .grid { grid-template-columns: 1fr; }
+        .cards { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="hero">
+        <div class="eyebrow">Duelix 1v1</div>
+        <h1>Leilao de Lendas</h1>
+        <p>
+          Dois jogadores, dois dispositivos, uma sala partilhada e dez rondas para
+          construir a melhor equipa. Esta versao ja usa backend real, salas por
+          WebSocket e integracao pronta para OmniBattle.
+        </p>
+      </section>
+
+      <section class="grid">
+        <section class="panel stack">
+          <div>
+            <div class="eyebrow">Sessao</div>
+            <h2>Criar ou entrar numa sala</h2>
+          </div>
+
+          <label>
+            Nome do jogador
+            <input id="playerName" maxlength="14" placeholder="Bruno" />
+          </label>
+
+          <div class="row">
+            <button id="createRoom">Criar sala</button>
+            <button id="joinRoom" class="alt">Entrar em sala</button>
+            <button id="reconnect" class="ghost">Retomar sessao</button>
+          </div>
+
+          <label>
+            Codigo da sala
+            <input id="roomCode" maxlength="4" class="mono" placeholder="ABCD" />
+          </label>
+
+          <label>
+            Mundo
+            <select id="world">
+              <option value="herois">Herois</option>
+              <option value="escritoras">Escritoras</option>
+            </select>
+          </label>
+
+          <div id="sessionStatus" class="status">Ainda nao estas ligado a nenhuma sala.</div>
+        </section>
+
+        <section class="panel stack">
+          <div>
+            <div class="eyebrow">Estado</div>
+            <h2>Partida em curso</h2>
+          </div>
+
+          <div class="cards">
+            <article class="card">
+              <span>Jogador</span>
+              <strong id="selfName">-</strong>
+              <p id="selfMeta">Sem lugar atribuido.</p>
+            </article>
+            <article class="card">
+              <span>Adversario</span>
+              <strong id="enemyName">-</strong>
+              <p id="enemyMeta">A aguardar entrada.</p>
+            </article>
+            <article class="card">
+              <span>Sala</span>
+              <strong id="roomLabel" class="mono">----</strong>
+              <p id="seedLabel">Seed: -</p>
+            </article>
+            <article class="card">
+              <span>Turno</span>
+              <strong id="turnLabel">-</strong>
+              <p id="roundLabel">Ronda 0 / 10</p>
+            </article>
+          </div>
+
+          <div class="row">
+            <input id="bidValue" type="number" min="1" step="1" placeholder="Licitacao" />
+            <button id="bidAction">Licitar</button>
+            <button id="passAction" class="alt">Passar</button>
+            <button id="luckAction" class="ghost">Forcar sorte</button>
+          </div>
+
+          <div id="gameStatus" class="status">
+            Quando o segundo jogador entrar, a sala arranca automaticamente.
+          </div>
+        </section>
+      </section>
+
+      <section class="log">
+        <div class="eyebrow">Cronica</div>
+        <h2>Log da sala</h2>
+        <ol id="logList" class="log-list"></ol>
+      </section>
+
+      <div class="footer">Crafted by HoarfenLabs™</div>
+    </main>
+
+    <script>
+      const storageKey = "duelix-session-v1";
+      const state = {
+        socket: null,
+        connected: false,
+        roomCode: "",
+        token: "",
+        playerIndex: null,
+        playerName: "",
+        players: [null, null],
+        seed: null,
+        world: "herois",
+        log: [],
+        turn: null,
+        round: 0,
+        ended: false,
+      };
+
+      const els = {
+        playerName: document.getElementById("playerName"),
+        roomCode: document.getElementById("roomCode"),
+        world: document.getElementById("world"),
+        createRoom: document.getElementById("createRoom"),
+        joinRoom: document.getElementById("joinRoom"),
+        reconnect: document.getElementById("reconnect"),
+        sessionStatus: document.getElementById("sessionStatus"),
+        gameStatus: document.getElementById("gameStatus"),
+        selfName: document.getElementById("selfName"),
+        selfMeta: document.getElementById("selfMeta"),
+        enemyName: document.getElementById("enemyName"),
+        enemyMeta: document.getElementById("enemyMeta"),
+        roomLabel: document.getElementById("roomLabel"),
+        seedLabel: document.getElementById("seedLabel"),
+        turnLabel: document.getElementById("turnLabel"),
+        roundLabel: document.getElementById("roundLabel"),
+        bidValue: document.getElementById("bidValue"),
+        bidAction: document.getElementById("bidAction"),
+        passAction: document.getElementById("passAction"),
+        luckAction: document.getElementById("luckAction"),
+        logList: document.getElementById("logList"),
+      };
+
+      function websocketUrl() {
+        const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+        return `${protocol}//${location.host}${location.pathname}`;
+      }
+
+      function saveSession() {
+        localStorage.setItem(
+          storageKey,
+          JSON.stringify({
+            roomCode: state.roomCode,
+            token: state.token,
+            playerIndex: state.playerIndex,
+            playerName: state.playerName,
+            world: state.world,
+          }),
+        );
+      }
+
+      function loadSession() {
+        try {
+          return JSON.parse(localStorage.getItem(storageKey) || "null");
+        } catch {
+          return null;
+        }
+      }
+
+      function setStatus(target, text, isError = false) {
+        target.textContent = text;
+        target.className = isError ? "status error" : "status";
+      }
+
+      function connectSocket(onReady) {
+        if (state.socket && state.socket.readyState <= 1) {
+          if (onReady) onReady();
+          return;
+        }
+
+        const socket = new WebSocket(websocketUrl());
+        state.socket = socket;
+        setStatus(els.sessionStatus, "A ligar ao backend Duelix...");
+
+        socket.addEventListener("open", () => {
+          state.connected = true;
+          setStatus(els.sessionStatus, "Ligado ao backend Duelix.");
+          if (onReady) onReady();
+        });
+
+        socket.addEventListener("close", () => {
+          state.connected = false;
+          setStatus(els.sessionStatus, "Ligacao fechada. Podes retomar a sessao.", true);
+        });
+
+        socket.addEventListener("message", (event) => {
+          const data = JSON.parse(event.data);
+          handleMessage(data);
+        });
+
+        socket.addEventListener("error", () => {
+          setStatus(els.sessionStatus, "Erro ao ligar ao backend Duelix.", true);
+        });
+      }
+
+      function send(payload) {
+        if (!state.socket || state.socket.readyState !== WebSocket.OPEN) {
+          setStatus(els.sessionStatus, "Sem ligacao WebSocket ativa.", true);
+          return;
+        }
+        state.socket.send(JSON.stringify(payload));
+      }
+
+      function pushLog(text) {
+        const item = document.createElement("li");
+        item.textContent = text;
+        els.logList.prepend(item);
+      }
+
+      function render() {
+        const selfName = state.playerIndex === null ? "-" : state.players[state.playerIndex] || state.playerName || "-";
+        const enemyIndex = state.playerIndex === null ? null : 1 - state.playerIndex;
+        const enemyName = enemyIndex === null ? "-" : state.players[enemyIndex] || "-";
+        const activeTurn =
+          state.turn === null ? "-" : state.turn === state.playerIndex ? "A tua vez" : "Vez do adversario";
+
+        els.selfName.textContent = selfName;
+        els.selfMeta.textContent =
+          state.playerIndex === null ? "Sem lugar atribuido." : `Posicao ${state.playerIndex + 1}`;
+        els.enemyName.textContent = enemyName;
+        els.enemyMeta.textContent =
+          enemyName === "-" ? "A aguardar entrada." : `Posicao ${enemyIndex + 1}`;
+        els.roomLabel.textContent = state.roomCode || "----";
+        els.seedLabel.textContent = state.seed ? `Seed: ${state.seed}` : "Seed: -";
+        els.turnLabel.textContent = activeTurn;
+        els.roundLabel.textContent = `Ronda ${state.round} / 10`;
+
+        if (state.ended) {
+          setStatus(els.gameStatus, "Partida terminada. Podes criar nova sala ou retomar outra.");
+        } else if (state.turn === null) {
+          setStatus(els.gameStatus, "Quando o segundo jogador entrar, a sala arranca automaticamente.");
+        } else if (state.turn === state.playerIndex) {
+          setStatus(els.gameStatus, "E a tua vez de agir.");
+        } else {
+          setStatus(els.gameStatus, "Aguarda a jogada do adversario.");
+        }
+      }
+
+      function applyLogEntries(entries) {
+        for (const entry of entries) {
+          if (entry.t === "licitar") {
+            pushLog(`Jogador ${entry.by + 1} licitou ${entry.v}.`);
+          } else if (entry.t === "passar") {
+            pushLog(`Jogador ${entry.by + 1} passou.`);
+          } else if (entry.t === "venda") {
+            state.round = Math.max(state.round, (entry.round || 0) + 1);
+            pushLog(`Ronda ${entry.round + 1}: jogador ${entry.to + 1} ganhou por ${entry.price}.`);
+          } else if (entry.t === "fim") {
+            state.ended = true;
+            pushLog("A partida chegou ao fim.");
+          }
+        }
+      }
+
+      function handleMessage(data) {
+        if (data.t === "erro" || data.t === "recusada") {
+          setStatus(els.gameStatus, data.erro || "Acao recusada.", true);
+          return;
+        }
+
+        if (data.t === "sala_criada") {
+          state.roomCode = data.codigo;
+          state.seed = data.seed;
+          state.world = data.mundo;
+          state.token = data.token;
+          state.playerIndex = data.jogador;
+          state.players[0] = state.playerName;
+          saveSession();
+          pushLog(`Sala ${data.codigo} criada. Partilha o codigo com o segundo jogador.`);
+          render();
+          return;
+        }
+
+        if (data.t === "entraste") {
+          state.roomCode = data.codigo;
+          state.seed = data.seed;
+          state.world = data.mundo;
+          state.token = data.token;
+          state.playerIndex = data.jogador;
+          state.players[1] = state.playerName;
+          saveSession();
+          render();
+          return;
+        }
+
+        if (data.t === "comeca") {
+          state.players = data.jogadores || state.players;
+          state.seed = data.seed;
+          state.world = data.mundo;
+          state.turn = data.aVez;
+          state.log = data.log || [];
+          state.round = 0;
+          state.ended = false;
+          els.logList.innerHTML = "";
+          applyLogEntries(state.log);
+          pushLog("A partida comecou.");
+          render();
+          return;
+        }
+
+        if (data.t === "snapshot") {
+          state.roomCode = data.codigo;
+          state.seed = data.seed;
+          state.world = data.mundo;
+          state.players = data.jogadores || state.players;
+          state.log = data.log || [];
+          state.turn = data.aVez;
+          state.round = 0;
+          state.ended = false;
+          els.logList.innerHTML = "";
+          applyLogEntries(state.log);
+          pushLog("Sessao retomada.");
+          render();
+          return;
+        }
+
+        if (data.t === "log") {
+          applyLogEntries(data.entradas || []);
+          state.turn = data.aVez;
+          if (data.fim) state.ended = true;
+          render();
+          return;
+        }
+
+        if (data.t === "adversario_offline") {
+          setStatus(els.gameStatus, "O outro jogador ficou offline. A sala continua guardada.", true);
+        }
+      }
+
+      function ensurePlayerName() {
+        const name = (els.playerName.value || "").trim();
+        if (!name) {
+          setStatus(els.sessionStatus, "Escreve um nome antes de continuar.", true);
+          return null;
+        }
+        state.playerName = name.slice(0, 14);
+        return state.playerName;
+      }
+
+      els.createRoom.addEventListener("click", () => {
+        const playerName = ensurePlayerName();
+        if (!playerName) return;
+        connectSocket(() => {
+          send({ t: "criar_sala", nome: playerName, mundo: els.world.value });
+        });
+      });
+
+      els.joinRoom.addEventListener("click", () => {
+        const playerName = ensurePlayerName();
+        if (!playerName) return;
+        const code = (els.roomCode.value || "").trim().toUpperCase();
+        if (!code) {
+          setStatus(els.sessionStatus, "Escreve o codigo da sala para entrar.", true);
+          return;
+        }
+        connectSocket(() => {
+          state.roomCode = code;
+          send({ t: "entrar", codigo: code, nome: playerName });
+        });
+      });
+
+      els.reconnect.addEventListener("click", () => {
+        const saved = loadSession();
+        if (!saved?.roomCode || !saved?.token) {
+          setStatus(els.sessionStatus, "Nao existe sessao guardada neste dispositivo.", true);
+          return;
+        }
+        state.playerName = saved.playerName || "";
+        els.playerName.value = state.playerName;
+        els.roomCode.value = saved.roomCode;
+        connectSocket(() => {
+          state.roomCode = saved.roomCode;
+          state.token = saved.token;
+          state.playerIndex = saved.playerIndex;
+          send({ t: "retomar", codigo: saved.roomCode, token: saved.token });
+        });
+      });
+
+      els.bidAction.addEventListener("click", () => {
+        const value = Number(els.bidValue.value);
+        send({ t: "acao", a: "licitar", v: value });
+      });
+
+      els.passAction.addEventListener("click", () => {
+        send({ t: "acao", a: "passar" });
+      });
+
+      els.luckAction.addEventListener("click", () => {
+        send({ t: "acao", a: "sorte" });
+      });
+
+      const saved = loadSession();
+      if (saved?.playerName) els.playerName.value = saved.playerName;
+      if (saved?.roomCode) els.roomCode.value = saved.roomCode;
+      render();
+    </script>
+  </body>
+</html>

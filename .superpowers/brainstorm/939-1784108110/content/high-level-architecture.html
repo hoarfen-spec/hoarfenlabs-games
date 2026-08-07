@@ -1,0 +1,74 @@
+<h2>Arquitetura de alto nível</h2>
+<p class="subtitle">Esta proposta assume jogo assíncrono como padrão, momentos ao vivo ocasionais, e Bruno como GM-jogador com ferramentas próprias.</p>
+
+<div class="split">
+  <div class="mockup">
+    <div class="mockup-header">Experiência dos jogadores</div>
+    <div class="mockup-body">
+      <div class="section">
+        <div class="mock-content">
+          <h3>Portal privado</h3>
+          <p>Cada pessoa entra com um link simples e vê apenas a sua personagem, a sua cena atual, o diário do mundo e as imagens recentes.</p>
+        </div>
+      </div>
+      <div class="section">
+        <div class="mock-content">
+          <h3>Turno diário</h3>
+          <p>Leitura curta, 2-4 escolhas guiadas, campo opcional para texto livre, e pequenas recompensas por participação extra.</p>
+        </div>
+      </div>
+      <div class="section">
+        <div class="mock-content">
+          <h3>Mundo partilhado</h3>
+          <p>Os efeitos das ações entram num estado comum. À semana, o mundo muda visivelmente: regiões, facções, mitos despertos, relações.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mockup">
+    <div class="mockup-header">Bastidores do GM no homelab</div>
+    <div class="mockup-body">
+      <div class="section">
+        <div class="mock-content">
+          <h3>Painel do GM</h3>
+          <p>Tu vês o estado global, pedidos pendentes, conflitos entre personagens, sugestões de cena e atalhos para publicar eventos diários e semanais.</p>
+        </div>
+      </div>
+      <div class="section">
+        <div class="mock-content">
+          <h3>Motor narrativo</h3>
+          <p>Guarda personagens, quests, segredos, linhas temporais e consequências. Mantém consistência entre aventuras separadas.</p>
+        </div>
+      </div>
+      <div class="section">
+        <div class="mock-content">
+          <h3>Serviços de media</h3>
+          <p>Geram ou armazenam a imagem do dia e o resumo visual da semana, para reforçar a sensação de evolução do mundo.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Fluxo recomendado</h3>
+  <p>Jogadores interagem no portal, o sistema regista escolhas e texto, o estado do mundo é atualizado, e tu decides quando publicar consequências imediatas ou acumular mudanças para eventos maiores. Nas sessões ao vivo, o mesmo portal muda temporariamente para modo de encontro conjunto.</p>
+</div>
+
+<div class="options">
+  <div class="option" data-choice="sim" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>Arquitetura certa</h3>
+      <p>Seguimos para desenhar papéis do sistema e componentes.</p>
+    </div>
+  </div>
+  <div class="option" data-choice="ajustar" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>Quero ajustar</h3>
+      <p>Há alguma parte do fluxo ou do papel do GM que queres mudar antes de avançarmos.</p>
+    </div>
+  </div>
+</div>

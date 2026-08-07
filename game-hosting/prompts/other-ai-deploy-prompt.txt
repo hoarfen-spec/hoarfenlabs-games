@@ -1,0 +1,79 @@
+Usa este standard para qualquer jogo novo que tenhas de publicar no meu homelab HoarfenLabs.
+
+Objetivo:
+- Cada jogo fica centralizado no host de jogos.
+- Cada jogo tem um `slug` curto.
+- Cada jogo tem versoes arquivadas.
+- A versao live responde no root do host/subdominio.
+- As versoes antigas ficam acessiveis por URL.
+
+Infra assumida:
+- Gateway: `192.168.0.220`
+- Hub local: `http://192.168.0.220/`
+- Domínio público atual: `hoarfenlab.duckdns.org`
+- Hub público esperado:
+  - `http://hoarfenlab.duckdns.org/`
+- Jogos por DuckDNS:
+  - `http://hoarfenlab.duckdns.org/g/<slug>/`
+  - `http://hoarfenlab.duckdns.org/g/<slug>/versions/<versao>/`
+- Jogos por IP:
+  - `http://192.168.0.220/g/<slug>/`
+  - `http://192.168.0.220/g/<slug>/versions/<versao>/`
+- Estrutura remota:
+  - `/srv/games/<slug>/releases/<versao>/`
+  - `/srv/games/<slug>/current`
+  - `/srv/games/<slug>/meta.json`
+- Scripts remotos:
+  - `/opt/games-gateway/scripts/deploy_static_release.sh`
+  - `/opt/games-gateway/scripts/register_proxy_game.sh`
+
+Regras:
+1. Escolhe um `slug` curto, minusculo e com hifens.
+2. Se o jogo for HTML puro:
+   - prepara uma pasta final de build/export
+   - publica com:
+     `deploy_static_release.sh <slug> <versao> <source_dir> <titulo> "<descricao>"`
+3. Se o jogo tiver backend e correr noutra porta:
+   - garante que a app esta a correr no host
+   - se o gateway Caddy estiver em Docker, usa upstream `http://host.docker.internal:<porta>`
+   - por omissao o gateway remove `/g/<slug>` antes de enviar o pedido para a app
+   - se a app foi construida com `basePath` proprio e precisa de manter `/g/<slug>` no request, mete `"preserve_prefix": true` no `meta.json`
+   - regista com:
+     `register_proxy_game.sh <slug> <titulo> <upstream> <versao> "<descricao>"`
+4. Nunca apagues releases antigas.
+5. Quando publicares uma nova versao:
+   - a antiga tem de continuar acessivel no arquivo
+   - a nova passa a ser o `current`
+6. Para jogos estaticos, o arquivo deve ficar acessivel assim:
+   - live: `/<root>`
+   - antiga: `/<versao>/`
+
+Exemplo:
+- `duelix` live em `duelix.<dominio>`
+- se a live era `2.2` e sai `2.3`:
+  - a release `2.2` continua em `/srv/games/duelix/releases/2.2/`
+  - a `current` passa para `2.3`
+  - por IP:
+    - live: `http://192.168.0.220/g/duelix/`
+    - antiga: `http://192.168.0.220/g/duelix/versions/2.2/`
+  - por DuckDNS:
+    - live: `http://hoarfenlab.duckdns.org/g/duelix/`
+    - antiga: `http://hoarfenlab.duckdns.org/g/duelix/versions/2.2/`
+
+Entregaveis esperados:
+- `slug`
+- tipo (`static` ou `proxy`)
+- versao publicada
+- comando usado
+- URL live
+- URL de arquivo
+- notas de rollback se aplicavel
+
+Regra extra para atualizacoes:
+- Se a app for estatica com arquivo por versao:
+  - a release live anterior continua em `releases/<versao_antiga>/`
+  - a nova release passa a `current`
+- Se a app for `proxy`:
+  - documenta no deploy onde ficou o codigo live no host
+  - documenta o comando de restart/rebuild
+  - se houver uma versao antiga preservada, indica a pasta ou tag usada para rollback

@@ -1,0 +1,32 @@
+# Node / packages
+node_modules/
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+
+# Generated local outputs
+game-hosting/output/github-pages/
+outputs/
+work/
+
+# Archives / deploy bundles
+*.zip
+*.tar.gz
+*.tgz
+
+# Logs / temp
+*.log
+.tmp/
+tmp/
+
+# Local secrets / keys
+*.pem
+*.key
+family-rpg/.tmp_family_rpg_lxc_key
+
+# OS / editor
+.DS_Store
+Thumbs.db
