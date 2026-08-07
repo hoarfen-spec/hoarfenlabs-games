@@ -11,6 +11,7 @@ out/
 game-hosting/output/github-pages/
 outputs/
 work/
+.superpowers/
 
 # Archives / deploy bundles
 *.zip
@@ -26,6 +27,7 @@ tmp/
 *.pem
 *.key
 family-rpg/.tmp_family_rpg_lxc_key
+family-rpg/
 
 # OS / editor
 .DS_Store
