@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bravata — playtest 10s</title>
+  <title>Bravata — página de testes</title>
   <style>
     :root {
       --bg: #12141c;
@@ -25,6 +25,29 @@
       line-height: 1.4;
     }
     main { max-width: 56rem; margin: 0 auto; padding: 1rem; }
+    main.wide { max-width: 76rem; }
+    .lab-grid {
+      display: grid;
+      gap: 0.8rem;
+      grid-template-columns: 1fr;
+    }
+    @media (min-width: 900px) {
+      .lab-grid { grid-template-columns: 1fr 1fr 1fr; }
+    }
+    .pad.labeled button {
+      font-size: 0.95rem;
+      min-height: 4.4rem;
+      max-height: none;
+      text-align: left;
+      padding: 0.55rem 0.7rem;
+      line-height: 1.25;
+    }
+    .pad .ghost {
+      opacity: 0.38;
+      border: 1px dashed #fff;
+      background: transparent !important;
+      color: var(--muted) !important;
+    }
     h1 { font-size: 1.7rem; margin: 0.3rem 0 0.8rem; }
     h2 { font-size: 1.1rem; }
     .muted { color: var(--muted); }
@@ -114,47 +137,122 @@
     const ANSWER_MS = 10000;
     const MASK = { child: [0, 1, 2], teen: [0, 1, 2, 3], adult: [0, 1, 2, 3] };
 
-    const ROUNDS = [
-      {
-        topic: "Japão",
-        band: "child",
-        stem: "A bandeira do Japão tem um círculo de que cor?",
-        options: ["Vermelho", "Azul", "Verde", "Amarelo"],
-        correct: 0,
-        explain: "A bandeira do Japão é branca com um círculo vermelho no centro — o sol nascente.",
-        mask: MASK
-      },
-      {
-        topic: "Japão",
-        band: "child",
-        stem: "Com que país se associa tradicionalmente o sushi?",
-        options: ["Japão", "China", "Coreia do Sul", "Tailândia"],
-        correct: 0,
-        explain: "O sushi, na forma que a maior parte das pessoas conhece, associa-se ao Japão.",
-        mask: MASK
-      },
-      {
-        topic: "Japão",
-        band: "family",
-        stem: "Qual é a capital do Japão?",
-        options: ["Tóquio", "Quioto", "Osaka", "Nagóia"],
-        correct: 0,
-        explain: "Tóquio é a capital. Quioto foi capital durante séculos; Osaka e Nagóia são outras cidades grandes.",
-        mask: MASK
-      },
-      {
-        topic: "Japão",
-        band: "adult",
-        stem: "Que antigo nome de Tóquio está ligado ao nigiri moderno?",
-        options: ["Edo", "Meiji", "Nara", "Heian"],
-        correct: 0,
-        explain: "Edo era o nome de Tóquio. O nigiri que se come hoje liga-se a essa cidade no século XIX.",
-        mask: MASK
-      }
-    ];
+    const PLAYLISTS = {
+      mesa: [
+        {
+          topic: "Bandeiras",
+          whose: "Semente",
+          nav: "bandeiras",
+          band: "family",
+          oven: true,
+          stem: "Que país tem uma bandeira com uma folha de bordo vermelha?",
+          options: ["Canadá", "EUA", "México", "Brasil"],
+          correct: 0,
+          explain: "A folha de bordo está na bandeira do Canadá.",
+          mask: MASK
+        },
+        {
+          topic: "Cidades das Américas",
+          whose: "Semente",
+          nav: "Américas",
+          band: "family",
+          oven: true,
+          stem: "Qual é a capital do Brasil?",
+          options: ["Brasília", "Rio de Janeiro", "São Paulo", "Salvador"],
+          correct: 0,
+          explain: "Brasília é a capital. O Rio foi capital até 1960.",
+          mask: MASK
+        },
+        {
+          topic: "Informática",
+          whose: "Adulto 1",
+          nav: "informática",
+          band: "adult",
+          stem: "O que significa a sigla CPU?",
+          options: [
+            "Unidade central de processamento",
+            "Cabo principal universal",
+            "Controlo de porta USB",
+            "Cópia permanente de um ficheiro"
+          ],
+          correct: 0,
+          explain: "CPU é a unidade central de processamento — o «cérebro» do computador.",
+          mask: MASK
+        },
+        {
+          topic: "Jogos de tabuleiro",
+          whose: "Adulto 2",
+          nav: "tabuleiro",
+          band: "adult",
+          stem: "Em que jogo se diz «xeque-mate»?",
+          options: ["Xadrez", "Damas", "Go", "Monopólio"],
+          correct: 0,
+          explain: "Xeque-mate é o lance que termina uma partida de xadrez.",
+          mask: MASK
+        },
+        {
+          topic: "Anime",
+          whose: "Teen",
+          nav: "anime",
+          band: "family",
+          stem: "Como se chamam os livros de banda desenhada japonesa?",
+          options: ["Manga", "Manhwa", "Comic book", "Graphic novel"],
+          correct: 0,
+          explain: "Manga é a banda desenhada japonesa. Manhwa é a coreana.",
+          mask: MASK
+        }
+      ],
+      japao: [
+        {
+          topic: "Japão",
+          whose: "Semente",
+          nav: "bandeira",
+          band: "child",
+          stem: "A bandeira do Japão tem um círculo de que cor?",
+          options: ["Vermelho", "Azul", "Verde", "Amarelo"],
+          correct: 0,
+          explain: "A bandeira do Japão é branca com um círculo vermelho no centro — o sol nascente.",
+          mask: MASK
+        },
+        {
+          topic: "Japão",
+          whose: "Semente",
+          nav: "sushi",
+          band: "child",
+          stem: "Com que país se associa tradicionalmente o sushi?",
+          options: ["Japão", "China", "Coreia do Sul", "Tailândia"],
+          correct: 0,
+          explain: "O sushi, na forma que a maior parte das pessoas conhece, associa-se ao Japão.",
+          mask: MASK
+        },
+        {
+          topic: "Japão",
+          whose: "Família",
+          nav: "capital",
+          band: "family",
+          stem: "Qual é a capital do Japão?",
+          options: ["Tóquio", "Quioto", "Osaka", "Nagóia"],
+          correct: 0,
+          explain: "Tóquio é a capital. Quioto foi capital durante séculos; Osaka e Nagóia são outras cidades grandes.",
+          mask: MASK
+        },
+        {
+          topic: "Japão",
+          whose: "Adulto",
+          nav: "Edo",
+          band: "adult",
+          stem: "Que antigo nome de Tóquio está ligado ao nigiri moderno?",
+          options: ["Edo", "Meiji", "Nara", "Heian"],
+          correct: 0,
+          explain: "Edo era o nome de Tóquio. O nigiri que se come hoje liga-se a essa cidade no século XIX.",
+          mask: MASK
+        }
+      ]
+    };
 
     const state = {
       view: "home",
+      night: "mesa",
       seat: "adult",
       round: 0,
       phase: "idle",
@@ -165,6 +263,8 @@
       logs: []
     };
     let tick = null;
+    function rounds() { return PLAYLISTS[state.night]; }
+    function lastIndex() { return rounds().length - 1; }
 
     const app = document.getElementById("app");
     const bus = ("BroadcastChannel" in window) ? new BroadcastChannel("bravata-playtest") : null;
@@ -215,7 +315,7 @@
 
     function lock(idx) {
       if (state.phase !== "answer" || state.picked !== null) return;
-      const r = ROUNDS[state.round];
+      const r = rounds()[state.round];
       const mask = r.mask[state.seat];
       if (!mask.includes(idx)) return;
       state.picked = idx;
@@ -255,6 +355,7 @@
 
     function render() {
       app.innerHTML = "";
+      app.classList.toggle("wide", state.view === "table");
       if (state.view === "home") app.append(viewHome());
       else if (state.view === "tv") app.append(viewTv());
       else if (state.view === "phone") app.append(viewPhone());
@@ -277,16 +378,31 @@
     function viewHome() {
       const s = document.createElement("section");
       s.innerHTML = `
-        <p class="muted">Playtest · uma noite sobre o Japão · 10 segundos</p>
-        <h1>Olha para a TV. Toca no telemóvel.</h1>
-        <p>Quatro perguntas do mesmo tema: duas de criança, uma de família, uma de adulto. Toda a mesa lê a mesma frase. O miúdo vê 3 botões e uma curva mais generosa. O adulto que acerta uma ronda de criança não farma a velocidade (bónus a metade).</p>
+        <p class="muted">Playtest · Mesa pede · 10 segundos</p>
+        <h1>Um ecrã chega para testar as hipóteses.</h1>
+        <p>A <strong>página de testes</strong> mostra a pergunta da TV e, ao mesmo tempo, o papel do miúdo (3 opções), do adolescente e do adulto (4). Não precisas de telemóveis. As letras-só no telemóvel existem para quando quiseres o layout real.</p>
       `;
+      const nights = document.createElement("div");
+      nights.className = "row";
+      [["mesa", "Mesa pede (3 lugares)"], ["japao", "Noite Japão"]].forEach(([id, label]) => {
+        const b = document.createElement("button");
+        b.textContent = label;
+        if (state.night === id) b.className = "primary";
+        b.addEventListener("click", () => {
+          state.night = id;
+          state.round = 0;
+          clearLock();
+          render();
+        });
+        nights.append(b);
+      });
+      s.append(nights);
       const row = document.createElement("div");
       row.className = "row";
       [
+        ["Página de testes (um ecrã)", () => { state.view = "table"; state.phase = "idle"; }],
         ["Sou o ecrã da sala", () => { state.view = "tv"; state.phase = "idle"; }],
-        ["Sou jogador", () => { state.view = "phone"; state.phase = "idle"; }],
-        ["Mesa neste ecrã", () => { state.view = "table"; state.phase = "idle"; }]
+        ["Sou jogador", () => { state.view = "phone"; state.phase = "idle"; }]
       ].forEach(([label, fn]) => {
         const b = document.createElement("button");
         b.className = "primary";
@@ -301,9 +417,9 @@
     function roundNav() {
       const row = document.createElement("div");
       row.className = "row";
-      ROUNDS.forEach((r, i) => {
+      rounds().forEach((r, i) => {
         const b = document.createElement("button");
-        b.textContent = (i + 1) + " · " + (r.band === "child" ? "criança" : r.band === "family" ? "família" : "adulto");
+        b.textContent = (i + 1) + " · " + r.nav;
         if (state.round === i) b.className = "primary";
         b.addEventListener("click", () => {
           stopLoop();
@@ -331,9 +447,9 @@
     }
 
     function tvStem() {
-      const r = ROUNDS[state.round];
+      const r = rounds()[state.round];
       const wrap = document.createElement("div");
-      wrap.innerHTML = `<p class="muted">${r.topic} · ronda ${state.round + 1}/4 · <span class="band band-${r.band}">${BAND_LABEL[r.band]}</span></p>
+      wrap.innerHTML = `<p class="muted">${r.whose} · ${r.topic} · ronda ${state.round + 1}/${rounds().length} · <span class="band band-${r.band}">${BAND_LABEL[r.band]}</span></p>
         <p class="stem">${r.stem}</p>`;
       const labels = document.createElement("div");
       labels.className = "labels";
@@ -347,21 +463,51 @@
       return wrap;
     }
 
-    function pad(seat, enabled) {
-      const r = ROUNDS[state.round];
+    function pad(seat, enabled, withText) {
+      const r = rounds()[state.round];
       const mask = r.mask[seat];
       const padEl = document.createElement("div");
-      padEl.className = "pad";
+      padEl.className = withText ? "pad labeled" : "pad";
       for (let i = 0; i < 4; i++) {
-        if (!mask.includes(i)) continue;
+        const visible = mask.includes(i);
+        if (!visible && !withText) continue;
         const b = document.createElement("button");
         b.className = "col-" + COLORS[i];
-        b.textContent = LETTERS[i];
-        b.disabled = !enabled;
-        b.addEventListener("click", () => lock(i));
+        if (!visible) {
+          b.classList.add("ghost");
+          b.textContent = LETTERS[i] + " · não vê";
+          b.disabled = true;
+        } else {
+          b.textContent = withText ? LETTERS[i] + " · " + r.options[i] : LETTERS[i];
+          b.disabled = !enabled;
+          b.addEventListener("click", () => {
+            state.seat = seat;
+            lock(i);
+          });
+        }
         padEl.append(b);
       }
       return padEl;
+    }
+
+    function nextRoundBtn() {
+      const n = document.createElement("button");
+      n.className = "primary";
+      n.textContent = state.round < lastIndex() ? "Ronda seguinte" : "Fim";
+      n.addEventListener("click", () => {
+        if (state.round < lastIndex()) {
+          state.round += 1;
+          state.phase = "idle";
+          clearLock();
+          render();
+        } else {
+          state.view = "home";
+          state.phase = "idle";
+          clearLock();
+          render();
+        }
+      });
+      return n;
     }
 
     function viewTv() {
@@ -374,6 +520,12 @@
       clock.textContent = state.phase === "idle" ? "10.0" : (rem.ms / 1000).toFixed(1);
       s.append(clock);
       s.append(tvStem());
+      if (rounds()[state.round].oven) {
+        const oven = document.createElement("p");
+        oven.className = "muted";
+        oven.textContent = "Especiais no forno: informática · jogos de tabuleiro · anime. Ainda não entram no relógio.";
+        s.append(oven);
+      }
       const row = document.createElement("div");
       row.className = "row";
       if (state.phase === "idle") {
@@ -385,23 +537,7 @@
       }
       if (state.phase === "reveal") {
         s.append(revealCard());
-        const n = document.createElement("button");
-        n.className = "primary";
-        n.textContent = state.round < 3 ? "Ronda seguinte" : "Fim";
-        n.addEventListener("click", () => {
-          if (state.round < 3) {
-            state.round += 1;
-            state.phase = "idle";
-            clearLock();
-            render();
-          } else {
-            state.view = "home";
-            state.phase = "idle";
-            clearLock();
-            render();
-          }
-        });
-        row.append(n);
+        row.append(nextRoundBtn());
       }
       s.append(row);
       if (state.phase === "read") {
@@ -446,32 +582,43 @@
 
     function viewTable() {
       const s = document.createElement("section");
-      s.append(homeBtn(), roundNav());
+      const r = rounds()[state.round];
+      const intro = document.createElement("p");
+      intro.className = "muted";
+      intro.textContent = "Página de testes · um ecrã · vês as 3 e as 4 hipóteses ao mesmo tempo";
+      s.append(homeBtn(), intro, roundNav());
       s.append(tvStem());
+      if (r.oven) {
+        const oven = document.createElement("p");
+        oven.className = "muted";
+        oven.textContent = "Especiais no forno: informática · jogos de tabuleiro · anime.";
+        s.append(oven);
+      }
       const clock = document.createElement("div");
       clock.className = "clock";
       clock.id = "clock";
       const rem = remaining();
       clock.textContent = state.phase === "idle" ? "10.0" : (rem.ms / 1000).toFixed(1);
       s.append(clock);
-      const grid = document.createElement("div");
-      grid.style.display = "grid";
-      grid.style.gap = "0.8rem";
-      grid.style.gridTemplateColumns = "1fr 1fr";
-      const left = document.createElement("div");
-      left.className = "card";
-      left.innerHTML = "<h2>Telemóvel do miúdo</h2><p class=\"muted\">Sem a pergunta. 3 botões.</p>";
-      const right = document.createElement("div");
-      right.className = "card";
-      right.innerHTML = "<h2>Telemóvel do adulto</h2><p class=\"muted\">4 botões.</p>";
       const enabled = state.phase === "answer" && state.picked === null;
-      const childPad = pad("child", enabled);
-      childPad.addEventListener("click", () => { state.seat = "child"; }, true);
-      const adultPad = pad("adult", enabled);
-      adultPad.addEventListener("click", () => { state.seat = "adult"; }, true);
-      left.append(childPad);
-      right.append(adultPad);
-      grid.append(left, right);
+      const grid = document.createElement("div");
+      grid.className = "lab-grid";
+      [
+        ["child", "Miúdo · 3 opções · curva 14s"],
+        ["teen", "Adolescente · 4 opções · curva 12s"],
+        ["adult", "Adulto · 4 opções · curva 10s"]
+      ].forEach(([seat, title]) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        const n = r.mask[seat].length;
+        const missing = r.options
+          .map((text, i) => r.mask[seat].includes(i) ? null : LETTERS[i] + " · " + text)
+          .filter(Boolean);
+        card.innerHTML = `<h2>${title}</h2>
+          <p class="muted">${n} hipóteses visíveis${missing.length ? ". Escondida: " + missing.join("; ") : "."}</p>`;
+        card.append(pad(seat, enabled, true));
+        grid.append(card);
+      });
       s.append(grid);
       const row = document.createElement("div");
       row.className = "row";
@@ -483,7 +630,10 @@
         row.append(b);
       }
       s.append(row);
-      if (state.phase === "reveal") s.append(revealCard());
+      if (state.phase === "reveal") {
+        s.append(revealCard());
+        s.append(nextRoundBtn());
+      }
       if (state.picked !== null && state.phase === "answer") {
         const t = document.createElement("p");
         t.textContent = "Último toque: " + state.seat + " em " + state.lockAt.toFixed(2) + "s";
@@ -493,7 +643,7 @@
     }
 
     function revealCard() {
-      const r = ROUNDS[state.round];
+      const r = rounds()[state.round];
       const el = document.createElement("div");
       el.className = "card";
       const correctLetter = LETTERS[r.correct];
@@ -517,7 +667,9 @@
 
     const hash = location.hash.replace("#", "");
     if (hash === "tv") state.view = "tv";
-    if (hash === "p") state.view = "phone";
+    else if (hash === "p") state.view = "phone";
+    else if (hash === "home") state.view = "home";
+    else state.view = "table";
     render();
   </script>
 </body>
