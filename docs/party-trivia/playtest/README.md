@@ -4,9 +4,9 @@ A **página de testes** (predefinição) cabe num ecrã sem scroll: pergunta + i
 
 A TV nunca lista A–D. Miúdo 2 ou 3, adolescente 3 ou 4, adulto 4.
 
-**Mesa pede:** cada lugar escolhe personagem. **Antes das perguntas**, a mesa pergunta o tópico especial (texto livre). Carrega **3 perguntas** desse género a partir do catálogo (aliases + pesquisa no banco). Depois 2 sementes de **5**. O ficheiro `bank.js` tem **131** perguntas em pt-PT; as já vistas saem da rotação. Ainda não há geração ao vivo de temas novos.
+**Mesa pede:** a mesa abre à espera de pessoas. **2 minutos** depois de cada uma entrar, para a seguinte. Quando a última entra (botão *Somos todos*, ou os 2 min passam sem ninguém novo), correm **2 minutos finais** e o jogo arranca. Nesse tempo cada um diz o tópico especial; a mesa carrega **3 perguntas** desse género. Depois 2 sementes de **5**. O ficheiro `bank.js` tem **131** perguntas em pt-PT.
 
-Lobby (predefinição `/`): personagens. O especial pede-se no ecrã seguinte.
+Para testar os relógios sem esperar 4 minutos: `http://localhost:8765/?joinMs=4000`
 
 ## Correr
 

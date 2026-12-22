@@ -277,6 +277,34 @@
     .hint.ok { color: #8fbf8a; }
     .hint.bad { color: #d98980; }
     .ask-hero { font-size: clamp(1.25rem, 2.8vw, 1.9rem); font-weight: 750; margin: 0.2rem 0 0.5rem; }
+    .gather-clock {
+      font-size: clamp(2.8rem, 8vw, 5.2rem);
+      font-variant-numeric: tabular-nums;
+      font-weight: 750;
+      line-height: 1;
+      margin: 0.2rem 0;
+    }
+    .players {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 0.6rem 0;
+    }
+    .player-chip {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 0.45rem;
+      padding: 0.35rem 0.5rem;
+    }
+    .player-chip img {
+      width: 2.4rem;
+      height: 2.4rem;
+      object-fit: cover;
+      border-radius: 0.3rem;
+    }
   </style>
 </head>
 <body>
@@ -296,6 +324,8 @@
     const SEEN_KEY = "mesa-pede-seen-v3";
     const DEAL_KEY = "bitaites-dealt-v2";
     const LOBBY_KEY = "bitaites-lobby-v2";
+    const GATHER_KEY = "bitaites-gather-v1";
+    const JOIN_MS = Number(new URLSearchParams(location.search).get("joinMs")) || 120000;
     const SEEN_MAX = 80;
     const SEED_LEN = 5;
     const SPECIAL_LEN = 3;
@@ -331,10 +361,13 @@
         teen: { char: "leme", said: "" },
         adult: { char: "certeza", said: "" }
       },
+      gather: { mode: "off", endsAt: 0, players: [] },
+      me: null,
       logs: []
     };
     let tick = null;
     let revealTimer = null;
+    let gatherTick = null;
     let kicking = false;
 
     function shuffle(list) {
@@ -365,6 +398,42 @@
     }
     function persistLobby() {
       localStorage.setItem(LOBBY_KEY, JSON.stringify(state.lobby));
+    }
+    function persistGather() {
+      localStorage.setItem(GATHER_KEY, JSON.stringify({ gather: state.gather, me: state.me }));
+    }
+    function loadGather() {
+      try {
+        const d = JSON.parse(localStorage.getItem(GATHER_KEY) || "null");
+        if (d && d.gather && Array.isArray(d.gather.players)) {
+          state.gather = d.gather;
+          if (d.me) state.me = d.me;
+        }
+      } catch (e) { /* ignore */ }
+    }
+    function fmtMs(ms) {
+      const s = Math.max(0, Math.ceil(ms / 1000));
+      return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    }
+    function specialPeople() {
+      if (state.gather.players.length) {
+        return state.gather.players.map((p) => ({
+          seat: p.seat,
+          said: p.said,
+          label: p.name || SEAT_LABEL[p.seat],
+          char: p.char
+        }));
+      }
+      return ["child", "teen", "adult"].map((seat) => ({
+        seat,
+        said: state.lobby[seat].said,
+        label: SEAT_LABEL[seat],
+        char: state.lobby[seat].char
+      }));
+    }
+    function isHostDevice() {
+      const hash = location.hash.replace("#", "");
+      return hash !== "p" && state.afterAsk !== "phone";
     }
     function loadLobby() {
       try {
@@ -447,7 +516,7 @@
     }
     function needsAsk() {
       if (state.night !== "mesa") return false;
-      return ["child", "teen", "adult"].some((seat) => !resolveTopic(state.lobby[seat].said).ok);
+      return specialPeople().some((p) => !resolveTopic(p.said).ok);
     }
     function roleView() {
       const hash = location.hash.replace("#", "");
@@ -507,8 +576,8 @@
           (byKey[q.topicKey] ||= []).push(q);
         });
         const used = new Set();
-        ["child", "teen", "adult"].forEach((seat) => {
-          const hit = resolveTopic(state.lobby[seat].said);
+        specialPeople().forEach((p) => {
+          const hit = resolveTopic(p.said);
           if (hit.ok && hit.key && hit.key.indexOf("custom:") !== 0) used.add(hit.key);
         });
         const keys = shuffle(Object.keys(byKey).filter((k) => !used.has(k))).slice(0, 2);
@@ -518,11 +587,11 @@
         const seeds = keys.flatMap((k) =>
           byBand(pickFrom(byKey[k], SEED_LEN, seen)).map((q) => dealQuestion(q, "Semente"))
         );
-        const specials = ["child", "teen", "adult"].flatMap((seat) => {
-          const hit = resolveTopic(state.lobby[seat].said);
+        const specials = specialPeople().flatMap((p) => {
+          const hit = resolveTopic(p.said);
           const pool = hit.ok ? hit.pool : packOf("animals");
           return byBand(pickPrefer(pool, SPECIAL_LEN, seen)).map((q) => {
-            const d = dealQuestion(q, "Especial · " + SEAT_LABEL[seat]);
+            const d = dealQuestion(q, "Especial · " + p.label);
             d.topic = hit.label || q.topic;
             d.nav = (hit.label || q.nav).slice(0, 16);
             return d;
@@ -553,7 +622,7 @@
     function rounds() { return state.dealt[state.night]; }
     function lastIndex() { return rounds().length - 1; }
     function ensureDealt() {
-      if (state.view === "home" || state.view === "ask") return;
+      if (state.view === "home" || state.view === "ask" || state.view === "gather") return;
       const stored = loadDealt();
       if (stored[state.night] && stored[state.night].length) {
         state.dealt = stored;
@@ -580,13 +649,31 @@
       if (m.dealt) state.dealt = m.dealt;
       if (m.night) state.night = m.night;
       if (m.lobby) state.lobby = m.lobby;
+      if (m.gather) state.gather = m.gather;
       if (typeof m.round === "number") state.round = m.round;
-      if (m.type === "ask") { state.view = "ask"; state.phase = "idle"; persistLobby(); render(); }
+      if (m.type === "join" && m.player) {
+        addPlayer(m.player, false);
+        return;
+      }
+      if (m.type === "gather") {
+        persistGather();
+        if (state.view === "home" || state.view === "phone" || state.view === "gather") {
+          if (roleView() === "phone" || location.hash.replace("#", "") === "p") state.afterAsk = "phone";
+          state.view = "gather";
+        }
+        ensureGatherClock();
+        render();
+      } else if (m.type === "last") {
+        persistGather();
+        ensureGatherClock();
+        render();
+      } else if (m.type === "ask") { state.view = "ask"; state.phase = "idle"; persistLobby(); render(); }
       else if (m.type === "play") {
         state.view = roleView();
         state.phase = "idle";
         persistLobby();
         persistDealt();
+        persistGather();
         render();
       }
       else if (m.type === "start" && state.view === "phone") startRound(false);
@@ -608,6 +695,77 @@
       })
       .catch(function () {});
 
+    function addPlayer(p, emit) {
+      if (!p || !p.id) return;
+      if (state.gather.players.some((x) => x.id === p.id)) return;
+      if (state.gather.players.length >= 8) return;
+      state.gather.players.push({
+        id: p.id,
+        name: p.name || SEAT_LABEL[p.seat] || "Jogador",
+        seat: p.seat || "adult",
+        char: p.char || "nuvem",
+        said: p.said || ""
+      });
+      if (p.seat && state.lobby[p.seat]) {
+        state.lobby[p.seat].char = p.char || state.lobby[p.seat].char;
+      }
+      if (state.gather.mode === "final") {
+        state.gather.endsAt = Date.now() + JOIN_MS;
+      } else {
+        state.gather.mode = "wait";
+        state.gather.endsAt = Date.now() + JOIN_MS;
+      }
+      persistGather();
+      persistLobby();
+      if (emit) sendRoom({ type: "join", player: p, gather: state.gather, lobby: state.lobby });
+      ensureGatherClock();
+      render();
+    }
+    function markLast(emit) {
+      if (!state.gather.players.length) return;
+      state.gather.mode = "final";
+      state.gather.endsAt = Date.now() + JOIN_MS;
+      persistGather();
+      if (emit) sendRoom({ type: "last", gather: state.gather, lobby: state.lobby });
+      ensureGatherClock();
+      render();
+    }
+    function onGatherElapsed() {
+      if (state.view !== "gather" || !isHostDevice()) return;
+      if (state.gather.mode === "wait" && state.gather.players.length) {
+        markLast(true);
+        return;
+      }
+      if (state.gather.mode === "final") {
+        state.gather.mode = "off";
+        persistGather();
+        if (needsAsk()) {
+          goAsk(state.afterAsk || "table");
+          render();
+        } else {
+          finishAsk();
+          render();
+        }
+      }
+    }
+    function ensureGatherClock() {
+      if (gatherTick) return;
+      gatherTick = requestAnimationFrame(function frame() {
+        if (state.view !== "gather") { gatherTick = null; return; }
+        const left = state.gather.endsAt ? state.gather.endsAt - Date.now() : 0;
+        const el = document.getElementById("gather-clock");
+        if (el) el.textContent = state.gather.endsAt ? fmtMs(left) : "—";
+        if (state.gather.endsAt && left <= 0) {
+          gatherTick = null;
+          onGatherElapsed();
+          return;
+        }
+        gatherTick = requestAnimationFrame(frame);
+      });
+    }
+    function newPlayerId() {
+      return "p-" + Math.random().toString(36).slice(2, 8);
+    }
     function scoreOf(seat, tSec, correct, band) {
       if (!correct) return 0;
       let bonus = Math.round(100 * Math.max(0, 1 - tSec / DIVISOR[seat]));
@@ -683,24 +841,41 @@
     function render() {
       ensureDealt();
       app.innerHTML = "";
-      const fit = state.view !== "home" && state.view !== "ask";
+      const fit = state.view !== "home" && state.view !== "ask" && state.view !== "gather";
       document.body.classList.toggle("fit", fit);
       app.className = state.view === "phone" ? "phone" : (fit ? "stage" : "");
       if (state.view === "home") app.append(viewHome());
+      else if (state.view === "gather") app.append(viewGather());
       else if (state.view === "ask") app.append(viewAsk());
       else if (state.view === "tv") app.append(viewTv());
       else if (state.view === "phone") app.append(viewPhone());
       else app.append(viewTable());
+      if (state.view === "gather") ensureGatherClock();
       kickIfIdle();
     }
     function kickIfIdle() {
-      if (state.view === "home" || state.view === "ask" || state.phase !== "idle" || kicking) return;
+      if (state.view === "home" || state.view === "ask" || state.view === "gather" || state.phase !== "idle" || kicking) return;
       kicking = true;
       const broadcast = state.view !== "phone";
       requestAnimationFrame(() => {
         kicking = false;
-        if (state.phase === "idle" && state.view !== "home" && state.view !== "ask") startRound(broadcast);
+        if (state.phase === "idle" && state.view !== "home" && state.view !== "ask" && state.view !== "gather") startRound(broadcast);
       });
+    }
+    function goGather(next, reset) {
+      stopLoop();
+      clearTimeout(revealTimer);
+      state.afterAsk = next;
+      state.phase = "idle";
+      state.round = 0;
+      state.view = "gather";
+      if (reset) {
+        state.gather = { mode: "wait", endsAt: 0, players: [] };
+        state.me = null;
+      }
+      persistGather();
+      sendRoom({ type: "gather", gather: state.gather, lobby: state.lobby, night: state.night });
+      ensureGatherClock();
     }
     function goAsk(next) {
       stopLoop();
@@ -716,7 +891,7 @@
         return;
       }
       state.view = "ask";
-      sendRoom({ type: "ask", lobby: state.lobby, night: state.night });
+      sendRoom({ type: "ask", lobby: state.lobby, night: state.night, gather: state.gather });
     }
     function finishAsk() {
       if (needsAsk()) return;
@@ -750,7 +925,7 @@
       s.innerHTML = `
         <p class="muted">HoarfenLabs · Mesa pede · 10 segundos</p>
         <h1>Mestre Bitaites</h1>
-        <p>Cada lugar escolhe personagem. Quando a mesa abre, <strong>antes das perguntas</strong>, cada um diz o tópico especial. A mesa carrega 3 perguntas desse género.</p>
+        <p>A mesa abre à espera de pessoas: <strong>2 minutos</strong> após cada uma. Quando a última entra, contam-se <strong>2 minutos finais</strong> e o jogo arranca. Antes das perguntas, cada um diz o especial.</p>
       `;
       const nights = document.createElement("div");
       nights.className = "row";
@@ -795,9 +970,9 @@
       const row = document.createElement("div");
       row.className = "row";
       [
-        ["Abrir a mesa (um ecrã)", () => goAsk("table")],
-        ["Ecrã da sala", () => goAsk("tv")],
-        ["Telemóvel", () => goAsk("phone")]
+        ["Abrir a mesa (um ecrã)", () => goGather("table", true)],
+        ["Ecrã da sala", () => goGather("tv", true)],
+        ["Telemóvel", () => goGather("phone", false)]
       ].forEach(([label, fn]) => {
         const b = document.createElement("button");
         b.className = "primary";
@@ -805,6 +980,161 @@
         b.addEventListener("click", () => { persistLobby(); fn(); render(); });
         row.append(b);
       });
+      s.append(row);
+      return s;
+    }
+
+    function viewGather() {
+      const s = document.createElement("section");
+      const bar = document.createElement("div");
+      bar.className = "chrome";
+      bar.append(homeBtn());
+      s.append(bar);
+      const n = state.gather.players.length;
+      const hero = document.createElement("p");
+      hero.className = "ask-hero";
+      if (state.gather.mode === "final") {
+        hero.textContent = "A última pessoa já entrou. 2 minutos finais — depois o jogo arranca.";
+      } else if (n === 0) {
+        hero.textContent = "À espera de pessoas. Quem entra, junta-se à mesa.";
+      } else {
+        hero.textContent = "2 minutos para o próximo. Se ninguém entrar, esta foi a última.";
+      }
+      s.append(hero);
+      const clock = document.createElement("p");
+      clock.className = "gather-clock";
+      clock.id = "gather-clock";
+      clock.textContent = state.gather.endsAt ? fmtMs(state.gather.endsAt - Date.now()) : "—";
+      s.append(clock);
+      const sub = document.createElement("p");
+      sub.className = "muted";
+      sub.textContent = n === 0
+        ? "Ninguém ainda. No telemóvel abre #p e carrega Juntar-me."
+        : (n + (n === 1 ? " pessoa na mesa." : " pessoas na mesa."));
+      s.append(sub);
+      const list = document.createElement("div");
+      list.className = "players";
+      state.gather.players.forEach((p) => {
+        const ch = character(p.char);
+        const chip = document.createElement("div");
+        chip.className = "player-chip";
+        chip.innerHTML = `<img src="${ch.img}" alt="${ch.name}"><div><strong>${p.name}</strong><div class="muted">${SEAT_LABEL[p.seat]} · ${ch.name}</div></div>`;
+        list.append(chip);
+      });
+      s.append(list);
+
+      if (state.gather.players.length) {
+        const specLead = document.createElement("p");
+        specLead.textContent = "Enquanto esperam: qual é o teu tópico especial?";
+        s.append(specLead);
+        const lobby = document.createElement("div");
+        lobby.className = "lobby";
+        state.gather.players.forEach((p) => {
+          const card = document.createElement("div");
+          card.className = "card";
+          const ch = character(p.char);
+          card.innerHTML = `<h2>${p.name}</h2>`;
+          const input = document.createElement("input");
+          input.className = "topic";
+          input.type = "text";
+          input.autocomplete = "off";
+          input.placeholder = "O teu especial…";
+          input.value = p.said || "";
+          const hint = specialHint(resolveTopic(p.said));
+          input.addEventListener("input", () => {
+            p.said = input.value;
+            if (state.lobby[p.seat]) state.lobby[p.seat].said = p.said;
+            persistGather();
+            persistLobby();
+            const next = specialHint(resolveTopic(p.said));
+            hint.className = next.className;
+            hint.textContent = next.textContent;
+          });
+          card.append(input, hint);
+          lobby.append(card);
+        });
+        s.append(lobby);
+      }
+
+      const row = document.createElement("div");
+      row.className = "row";
+      if (isHostDevice()) {
+        ["child", "teen", "adult"].forEach((seat) => {
+          const b = document.createElement("button");
+          b.textContent = "Entra o " + SEAT_LABEL[seat].toLowerCase();
+          b.addEventListener("click", () => {
+            addPlayer({
+              id: newPlayerId(),
+              name: SEAT_LABEL[seat],
+              seat,
+              char: state.lobby[seat].char,
+              said: state.lobby[seat].said || ""
+            }, true);
+          });
+          row.append(b);
+        });
+        const last = document.createElement("button");
+        last.className = "primary";
+        last.textContent = "Somos todos — 2 min finais";
+        last.disabled = !state.gather.players.length || state.gather.mode === "final";
+        last.addEventListener("click", () => markLast(true));
+        row.append(last);
+      } else if (!state.me) {
+        const name = document.createElement("input");
+        name.className = "topic";
+        name.placeholder = "O teu nome";
+        name.style.maxWidth = "16rem";
+        const seatPick = { seat: "adult", char: "nuvem" };
+        const seats = document.createElement("div");
+        seats.className = "row";
+        ["child", "teen", "adult"].forEach((seat) => {
+          const b = document.createElement("button");
+          b.textContent = SEAT_LABEL[seat];
+          if (seatPick.seat === seat) b.className = "primary";
+          b.addEventListener("click", () => {
+            seatPick.seat = seat;
+            seats.querySelectorAll("button").forEach((x) => { x.className = ""; });
+            b.className = "primary";
+          });
+          seats.append(b);
+        });
+        const chars = document.createElement("div");
+        chars.className = "chars";
+        CHARACTERS.forEach((ch) => {
+          const img = document.createElement("img");
+          img.src = ch.img;
+          img.alt = ch.name;
+          img.title = ch.name;
+          if (seatPick.char === ch.id) img.className = "on";
+          img.addEventListener("click", () => {
+            seatPick.char = ch.id;
+            chars.querySelectorAll("img").forEach((x) => { x.className = ""; });
+            img.className = "on";
+          });
+          chars.append(img);
+        });
+        const join = document.createElement("button");
+        join.className = "primary";
+        join.textContent = "Juntar-me";
+        join.addEventListener("click", () => {
+          const id = newPlayerId();
+          state.me = { id };
+          addPlayer({
+            id,
+            name: name.value.trim() || "Eu",
+            seat: seatPick.seat,
+            char: seatPick.char,
+            said: ""
+          }, true);
+        });
+        s.append(seats, chars);
+        row.append(name, join);
+      } else {
+        const wait = document.createElement("p");
+        wait.className = "muted";
+        wait.textContent = "Já estás na mesa. Olha para a TV.";
+        s.append(wait);
+      }
       s.append(row);
       return s;
     }
@@ -842,7 +1172,7 @@
       s.append(hero);
       const lead = document.createElement("p");
       lead.className = "muted";
-      lead.textContent = "Cada lugar diz o tema. A mesa só começa quando os três tiverem um género que dá para carregar.";
+      lead.textContent = "Cada pessoa diz o tema. A mesa só começa quando todos tiverem um género que dá para carregar.";
       s.append(lead);
       const ready = document.createElement("button");
       ready.className = "primary";
@@ -851,12 +1181,12 @@
       ready.addEventListener("click", () => { finishAsk(); render(); });
       const lobby = document.createElement("div");
       lobby.className = "lobby";
-      ["child", "teen", "adult"].forEach((seat) => {
+      specialPeople().forEach((p) => {
         const card = document.createElement("div");
         card.className = "card";
-        const ch = character(state.lobby[seat].char);
+        const ch = character(p.char);
         const head = document.createElement("h2");
-        head.textContent = SEAT_LABEL[seat] + " · " + ch.name;
+        head.textContent = p.label + " · " + ch.name;
         card.append(head);
         const face = document.createElement("img");
         face.src = ch.img;
@@ -871,13 +1201,17 @@
         input.type = "text";
         input.autocomplete = "off";
         input.placeholder = "O teu especial…";
-        input.value = state.lobby[seat].said || "";
-        input.setAttribute("aria-label", "Tópico especial de " + SEAT_LABEL[seat]);
-        const hit = resolveTopic(input.value);
-        const hint = specialHint(hit);
+        input.value = p.said || "";
+        input.setAttribute("aria-label", "Tópico especial de " + p.label);
+        const hint = specialHint(resolveTopic(input.value));
         input.addEventListener("input", () => {
-          state.lobby[seat].said = input.value;
+          p.said = input.value;
+          state.gather.players.forEach((x) => {
+            if (x.seat === p.seat && (x.name === p.label || !p.label)) x.said = input.value;
+          });
+          if (state.lobby[p.seat]) state.lobby[p.seat].said = input.value;
           persistLobby();
+          persistGather();
           const next = specialHint(resolveTopic(input.value));
           hint.className = next.className;
           hint.textContent = next.textContent;
@@ -972,12 +1306,12 @@
       right.append(clock);
       const faces = document.createElement("div");
       faces.className = "faces";
-      ["child", "teen", "adult"].forEach((seat) => {
-        const ch = character(state.lobby[seat].char);
+      specialPeople().forEach((p) => {
+        const ch = character(p.char);
         const img = document.createElement("img");
         img.src = ch.img;
         img.alt = ch.name;
-        img.title = ch.name;
+        img.title = p.label + " · " + ch.name;
         faces.append(img);
       });
       right.append(faces);
@@ -1081,11 +1415,9 @@
       grid.className = "lab-grid";
       const enabled = state.phase === "answer" && state.picked === null;
       const showPads = state.phase === "answer" || state.phase === "reveal";
-      [
-        ["child", "Miúdo"],
-        ["teen", "Teen"],
-        ["adult", "Adulto"]
-      ].forEach(([seat, title]) => {
+      specialPeople().forEach((p) => {
+        const seat = p.seat;
+        const title = p.label;
         const card = document.createElement("div");
         card.className = "card";
         const n = r.mask[seat].length;
@@ -1108,11 +1440,14 @@
     }
 
     loadLobby();
+    loadGather();
     state.dealt = loadDealt();
     const hash = location.hash.replace("#", "");
     if (hash === "tv" || hash === "p" || hash === "table") {
       state.afterAsk = hash === "p" ? "phone" : hash;
-      state.view = (state.night === "mesa" && needsAsk()) ? "ask" : (hash === "p" ? "phone" : hash);
+      const gathering = state.gather.mode === "wait" || state.gather.mode === "final";
+      if (gathering) state.view = "gather";
+      else state.view = (state.night === "mesa" && needsAsk()) ? "ask" : (hash === "p" ? "phone" : hash);
     } else {
       state.view = "home";
     }
