@@ -8,7 +8,9 @@
     anime: "img/topic-anime.jpg",
     japan: "img/topic-japan.jpg",
     animals: "img/topic-animals.jpg",
-    food: "img/topic-food.jpg"
+    food: "img/topic-food.jpg",
+    natal: "img/topic-natal.svg",
+    special: "img/topic-special.svg"
   };
 
   function q(id, topic, key, img, nav, band, teenN, stem, options, explain) {
@@ -165,6 +167,32 @@
       q("jp-sumo", "Japão", "japan", IMG.japan, "Japão", "family", 4, "O sumo é um desporto tradicional de…", ["Luta", "Natação", "Ciclismo", "Esgrima ocidental"], "Dois lutadores num círculo de areia."),
       q("jp-kanji", "Japão", "japan", IMG.japan, "Japão", "adult", 3, "Os kanji da escrita japonesa vêm originalmente de que escrita?", ["Chinesa", "Árabe", "Grega", "Cirílica"], "Caracteres chineses adaptados ao japonês, ao lado de hiragana e katakana."),
       q("jp-prefectures", "Japão", "japan", IMG.japan, "Japão", "adult", 3, "O Japão está dividido em quantas prefeituras?", ["47", "12", "26", "100"], "47 prefeituras, incluindo Tóquio e Hokkaido."),
+    ],
+
+    natal: [
+      q("xmas-month", "Natal", "natal", IMG.natal, "Natal", "child", 4, "Em que mês se festeja o Natal?", ["Dezembro", "Julho", "Março", "Setembro"], "A 25 de dezembro."),
+      q("xmas-day", "Natal", "natal", IMG.natal, "Natal", "family", 4, "O Natal celebra-se em que dia de dezembro?", ["25", "1", "31", "15"], "25 de dezembro."),
+      q("xmas-pai", "Natal", "natal", IMG.natal, "Natal", "child", 4, "Quem é a figura de barba branca que traz os presentes?", ["O Pai Natal", "O Zé Povinho", "O Galo de Barcelos", "O Adamastor"], "O Pai Natal, de fato vermelho."),
+      q("xmas-tree", "Natal", "natal", IMG.natal, "Natal", "child", 4, "Que árvore se enfeita em casa no Natal?", ["O pinheiro / árvore de Natal", "A oliveira", "O cacto", "A bananeira"], "Luzes, bolas e muitas vezes uma estrela no topo."),
+      q("xmas-consoada", "Natal", "natal", IMG.natal, "Natal", "family", 3, "A refeição da véspera, a 24 à noite, chama-se…", ["Consoada", "Páscoa", "S. João", "Entrudo"], "A consoada é a ceia de Natal."),
+      q("xmas-presepe", "Natal", "natal", IMG.natal, "Natal", "family", 4, "O presépio representa sobretudo…", ["O nascimento de Jesus", "A Revolução de 1383", "Os Descobrimentos", "Uma corrida de touros"], "Maria, José e o Menino, muitas vezes com pastores e reis magos."),
+      q("xmas-rabanada", "Natal", "natal", IMG.natal, "Natal", "family", 3, "A rabanada é um doce típico de que época?", ["Natal", "Halloween", "São João", "Carnaval"], "Pão frito com açúcar e canela, da consoada."),
+      q("xmas-song", "Natal", "natal", IMG.natal, "Natal", "family", 4, "«Noite Feliz» é sobretudo…", ["Uma canção de Natal", "Um hino nacional", "Uma marcha de Lisboa", "Um fado do Porto"], "Canção clássica da época natalícia."),
+      q("xmas-en", "Natal", "natal", IMG.natal, "Natal", "family", 3, "Em inglês, Natal diz-se…", ["Christmas", "Halloween", "Birthday", "Monday"], "Christmas."),
+      q("xmas-visco", "Natal", "natal", IMG.natal, "Natal", "adult", 3, "A planta debaixo da qual há a tradição de um beijo no Natal é o…", ["Visco", "Alecrim", "Louro", "Hortelã"], "O visco (viscum), pendurado à porta."),
+      q("xmas-advent", "Natal", "natal", IMG.natal, "Natal", "adult", 3, "O Advento é o tempo…", ["Antes do Natal", "Depois da Páscoa", "Só em agosto", "Do verão"], "As quatro semanas que preparam o Natal."),
+      q("xmas-kings", "Natal", "natal", IMG.natal, "Natal", "family", 4, "Os Reis Magos aparecem no presépio a oferecer…", ["Ouro, incenso e mirra", "Pão, vinho e queijo", "Sal, pimenta e azeite", "Leite, mel e figos"], "Três ofertas clássicas da tradição."),
+    ],
+
+    futebol: [
+      q("foot-11", "Futebol", "futebol", IMG.special, "futebol", "child", 4, "Quantos jogadores de cada equipa estão em campo no futebol de 11?", ["11", "5", "15", "2"], "Onze de cada lado, mais suplentes no banco."),
+      q("foot-goal", "Futebol", "futebol", IMG.special, "futebol", "child", 4, "Marca-se um golo quando a bola…", ["Entra na baliza", "Sai pela linha lateral", "Toca no árbitro", "Pára no meio-campo"], "Toda a bola ultrapassa a linha de golo."),
+      q("foot-cr7", "Futebol", "futebol", IMG.special, "futebol", "family", 4, "Cristiano Ronaldo é internacional por que país?", ["Portugal", "Espanha", "Brasil", "França"], "Capitão e avançado da seleção portuguesa."),
+      q("foot-red", "Futebol", "futebol", IMG.special, "futebol", "family", 3, "Um cartão vermelho significa sobretudo…", ["Expulsão", "Um golo", "Um canto", "Intervalo"], "O jogador tem de sair de campo."),
+      q("foot-fifa", "Futebol", "futebol", IMG.special, "futebol", "adult", 3, "O Mundial de futebol é organizado sobretudo por que entidade?", ["FIFA", "UEFA", "NBA", "IOC só de natação"], "A FIFA organiza a Taça do Mundo."),
+      q("foot-offside", "Futebol", "futebol", IMG.special, "futebol", "adult", 3, "Fora de jogo (offside) impede sobretudo…", ["Ficar à frente da defesa à espera da bola", "Marcar cantos", "Mudar de camisola", "Beber água"], "Não se pode estar adiantado em relação ao penúltimo defensor no passe."),
+      q("foot-gk", "Futebol", "futebol", IMG.special, "futebol", "child", 4, "Quem pode agarrar a bola com as mãos dentro da sua área?", ["O guarda-redes", "O avançado", "O público", "O treinador"], "Só o guarda-redes, na sua área."),
+      q("foot-wc", "Futebol", "futebol", IMG.special, "futebol", "family", 3, "De quantos em quantos anos é o Mundial de futebol (masculino)?", ["4 anos", "Todos os meses", "20 anos", "Todas as semanas"], "De quatro em quatro anos."),
     ]
   };
 })(window);

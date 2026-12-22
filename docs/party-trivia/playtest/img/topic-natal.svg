@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Natal">
+  <rect width="128" height="128" rx="14" fill="#1c2030"/>
+  <polygon points="64,18 92,58 36,58" fill="#3d9a6a"/>
+  <polygon points="64,36 98,78 30,78" fill="#2f7a54"/>
+  <polygon points="64,54 104,98 24,98" fill="#3d9a6a"/>
+  <rect x="56" y="96" width="16" height="16" fill="#6b4a32"/>
+  <circle cx="64" cy="22" r="5" fill="#e8c36a"/>
+  <circle cx="52" cy="70" r="4" fill="#c45c58"/>
+  <circle cx="76" cy="62" r="4" fill="#3d7bb8"/>
+  <circle cx="60" cy="86" r="4" fill="#e8c36a"/>
+</svg>

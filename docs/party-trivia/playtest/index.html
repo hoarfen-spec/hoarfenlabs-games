@@ -342,7 +342,9 @@
       { key: "flags", label: "Bandeiras", aliases: ["bandeira", "bandeiras", "flags"] },
       { key: "cities", label: "Cidades das Américas", aliases: ["americas", "cidades", "brasilia", "washington"] },
       { key: "europa", label: "Capitais da Europa", aliases: ["europa", "europe", "capitais"] },
-      { key: "animals", label: "Animais", aliases: ["animal", "animais", "bichos", "fauna"] }
+      { key: "animals", label: "Animais", aliases: ["animal", "animais", "bichos", "fauna"] },
+      { key: "natal", label: "Natal", aliases: ["natal", "christmas", "pai natal", "consoada", "presepe", "presépio", "rabanada"] },
+      { key: "futebol", label: "Futebol", aliases: ["futebol", "football", "soccer", "ronaldo", "mundial"] }
     ];
 
     const state = {
@@ -450,8 +452,25 @@
       if (BANK[key]) return BANK[key];
       return BANK.seeds.filter((q) => q.topicKey === key);
     }
+    function extraPacks() {
+      return ["informatica", "tabuleiro", "anime", "japao", "natal", "futebol"].flatMap((k) => BANK[k] || []);
+    }
     function allQuestions() {
-      return BANK.seeds.concat(BANK.informatica, BANK.tabuleiro, BANK.anime, BANK.japao);
+      return BANK.seeds.concat(extraPacks());
+    }
+    function makeQ(id, topic, key, img, nav, band, teenN, stem, options, explain) {
+      return { id, topic, topicKey: key, img, nav, band, teenN, stem, options, correct: 0, explain };
+    }
+    function synthesizeSpecial(label) {
+      const t = String(label || "").trim();
+      const slug = fold(t).replace(/\s+/g, "-").slice(0, 28) || "tema";
+      const img = "img/topic-special.svg";
+      const decoys = shuffle(["Imposto de selo", "Cimento Portland", "Álgebra linear", "O cabo HDMI"]).slice(0, 3);
+      return [
+        makeQ("open-" + slug + "-1", t, "open", img, t, "child", 4, "Qual é o tema especial desta ronda?", [t].concat(decoys), "O especial pedido na mesa é «" + t + "»."),
+        makeQ("open-" + slug + "-2", t, "open", img, t, "family", 3, "As três perguntas deste bloco são sobre…", [t, "O relógio da ronda", "A cor das teclas", "O cabo da televisão"], "Cada especial carrega perguntas do tema «" + t + "»."),
+        makeQ("open-" + slug + "-3", t, "open", img, t, "adult", 3, "Na Mesa pede, um especial de «" + t + "» tem quantas perguntas?", ["3", "50", "1", "100"], "Cada jogador tem 3 perguntas no especial.")
+      ];
     }
     function fold(s) {
       return String(s || "")
@@ -466,9 +485,9 @@
       const a = fold(alias);
       if (!n || !a) return false;
       if (n === a) return true;
-      if (a.length <= 2) return n.split(" ").includes(a);
-      if (n.includes(a)) return true;
-      return n.length >= 4 && a.includes(n);
+      if (a.length >= 4 && n.indexOf(a + " ") === 0) return true;
+      if (n.length >= 4 && a.indexOf(n) === 0) return true;
+      return false;
     }
     function scoreQuestion(q, n, tokens) {
       const correct = (q.options && q.options[0]) || "";
@@ -512,7 +531,7 @@
           specific: specific.length
         };
       }
-      return { ok: false, reason: "missing", pool: [], suggestions: PACK_META.map((p) => p.label) };
+      return { ok: true, key: "open:" + n, label: raw, packLabel: raw, pool: synthesizeSpecial(raw), mode: "open" };
     }
     function needsAsk() {
       if (state.night !== "mesa") return false;
@@ -1143,10 +1162,10 @@
       const p = document.createElement("p");
       p.className = "hint";
       if (hit.reason === "empty") {
-        p.textContent = "Diz o tema. Ex.: Pokémon, xadrez, bandeiras, Japão.";
-      } else if (!hit.ok) {
-        p.className = "hint bad";
-        p.textContent = "Ainda não tenho esse género no catálogo. Experimenta Pokémon, xadrez, informática, Japão, animais, Portugal…";
+        p.textContent = "Diz o tema. Pode ser qualquer um: Natal, futebol, Pokémon…";
+      } else if (hit.mode === "open") {
+        p.className = "hint ok";
+        p.textContent = "Vou montar 3 sobre «" + hit.label + "».";
       } else if (hit.mode === "specific") {
         p.className = "hint ok";
         p.textContent = "Vou carregar 3 sobre «" + hit.label + "».";

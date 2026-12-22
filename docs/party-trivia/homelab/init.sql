@@ -27,7 +27,9 @@ INSERT INTO packs (id, title, kind) VALUES
   ('informatica', 'Informática', 'special'),
   ('tabuleiro', 'Jogos de tabuleiro', 'special'),
   ('anime', 'Anime', 'special'),
-  ('japao', 'Japão', 'special')
+  ('japao', 'Japão', 'special'),
+  ('natal', 'Natal', 'special'),
+  ('futebol', 'Futebol', 'special')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO characters (id, name, rival_id, img) VALUES
