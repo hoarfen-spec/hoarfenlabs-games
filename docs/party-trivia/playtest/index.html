@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bravata — página de testes</title>
+  <title>Mesa pede — página de testes</title>
   <style>
     :root {
       --bg: #12141c;
@@ -92,12 +92,14 @@
       font-weight: 650;
       margin: 0.4rem 0 1rem;
     }
-    .labels { display: grid; gap: 0.35rem; }
-    .labels div {
-      padding: 0.45rem 0.7rem;
-      border-radius: 0.35rem;
-      color: #fff;
-      font-weight: 650;
+    .topic-art {
+      width: min(16rem, 70vw);
+      height: min(16rem, 70vw);
+      object-fit: cover;
+      border-radius: 0.7rem;
+      border: 1px solid var(--line);
+      display: block;
+      margin: 0.4rem 0 0.8rem;
     }
     .card {
       background: var(--card);
@@ -135,123 +137,60 @@
     const BAND_LABEL = { child: "Pergunta de criança", family: "Pergunta de família", adult: "Pergunta de adulto" };
     const READ_MS = 2000;
     const ANSWER_MS = 10000;
-    const MASK = { child: [0, 1, 2], teen: [0, 1, 2, 3], adult: [0, 1, 2, 3] };
+    const SEEN_KEY = "mesa-pede-seen-v2";
+    const DEAL_KEY = "mesa-pede-dealt-v2";
+    const SEEN_MAX = 24;
+    const IMG = {
+      flags: "img/topic-flags.jpg",
+      cities: "img/topic-cities.jpg",
+      computers: "img/topic-computers.jpg",
+      boardgames: "img/topic-boardgames.jpg",
+      anime: "img/topic-anime.jpg",
+      japan: "img/topic-japan.jpg",
+      animals: "img/topic-animals.jpg",
+      food: "img/topic-food.jpg"
+    };
 
-    const PLAYLISTS = {
-      mesa: [
-        {
-          topic: "Bandeiras",
-          whose: "Semente",
-          nav: "bandeiras",
-          band: "family",
-          oven: true,
-          stem: "Que país tem uma bandeira com uma folha de bordo vermelha?",
-          options: ["Canadá", "EUA", "México", "Brasil"],
-          correct: 0,
-          explain: "A folha de bordo está na bandeira do Canadá.",
-          mask: MASK
-        },
-        {
-          topic: "Cidades das Américas",
-          whose: "Semente",
-          nav: "Américas",
-          band: "family",
-          oven: true,
-          stem: "Qual é a capital do Brasil?",
-          options: ["Brasília", "Rio de Janeiro", "São Paulo", "Salvador"],
-          correct: 0,
-          explain: "Brasília é a capital. O Rio foi capital até 1960.",
-          mask: MASK
-        },
-        {
-          topic: "Informática",
-          whose: "Adulto 1",
-          nav: "informática",
-          band: "adult",
-          stem: "O que significa a sigla CPU?",
-          options: [
-            "Unidade central de processamento",
-            "Cabo principal universal",
-            "Controlo de porta USB",
-            "Cópia permanente de um ficheiro"
-          ],
-          correct: 0,
-          explain: "CPU é a unidade central de processamento — o «cérebro» do computador.",
-          mask: MASK
-        },
-        {
-          topic: "Jogos de tabuleiro",
-          whose: "Adulto 2",
-          nav: "tabuleiro",
-          band: "adult",
-          stem: "Em que jogo se diz «xeque-mate»?",
-          options: ["Xadrez", "Damas", "Go", "Monopólio"],
-          correct: 0,
-          explain: "Xeque-mate é o lance que termina uma partida de xadrez.",
-          mask: MASK
-        },
-        {
-          topic: "Anime",
-          whose: "Teen",
-          nav: "anime",
-          band: "family",
-          stem: "Como se chamam os livros de banda desenhada japonesa?",
-          options: ["Manga", "Manhwa", "Comic book", "Graphic novel"],
-          correct: 0,
-          explain: "Manga é a banda desenhada japonesa. Manhwa é a coreana.",
-          mask: MASK
-        }
+    const BANK = {
+      seeds: [
+        { id: "flag-canada", topic: "Bandeiras", topicKey: "flags", img: IMG.flags, nav: "bandeiras", band: "family", teenN: 4, stem: "Que país tem uma bandeira com uma folha de bordo vermelha?", options: ["Canadá", "EUA", "México", "Brasil"], correct: 0, explain: "A folha de bordo está na bandeira do Canadá." },
+        { id: "flag-japan", topic: "Bandeiras", topicKey: "flags", img: IMG.flags, nav: "bandeiras", band: "child", teenN: 4, stem: "A bandeira do Japão tem um círculo de que cor?", options: ["Vermelho", "Azul", "Verde", "Amarelo"], correct: 0, explain: "É branca com um círculo vermelho — o sol nascente." },
+        { id: "flag-pt", topic: "Bandeiras", topicKey: "flags", img: IMG.flags, nav: "bandeiras", band: "child", teenN: 3, stem: "A bandeira de Portugal é sobretudo verde e que outra cor?", options: ["Vermelha", "Azul", "Amarela", "Preta"], correct: 0, explain: "Verde e vermelha, com as armas ao centro." },
+        { id: "city-brasilia", topic: "Cidades das Américas", topicKey: "cities", img: IMG.cities, nav: "Américas", band: "family", teenN: 3, stem: "Qual é a capital do Brasil?", options: ["Brasília", "Rio de Janeiro", "São Paulo", "Salvador"], correct: 0, explain: "Brasília é a capital. O Rio foi capital até 1960." },
+        { id: "city-ba", topic: "Cidades das Américas", topicKey: "cities", img: IMG.cities, nav: "Américas", band: "family", teenN: 4, stem: "Em que país fica Buenos Aires?", options: ["Argentina", "Chile", "Uruguai", "Peru"], correct: 0, explain: "Buenos Aires é a capital da Argentina." },
+        { id: "city-mexico", topic: "Cidades das Américas", topicKey: "cities", img: IMG.cities, nav: "Américas", band: "family", teenN: 3, stem: "Qual é a capital do México?", options: ["Cidade do México", "Guadalajara", "Cancún", "Monterrey"], correct: 0, explain: "A Cidade do México é a capital." },
+        { id: "animal-spider", topic: "Animais", topicKey: "animals", img: IMG.animals, nav: "animais", band: "child", teenN: 4, stem: "Quantas patas tem uma aranha?", options: ["Oito", "Seis", "Dez", "Quatro"], correct: 0, explain: "As aranhas são aracnídeos: oito patas." },
+        { id: "animal-whale", topic: "Animais", topicKey: "animals", img: IMG.animals, nav: "animais", band: "family", teenN: 3, stem: "A baleia é um peixe ou um mamífero?", options: ["Mamífero", "Peixe", "Réptil", "Anfíbio"], correct: 0, explain: "As baleias são mamíferos: respiram ar e amamentam." },
+        { id: "food-sushi", topic: "Comida", topicKey: "food", img: IMG.food, nav: "comida", band: "child", teenN: 4, stem: "Com que país se associa tradicionalmente o sushi?", options: ["Japão", "China", "Coreia do Sul", "Tailândia"], correct: 0, explain: "O sushi associa-se ao Japão." },
+        { id: "food-pastel", topic: "Comida", topicKey: "food", img: IMG.food, nav: "comida", band: "family", teenN: 3, stem: "O pastel de nata é uma doçaria típica de que país?", options: ["Portugal", "Espanha", "França", "Itália"], correct: 0, explain: "O pastel de nata é português, famoso em Belém." }
+      ],
+      informatica: [
+        { id: "it-cpu", topic: "Informática", topicKey: "computers", img: IMG.computers, nav: "informática", band: "adult", teenN: 3, stem: "O que significa a sigla CPU?", options: ["Unidade central de processamento", "Cabo principal universal", "Controlo de porta USB", "Cópia permanente de um ficheiro"], correct: 0, explain: "CPU é a unidade central de processamento — o «cérebro» do computador." },
+        { id: "it-http", topic: "Informática", topicKey: "computers", img: IMG.computers, nav: "informática", band: "adult", teenN: 3, stem: "O que significa HTTP na barra do browser?", options: ["Protocolo de transferência de hipertexto", "Hiperligação total de páginas", "Host de testes permanentes", "Hardware de teclado e rato"], correct: 0, explain: "HTTP é o protocolo com que o browser pede páginas à rede." },
+        { id: "it-os", topic: "Informática", topicKey: "computers", img: IMG.computers, nav: "informática", band: "family", teenN: 4, stem: "Qual destes é um sistema operativo?", options: ["Linux", "HTML", "USB", "PDF"], correct: 0, explain: "Linux é um sistema operativo. HTML é linguagem, USB é uma ligação, PDF é um formato." }
+      ],
+      tabuleiro: [
+        { id: "board-chess", topic: "Jogos de tabuleiro", topicKey: "boardgames", img: IMG.boardgames, nav: "tabuleiro", band: "adult", teenN: 4, stem: "Em que jogo se diz «xeque-mate»?", options: ["Xadrez", "Damas", "Go", "Monopólio"], correct: 0, explain: "Xeque-mate é o lance que termina uma partida de xadrez." },
+        { id: "board-64", topic: "Jogos de tabuleiro", topicKey: "boardgames", img: IMG.boardgames, nav: "tabuleiro", band: "family", teenN: 3, stem: "Quantas casas tem um tabuleiro de xadrez?", options: ["64", "32", "100", "16"], correct: 0, explain: "8×8 = 64 casas." },
+        { id: "board-go", topic: "Jogos de tabuleiro", topicKey: "boardgames", img: IMG.boardgames, nav: "tabuleiro", band: "adult", teenN: 3, stem: "O Go é um jogo clássico de que região?", options: ["Ásia Oriental", "Escandinávia", "América do Norte", "Norte de África"], correct: 0, explain: "O Go nasceu na Ásia Oriental, com raízes na China." }
+      ],
+      anime: [
+        { id: "anime-manga", topic: "Anime", topicKey: "anime", img: IMG.anime, nav: "anime", band: "family", teenN: 4, stem: "Como se chamam os livros de banda desenhada japonesa?", options: ["Manga", "Manhwa", "Comic book", "Graphic novel"], correct: 0, explain: "Manga é a banda desenhada japonesa. Manhwa é a coreana." },
+        { id: "anime-ghibli", topic: "Anime", topicKey: "anime", img: IMG.anime, nav: "anime", band: "family", teenN: 3, stem: "Qual destes é um estúdio de animação japonês?", options: ["Ghibli", "Pixar", "DreamWorks", "Aardman"], correct: 0, explain: "O Studio Ghibli é japonês. Pixar e DreamWorks são dos EUA; Aardman é britânico." },
+        { id: "anime-onepiece", topic: "Anime", topicKey: "anime", img: IMG.anime, nav: "anime", band: "family", teenN: 4, stem: "Em One Piece, o chapéu de palha é o símbolo de que tripulação?", options: ["Mugiwara", "Marinha", "Shichibukai", "Yonko"], correct: 0, explain: "Os Mugiwara, ou Piratas do Chapéu de Palha, seguem o Luffy." }
       ],
       japao: [
-        {
-          topic: "Japão",
-          whose: "Semente",
-          nav: "bandeira",
-          band: "child",
-          stem: "A bandeira do Japão tem um círculo de que cor?",
-          options: ["Vermelho", "Azul", "Verde", "Amarelo"],
-          correct: 0,
-          explain: "A bandeira do Japão é branca com um círculo vermelho no centro — o sol nascente.",
-          mask: MASK
-        },
-        {
-          topic: "Japão",
-          whose: "Semente",
-          nav: "sushi",
-          band: "child",
-          stem: "Com que país se associa tradicionalmente o sushi?",
-          options: ["Japão", "China", "Coreia do Sul", "Tailândia"],
-          correct: 0,
-          explain: "O sushi, na forma que a maior parte das pessoas conhece, associa-se ao Japão.",
-          mask: MASK
-        },
-        {
-          topic: "Japão",
-          whose: "Família",
-          nav: "capital",
-          band: "family",
-          stem: "Qual é a capital do Japão?",
-          options: ["Tóquio", "Quioto", "Osaka", "Nagóia"],
-          correct: 0,
-          explain: "Tóquio é a capital. Quioto foi capital durante séculos; Osaka e Nagóia são outras cidades grandes.",
-          mask: MASK
-        },
-        {
-          topic: "Japão",
-          whose: "Adulto",
-          nav: "Edo",
-          band: "adult",
-          stem: "Que antigo nome de Tóquio está ligado ao nigiri moderno?",
-          options: ["Edo", "Meiji", "Nara", "Heian"],
-          correct: 0,
-          explain: "Edo era o nome de Tóquio. O nigiri que se come hoje liga-se a essa cidade no século XIX.",
-          mask: MASK
-        }
+        { id: "jp-flag", topic: "Japão", topicKey: "japan", img: IMG.japan, nav: "bandeira", band: "child", teenN: 4, stem: "A bandeira do Japão tem um círculo de que cor?", options: ["Vermelho", "Azul", "Verde", "Amarelo"], correct: 0, explain: "Círculo vermelho no branco — o sol nascente." },
+        { id: "jp-sushi", topic: "Japão", topicKey: "japan", img: IMG.japan, nav: "sushi", band: "child", teenN: 4, stem: "Com que país se associa tradicionalmente o sushi?", options: ["Japão", "China", "Coreia do Sul", "Tailândia"], correct: 0, explain: "O sushi associa-se ao Japão." },
+        { id: "jp-tokyo", topic: "Japão", topicKey: "japan", img: IMG.japan, nav: "capital", band: "family", teenN: 3, stem: "Qual é a capital do Japão?", options: ["Tóquio", "Quioto", "Osaka", "Nagóia"], correct: 0, explain: "Tóquio é a capital. Quioto foi capital durante séculos." },
+        { id: "jp-edo", topic: "Japão", topicKey: "japan", img: IMG.japan, nav: "Edo", band: "adult", teenN: 3, stem: "Que antigo nome de Tóquio está ligado ao nigiri moderno?", options: ["Edo", "Meiji", "Nara", "Heian"], correct: 0, explain: "Edo era o nome de Tóquio." },
+        { id: "jp-yen", topic: "Japão", topicKey: "japan", img: IMG.japan, nav: "iene", band: "family", teenN: 4, stem: "Como se chama a moeda do Japão?", options: ["Iene", "Won", "Yuan", "Baht"], correct: 0, explain: "A moeda é o iene. Won é da Coreia; yuan da China; baht da Tailândia." },
+        { id: "jp-fuji", topic: "Japão", topicKey: "japan", img: IMG.japan, nav: "Fuji", band: "child", teenN: 3, stem: "Qual é a montanha mais famosa do Japão?", options: ["Fuji", "Evereste", "Kilimanjaro", "Mont Blanc"], correct: 0, explain: "O Monte Fuji é o símbolo mais reconhecível do Japão." }
       ]
     };
 
     const state = {
-      view: "home",
+      view: "table",
       night: "mesa",
       seat: "adult",
       round: 0,
@@ -259,19 +198,124 @@
       picked: null,
       lockAt: null,
       startedAt: null,
-      now: 0,
+      dealt: { mesa: [], japao: [] },
       logs: []
     };
     let tick = null;
-    function rounds() { return PLAYLISTS[state.night]; }
+
+    function shuffle(list) {
+      const a = list.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function loadSeen() {
+      try { return JSON.parse(localStorage.getItem(SEEN_KEY) || "[]"); }
+      catch { return []; }
+    }
+    function saveSeen(ids) {
+      localStorage.setItem(SEEN_KEY, JSON.stringify(ids.slice(-SEEN_MAX)));
+    }
+    function loadDealt() {
+      try {
+        const d = JSON.parse(localStorage.getItem(DEAL_KEY) || "null");
+        if (d && Array.isArray(d.mesa) && Array.isArray(d.japao)) return d;
+      } catch (e) { /* ignore */ }
+      return { mesa: [], japao: [] };
+    }
+    function persistDealt() {
+      localStorage.setItem(DEAL_KEY, JSON.stringify(state.dealt));
+    }
+    function pickFrom(pool, count, seen) {
+      const fresh = pool.filter((q) => !seen.includes(q.id));
+      const src = (fresh.length >= count) ? fresh : pool;
+      return shuffle(src).slice(0, count);
+    }
+    function maskFor(correct, n) {
+      const rest = shuffle([0, 1, 2, 3].filter((i) => i !== correct)).slice(0, n - 1);
+      return rest.concat([correct]).sort((a, b) => a - b);
+    }
+    function dealQuestion(raw, whose) {
+      const order = shuffle([0, 1, 2, 3]);
+      const options = order.map((i) => raw.options[i]);
+      const correct = order.indexOf(raw.correct);
+      const childN = raw.band === "child" ? 3 : 2;
+      const teenN = raw.teenN || (raw.band === "adult" ? 3 : 4);
+      return {
+        ...raw,
+        whose: whose || raw.whose || "",
+        options,
+        correct,
+        mask: {
+          child: maskFor(correct, childN),
+          teen: maskFor(correct, teenN),
+          adult: [0, 1, 2, 3]
+        }
+      };
+    }
+    function dealNight(kind) {
+      const seen = loadSeen();
+      let picked;
+      if (kind === "japao") {
+        picked = pickFrom(BANK.japao, 4, seen).map((q, i) =>
+          dealQuestion(q, i < 2 ? "Semente" : (i === 2 ? "Família" : "Adulto"))
+        );
+      } else {
+        const byKey = {};
+        BANK.seeds.forEach((q) => {
+          (byKey[q.topicKey] ||= []).push(q);
+        });
+        const keys = shuffle(Object.keys(byKey)).slice(0, 2);
+        const seeds = keys.map((k) => pickFrom(byKey[k], 1, seen)[0]);
+        const specials = [
+          ["Adulto 1", pickFrom(BANK.informatica, 1, seen)[0]],
+          ["Adulto 2", pickFrom(BANK.tabuleiro, 1, seen)[0]],
+          ["Teen", pickFrom(BANK.anime, 1, seen)[0]]
+        ];
+        picked = seeds.map((q) => dealQuestion(q, "Semente"))
+          .concat(specials.map(([who, q]) => dealQuestion(q, who)));
+        picked[0].oven = true;
+        picked[1].oven = true;
+      }
+      const nextSeen = seen.concat(picked.map((q) => q.id));
+      saveSeen(nextSeen);
+      return picked;
+    }
+    function rounds() { return state.dealt[state.night]; }
     function lastIndex() { return rounds().length - 1; }
+    function ensureDealt() {
+      const stored = loadDealt();
+      if (stored[state.night] && stored[state.night].length) {
+        state.dealt = stored;
+        return;
+      }
+      if (!state.dealt[state.night].length) {
+        state.dealt[state.night] = dealNight(state.night);
+        persistDealt();
+      }
+    }
+    function redeal() {
+      state.dealt[state.night] = dealNight(state.night);
+      persistDealt();
+      if (bus) bus.postMessage({ type: "sync", dealt: state.dealt, night: state.night, round: 0 });
+      state.round = 0;
+      state.phase = "idle";
+      clearLock();
+    }
 
     const app = document.getElementById("app");
-    const bus = ("BroadcastChannel" in window) ? new BroadcastChannel("bravata-playtest") : null;
+    const bus = ("BroadcastChannel" in window) ? new BroadcastChannel("mesa-pede-playtest") : null;
     if (bus) bus.onmessage = (ev) => {
       const m = ev.data;
+      if (m.dealt) state.dealt = m.dealt;
+      if (m.night) state.night = m.night;
+      if (typeof m.round === "number") state.round = m.round;
       if (m.type === "start" && state.view === "phone") startRound(false);
-      if (m.type === "end" && state.view === "phone") endRound(false);
+      else if (m.type === "end" && state.view === "phone") endRound(false);
+      else if (m.type === "sync") { state.phase = "idle"; clearLock(); render(); }
     };
 
     function scoreOf(seat, tSec, correct, band) {
@@ -280,64 +324,41 @@
       if (SEAT_RANK[seat] > BAND_RANK[band] + 1) bonus = Math.round(bonus * 0.5);
       return 100 + bonus;
     }
-
     function remaining() {
-      if (state.phase === "read") {
-        const r = READ_MS - (performance.now() - state.startedAt);
-        return { kind: "read", ms: Math.max(0, r) };
-      }
-      if (state.phase === "answer") {
-        const r = ANSWER_MS - (performance.now() - state.startedAt);
-        return { kind: "answer", ms: Math.max(0, r) };
-      }
+      if (state.phase === "read") return { kind: "read", ms: Math.max(0, READ_MS - (performance.now() - state.startedAt)) };
+      if (state.phase === "answer") return { kind: "answer", ms: Math.max(0, ANSWER_MS - (performance.now() - state.startedAt)) };
       return { kind: state.phase, ms: 0 };
     }
-
-    function clearLock() {
-      state.picked = null;
-      state.lockAt = null;
-    }
-
+    function clearLock() { state.picked = null; state.lockAt = null; }
     function startRound(broadcast) {
       state.phase = "read";
       clearLock();
       state.startedAt = performance.now();
-      if (broadcast && bus) bus.postMessage({ type: "start", round: state.round });
+      if (broadcast && bus) bus.postMessage({ type: "start", round: state.round, dealt: state.dealt, night: state.night });
       loop();
       render();
     }
-
     function goAnswer() {
       state.phase = "answer";
       state.startedAt = performance.now();
       render();
     }
-
     function lock(idx) {
       if (state.phase !== "answer" || state.picked !== null) return;
       const r = rounds()[state.round];
-      const mask = r.mask[state.seat];
-      if (!mask.includes(idx)) return;
+      if (!r.mask[state.seat].includes(idx)) return;
       state.picked = idx;
       state.lockAt = (performance.now() - state.startedAt) / 1000;
       const correct = idx === r.correct;
-      state.logs.push({
-        round: state.round,
-        seat: state.seat,
-        t: state.lockAt,
-        correct,
-        score: scoreOf(state.seat, state.lockAt, correct, r.band)
-      });
+      state.logs.push({ round: state.round, seat: state.seat, t: state.lockAt, correct, score: scoreOf(state.seat, state.lockAt, correct, r.band) });
       render();
     }
-
     function endRound(broadcast) {
       state.phase = "reveal";
-      if (broadcast && bus) bus.postMessage({ type: "end", round: state.round });
+      if (broadcast && bus) bus.postMessage({ type: "end", round: state.round, dealt: state.dealt, night: state.night });
       stopLoop();
       render();
     }
-
     function loop() {
       stopLoop();
       tick = requestAnimationFrame(function frame() {
@@ -354,25 +375,38 @@
     function stopLoop() { if (tick) cancelAnimationFrame(tick); tick = null; }
 
     function render() {
+      ensureDealt();
       app.innerHTML = "";
       app.classList.toggle("wide", state.view === "table");
       if (state.view === "home") app.append(viewHome());
       else if (state.view === "tv") app.append(viewTv());
       else if (state.view === "phone") app.append(viewPhone());
-      else if (state.view === "table") app.append(viewTable());
+      else app.append(viewTable());
     }
-
     function homeBtn() {
       const b = document.createElement("button");
       b.textContent = "Início";
-      b.addEventListener("click", () => {
-        stopLoop();
-        state.view = "home";
-        state.phase = "idle";
-        clearLock();
-        render();
-      });
+      b.addEventListener("click", () => { stopLoop(); state.view = "home"; state.phase = "idle"; clearLock(); render(); });
       return b;
+    }
+    function nextRoundBtn() {
+      const n = document.createElement("button");
+      n.className = "primary";
+      n.textContent = state.round < lastIndex() ? "Ronda seguinte" : "Fim";
+      n.addEventListener("click", () => {
+        if (state.round < lastIndex()) {
+          state.round += 1;
+          state.phase = "idle";
+          clearLock();
+          render();
+        } else {
+          state.view = "home";
+          state.phase = "idle";
+          clearLock();
+          render();
+        }
+      });
+      return n;
     }
 
     function viewHome() {
@@ -380,7 +414,7 @@
       s.innerHTML = `
         <p class="muted">Playtest · Mesa pede · 10 segundos</p>
         <h1>Um ecrã chega para testar as hipóteses.</h1>
-        <p>A <strong>página de testes</strong> mostra a pergunta da TV e, ao mesmo tempo, o papel do miúdo (3 opções), do adolescente e do adulto (4). Não precisas de telemóveis. As letras-só no telemóvel existem para quando quiseres o layout real.</p>
+        <p>A TV mostra <strong>só a pergunta</strong> e a imagem do tema. Passados 2 segundos, as respostas aparecem nos telemóveis. Miúdo: 2 opções (3 se a pergunta for de criança). Adolescente: 3 ou 4. Adulto: sempre 4. As duas sementes mudam de noite para noite e as perguntas já vistas saem da rotação.</p>
       `;
       const nights = document.createElement("div");
       nights.className = "row";
@@ -388,12 +422,7 @@
         const b = document.createElement("button");
         b.textContent = label;
         if (state.night === id) b.className = "primary";
-        b.addEventListener("click", () => {
-          state.night = id;
-          state.round = 0;
-          clearLock();
-          render();
-        });
+        b.addEventListener("click", () => { state.night = id; state.round = 0; clearLock(); render(); });
         nights.append(b);
       });
       s.append(nights);
@@ -411,6 +440,10 @@
         row.append(b);
       });
       s.append(row);
+      const again = document.createElement("button");
+      again.textContent = "Nova noite (outras sementes)";
+      again.addEventListener("click", () => { redeal(); render(); });
+      s.append(again);
       return s;
     }
 
@@ -432,11 +465,10 @@
       });
       return row;
     }
-
     function seatNav() {
       const row = document.createElement("div");
       row.className = "row";
-      [["child", "Miúdo (3 botões, curva 14s)"], ["teen", "Adolescente"], ["adult", "Adulto (4 botões, curva 10s)"]].forEach(([id, label]) => {
+      [["child", "Miúdo"], ["teen", "Adolescente"], ["adult", "Adulto"]].forEach(([id, label]) => {
         const b = document.createElement("button");
         b.textContent = label;
         if (state.seat === id) b.className = "primary";
@@ -446,31 +478,40 @@
       return row;
     }
 
-    function tvStem() {
+    function tvStem(showAnswers) {
       const r = rounds()[state.round];
       const wrap = document.createElement("div");
-      wrap.innerHTML = `<p class="muted">${r.whose} · ${r.topic} · ronda ${state.round + 1}/${rounds().length} · <span class="band band-${r.band}">${BAND_LABEL[r.band]}</span></p>
-        <p class="stem">${r.stem}</p>`;
-      const labels = document.createElement("div");
-      labels.className = "labels";
-      r.options.forEach((text, i) => {
-        const d = document.createElement("div");
-        d.className = "col-" + COLORS[i];
-        d.textContent = LETTERS[i] + " · " + text;
-        labels.append(d);
-      });
-      wrap.append(labels);
+      wrap.innerHTML = `<p class="muted">${r.whose} · ${r.topic} · ronda ${state.round + 1}/${rounds().length} · <span class="band band-${r.band}">${BAND_LABEL[r.band]}</span></p>`;
+      const img = document.createElement("img");
+      img.className = "topic-art";
+      img.src = r.img;
+      img.alt = r.topic;
+      wrap.append(img);
+      const stem = document.createElement("p");
+      stem.className = "stem";
+      stem.textContent = r.stem;
+      wrap.append(stem);
+      if (showAnswers) {
+        const labels = document.createElement("div");
+        r.options.forEach((text, i) => {
+          const d = document.createElement("div");
+          d.style.padding = "0.35rem 0";
+          d.textContent = LETTERS[i] + " · " + text;
+          labels.append(d);
+        });
+        wrap.append(labels);
+      }
       return wrap;
     }
 
-    function pad(seat, enabled, withText) {
+    function pad(seat, enabled, withText, showGhost) {
       const r = rounds()[state.round];
       const mask = r.mask[seat];
       const padEl = document.createElement("div");
       padEl.className = withText ? "pad labeled" : "pad";
       for (let i = 0; i < 4; i++) {
         const visible = mask.includes(i);
-        if (!visible && !withText) continue;
+        if (!visible && !showGhost) continue;
         const b = document.createElement("button");
         b.className = "col-" + COLORS[i];
         if (!visible) {
@@ -480,38 +521,16 @@
         } else {
           b.textContent = withText ? LETTERS[i] + " · " + r.options[i] : LETTERS[i];
           b.disabled = !enabled;
-          b.addEventListener("click", () => {
-            state.seat = seat;
-            lock(i);
-          });
+          b.addEventListener("click", () => { state.seat = seat; lock(i); });
         }
         padEl.append(b);
       }
       return padEl;
     }
 
-    function nextRoundBtn() {
-      const n = document.createElement("button");
-      n.className = "primary";
-      n.textContent = state.round < lastIndex() ? "Ronda seguinte" : "Fim";
-      n.addEventListener("click", () => {
-        if (state.round < lastIndex()) {
-          state.round += 1;
-          state.phase = "idle";
-          clearLock();
-          render();
-        } else {
-          state.view = "home";
-          state.phase = "idle";
-          clearLock();
-          render();
-        }
-      });
-      return n;
-    }
-
     function viewTv() {
       const s = document.createElement("section");
+      const r = rounds()[state.round];
       s.append(homeBtn(), roundNav());
       const clock = document.createElement("div");
       clock.className = "clock";
@@ -519,11 +538,11 @@
       const rem = remaining();
       clock.textContent = state.phase === "idle" ? "10.0" : (rem.ms / 1000).toFixed(1);
       s.append(clock);
-      s.append(tvStem());
-      if (rounds()[state.round].oven) {
+      s.append(tvStem(false));
+      if (r.oven) {
         const oven = document.createElement("p");
         oven.className = "muted";
-        oven.textContent = "Especiais no forno: informática · jogos de tabuleiro · anime. Ainda não entram no relógio.";
+        oven.textContent = "Especiais no forno. As hipóteses estão só nos telemóveis, daqui a 2 segundos.";
         s.append(oven);
       }
       const row = document.createElement("div");
@@ -543,7 +562,7 @@
       if (state.phase === "read") {
         const p = document.createElement("p");
         p.className = "muted";
-        p.textContent = "A ler — os botões ainda não contam.";
+        p.textContent = "A ler — as hipóteses ainda não estão nos telemóveis.";
         s.append(p);
       }
       return s;
@@ -554,16 +573,22 @@
       s.append(homeBtn(), seatNav(), roundNav());
       const p = document.createElement("p");
       p.className = "muted";
-      p.textContent = "Não há pergunta aqui. Olha para o ecrã da sala. Toca na letra.";
+      p.textContent = "A pergunta está na TV. As tuas hipóteses aparecem aqui depois de 2 segundos.";
       s.append(p);
       const clock = document.createElement("div");
       clock.className = "clock";
       clock.id = "clock";
       const rem = remaining();
-      clock.textContent = state.phase === "answer" || state.phase === "read" ? (rem.ms / 1000).toFixed(1) : "—";
+      clock.textContent = (state.phase === "answer" || state.phase === "read") ? (rem.ms / 1000).toFixed(1) : "—";
       s.append(clock);
-      const enabled = state.phase === "answer" && state.picked === null;
-      s.append(pad(state.seat, enabled));
+      const show = state.phase === "answer" || state.phase === "reveal";
+      if (show) s.append(pad(state.seat, state.phase === "answer" && state.picked === null, true, false));
+      else {
+        const wait = document.createElement("p");
+        wait.className = "muted";
+        wait.textContent = state.phase === "read" ? "A ler a pergunta na TV…" : "Espera pelo ecrã da sala.";
+        s.append(wait);
+      }
       if (state.phase === "idle") {
         const b = document.createElement("button");
         b.className = "primary";
@@ -585,13 +610,13 @@
       const r = rounds()[state.round];
       const intro = document.createElement("p");
       intro.className = "muted";
-      intro.textContent = "Página de testes · um ecrã · vês as 3 e as 4 hipóteses ao mesmo tempo";
+      intro.textContent = "Página de testes · TV sem respostas · hipóteses nos papéis depois de 2s";
       s.append(homeBtn(), intro, roundNav());
-      s.append(tvStem());
+      s.append(tvStem(false));
       if (r.oven) {
         const oven = document.createElement("p");
         oven.className = "muted";
-        oven.textContent = "Especiais no forno: informática · jogos de tabuleiro · anime.";
+        oven.textContent = "Especiais no forno. Sementes desta noite: " + rounds().slice(0, 2).map((x) => x.topic).join(" · ") + ".";
         s.append(oven);
       }
       const clock = document.createElement("div");
@@ -600,26 +625,36 @@
       const rem = remaining();
       clock.textContent = state.phase === "idle" ? "10.0" : (rem.ms / 1000).toFixed(1);
       s.append(clock);
+      const showPads = state.phase === "answer" || state.phase === "reveal";
       const enabled = state.phase === "answer" && state.picked === null;
-      const grid = document.createElement("div");
-      grid.className = "lab-grid";
-      [
-        ["child", "Miúdo · 3 opções · curva 14s"],
-        ["teen", "Adolescente · 4 opções · curva 12s"],
-        ["adult", "Adulto · 4 opções · curva 10s"]
-      ].forEach(([seat, title]) => {
-        const card = document.createElement("div");
-        card.className = "card";
-        const n = r.mask[seat].length;
-        const missing = r.options
-          .map((text, i) => r.mask[seat].includes(i) ? null : LETTERS[i] + " · " + text)
-          .filter(Boolean);
-        card.innerHTML = `<h2>${title}</h2>
-          <p class="muted">${n} hipóteses visíveis${missing.length ? ". Escondida: " + missing.join("; ") : "."}</p>`;
-        card.append(pad(seat, enabled, true));
-        grid.append(card);
-      });
-      s.append(grid);
+      if (!showPads) {
+        const wait = document.createElement("p");
+        wait.className = "muted";
+        wait.textContent = state.phase === "read"
+          ? "A ler — daqui a 2 segundos as hipóteses aparecem em cada papel."
+          : "Carrega em Começar. A TV fica só com a pergunta; as respostas saem nos três papéis.";
+        s.append(wait);
+      } else {
+        const grid = document.createElement("div");
+        grid.className = "lab-grid";
+        [
+          ["child", "Miúdo"],
+          ["teen", "Adolescente"],
+          ["adult", "Adulto"]
+        ].forEach(([seat, title]) => {
+          const card = document.createElement("div");
+          card.className = "card";
+          const n = r.mask[seat].length;
+          const missing = r.options
+            .map((text, i) => r.mask[seat].includes(i) ? null : LETTERS[i] + " · " + text)
+            .filter(Boolean);
+          card.innerHTML = `<h2>${title} · ${n} opções · curva ${DIVISOR[seat]}s</h2>
+            <p class="muted">${n} hipóteses visíveis${missing.length ? ". Escondida: " + missing.join("; ") : "."}</p>`;
+          card.append(pad(seat, enabled, true, true));
+          grid.append(card);
+        });
+        s.append(grid);
+      }
       const row = document.createElement("div");
       row.className = "row";
       if (state.phase === "idle") {
@@ -646,18 +681,16 @@
       const r = rounds()[state.round];
       const el = document.createElement("div");
       el.className = "card";
-      const correctLetter = LETTERS[r.correct];
       let body = `<h2>Family reveal</h2>
-        <p>Isto não é outra pergunta. É o momento em que a sala vê a resposta juntos.</p>
-        <p>Certo: <strong>${correctLetter} · ${r.options[r.correct]}</strong></p>
+        <p>Certo: <strong>${r.options[r.correct]}</strong></p>
         <p>${r.explain}</p>`;
       if (state.lockAt !== null) {
         const ok = state.picked === r.correct;
         const sc = scoreOf(state.seat, state.lockAt, ok, r.band);
         const farmed = ok && SEAT_RANK[state.seat] > BAND_RANK[r.band] + 1;
         let hint = "Relógio da TV foi o mesmo para toda a mesa.";
-        if (farmed) hint = "Ronda de criança: o adulto levou metade do bónus de velocidade. Acertar ainda vale 100.";
-        else if (state.seat === "child") hint = "Miúdo e adulto com o mesmo tempo: o miúdo leva mais bónus. Relógio da TV foi o mesmo.";
+        if (farmed) hint = "Ronda mais fácil que o lugar: o adulto levou metade do bónus de velocidade.";
+        else if (state.seat === "child") hint = "Miúdo com o mesmo tempo leva mais bónus.";
         body += `<p class="${ok ? "ok" : "bad"}">${ok ? "Certo" : "Errado"} em ${state.lockAt.toFixed(2)}s · ${sc} pontos neste lugar (${state.seat}).</p>
           <p class="muted">${hint}</p>`;
       }

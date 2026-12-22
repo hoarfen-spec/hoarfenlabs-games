@@ -78,20 +78,20 @@ What v1 **does** sell: one loop (Lock, Boast, Reveal) that already runs on mixed
 
 Classic, Category Challenge, Team, Family, Party, Survival, Cooperative is seven *depths*. Jackbox ships *one joke per box*. Kahoot is *one loop*. Mario Party is a board wrapping mini-games we cannot afford.
 
-**v1 still ships one loop.** Party events remain a toggle. Founder decisions (rev 3–4): the **question lives only on the host screen** (TV / “servidor”). Phones are controllers: coloured letters, no stem. That is Kahoot’s layout. It **forbids different question texts in the same round** — everyone can read the TV.
+**v1 still ships one loop.** Party events remain a toggle. Founder decisions (rev 3–5): the **question lives only on the host screen** (TV / “servidor”), **without the answers**. After a 2s read beat, **options appear on each phone**. The child cannot read the adult’s extra traps off the TV. Topic art sits on the TV next to the stem.
 
 Age fairness is **three levers together**, not one:
 
 1. **Scoring** — kinder speed curve for younger seats on the same 10s clock; adults do not farm child-tagged rounds.
-2. **Options** — the child’s phone typically shows 3 letters, the adult’s 4.
-3. **Question mix** — a topic night (Japan, food, …) includes child-oriented stems *and* adult stems. One TV question per round. The night is not 8× Edo and not 8× “what colour is the flag”.
+2. **Options** — adult always 4. Teen 3 or 4 by question. Child **2** on family/adult stems (3 max on child-tagged stems). Two options on a hard stem is a handicap, not a coin-flip night: child-tagged rounds still use 3.
+3. **Question mix** — a topic night includes child-oriented stems *and* adult stems. One TV question per round. The night is not 8× Edo and not 8× “what colour is the flag”. Seed rounds **rotate** and recently played question ids are skipped.
 
 Different stems in the *same* round (rev 2 model B) stay in the schema for a later optional mode.
 
 ### Main loop — “Look up, tap, race”
 
-1. Host screen shows the question, the answer labels (A–D), characters, and a **10 second** timer. A 2s read beat may precede the clock so nobody starts while the sentence is still appearing.
-2. Phones show **only** the buttons that exist for that seat (adult 4, teen 3–4, child 3 by default). No question text. The child does not see the traps the adult sees.
+1. Host screen shows the **question**, topic art, characters, and a **10 second** timer. **No answer labels on the TV.** A 2s read beat: phones are blank.
+2. After 2s, each phone shows **its** options (adult 4, teen 3–4, child 2 or 3). The child does not see the traps the adult sees, including on the TV.
 3. First valid tap locks. Server timestamps the lock. Duplicate taps ignored.
 4. Optional Boast: a second control on the phone (“Certeza”) that can be armed before lock — not a 3s window after, because 10s is already tight.
 5. Time up (or everyone locked): host **reveal** — correct letter, character reactions, order of correct locks (“1º, 2º…”), explanation of the fact. That reveal is what “family reveal” means in this layout: the table learns the answer together. It is not a second secret question.
@@ -859,9 +859,9 @@ That slice is the simplest prototype that proves the concept is fun *as software
 - First audience: **household** (casa), not schools/events in v1.
 - v1 hosting: **homelab only**.
 - Seed language: **pt-PT only** (English later, never treat pt-BR as the same).
-- Question text: **host screen only**. Phones are answer buttons.
+- Question text: **host screen only, no answers on the TV**. After 2s, options appear on each phone.
 - Timer: **10s** + speed order, with a kinder curve for child/teen seats.
-- Age fairness: **scoring + presented options + child-oriented questions in the topic mix**. One shared TV stem per round.
+- Age fairness: **scoring + presented options + child-oriented questions in the topic mix**. Adult 4, teen 3–4, child 2 (3 on child-tagged stems). One shared TV stem per round. Seeds rotate; recent question ids are not re-dealt.
 - New topics: **never generated on the match clock**. Mesa pede: each seat orders one special in the lobby; two seed rounds play first; jobs cook into the catalogue. If a special is cold at its slot, skip once then related fallback.
 - Family reveal (this layout): after time-up, TV shows the correct letter, who was 1º/2º, and a one-line explanation. Not a second question.
 

@@ -1,12 +1,10 @@
 # Playtest — Mesa pede, um ecrã
 
-A **página de testes** (predefinição) mostra a pergunta e, lado a lado, as hipóteses do miúdo (3), do adolescente (4) e do adulto (4). Um portátil chega. Não precisas de telemóveis para ver a máscara.
+A **página de testes** (predefinição) mostra a TV **sem respostas** (pergunta + imagem do tema). Passados 2 segundos, as hipóteses aparecem nos três papéis: miúdo 2 ou 3, adolescente 3 ou 4, adulto 4. Um portátil chega.
 
-A pergunta no jogo a sério continua **só no ecrã da sala**; o telemóvel são letras. Essa vista existe no botão «Sou jogador».
+No jogo a sério o telemóvel recebe as hipóteses depois dos 2s; a TV nunca lista A–D.
 
-**Mesa pede:** 2 sementes (bandeiras, cidades das Américas) + informática + jogos de tabuleiro + anime. As perguntas especiais já estão escritas — o motor de pesquisa ainda não corre.
-
-**Noite Japão:** o playtest anterior, quatro rondas do mesmo tema.
+**Mesa pede:** 2 sementes que **mudam** (bandeiras / cidades / animais / comida) + informática + tabuleiro + anime. Perguntas já vistas saem da rotação. As especiais deste ficheiro já estão escritas — o motor de pesquisa ainda não corre.
 
 ## Correr
 

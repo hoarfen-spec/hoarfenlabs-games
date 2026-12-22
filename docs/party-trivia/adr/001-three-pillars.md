@@ -28,7 +28,7 @@ even when every player currently happens to get the same row. Changing from “o
 
 ### 2. The host screen holds the question; the phone is only a controller (rev 3)
 
-Founder clarification: the stem is **not** on the phone. The TV / host (“servidor”) shows the question, A–D labels, 10s clock, and characters. Phones show coloured letters only, with a **per-seat option mask** (child typically 3, adult 4).
+Founder clarification: the stem is **not** on the phone. The TV / host (“servidor”) shows the question, topic art, 10s clock, and characters — **not** the answers. After a 2s read beat, each phone shows its options. Per-seat mask: adult always 4; teen 3 or 4; child 2 on family/adult stems, 3 on child-tagged stems.
 
 Consequence: different stems in the same round are incompatible with this layout (the child can read the adult question on the TV). Model B remains in the schema for a later mode.
 
