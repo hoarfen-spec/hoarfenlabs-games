@@ -132,6 +132,8 @@
     }
     .pad button:disabled { opacity: 0.45; }
     .pad button.picked { outline: 3px solid #fff; opacity: 1; }
+    .pad button.correct { outline: 4px solid #8fbf8a; opacity: 1; }
+    .pad button.picked.correct { outline: 4px solid #e8c36a; }
     .col-a { background: var(--a); }
     .col-b { background: var(--b); }
     .col-c { background: var(--c); }
@@ -701,6 +703,7 @@
           b.textContent = withText ? r.options[i] : LETTERS[i];
           b.disabled = !enabled;
           if (state.picked === i && state.seat === seat) b.classList.add("picked");
+          if (state.phase === "reveal" && i === r.correct) b.classList.add("correct");
           b.addEventListener("click", () => { state.seat = seat; lock(i); });
         }
         padEl.append(b);
@@ -750,7 +753,7 @@
         home.className = "phone-home";
         s.append(home);
       }
-      if (state.phase === "answer" || (state.phase === "reveal" && state.picked !== null)) {
+      if (state.phase === "answer" || state.phase === "reveal") {
         s.append(pad(state.seat, state.phase === "answer" && state.picked === null, true, false, true));
       } else {
         const wait = document.createElement("div");
