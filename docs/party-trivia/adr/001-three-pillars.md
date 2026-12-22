@@ -37,6 +37,8 @@ In mixed-profile matches the TV shows topic, timer, characters, rivalries, and t
 
 Clue tokens remain as an extra family tool. They are not a substitute for per-seat variants.
 
+A third, complementary lever (founder request, accepted): **same stem, fewer options** on the child’s paper (default 3, not 2 — two is a coin flip). Use when the fact is already child-knowledge. Do not use it as a substitute when the stem itself is adult knowledge.
+
 ### 4. Comedy is an event bus, not a cutscene list
 
 The room server emits `GameEvent`s. A `BanterEngine.resolve(event, room) -> BanterCue[]` picks at most one or two TV lines per beat so eight characters do not shout at once. v1 is a scripted table keyed by `(character, event, mood, rival?)`. The interface is stable so an LLM garnish can be swapped in later without touching scoring or networking. Live LLM on every lock is rejected (cost, latency, child safety).

@@ -377,7 +377,16 @@ Intergenerational play is a core requirement. Naive implementations still fail. 
 1. **The same adult stem for everyone** — a 10-year-old is not competing, they are spectating.
 2. **Unrelated easy/hard questions in one round** — the child notices the fake test; scores mean nothing; the TV cannot reveal a shared story.
 
-**Required design:** same **fact cluster**, different **knowledge depth**, **normalized scoring**, optional **clue tokens**, privacy-conscious profiles.
+**Required design:** same **fact cluster**, then one or both of these levers, **normalized scoring**, optional **clue tokens**, privacy-conscious profiles.
+
+Two levers, not one. The dealer picks per cluster:
+
+| Lever | What the child sees | When it works | When it fails |
+|-------|---------------------|---------------|---------------|
+| **A. Same stem, fewer options** | The same sentence as the adult, with 3 answers (one trap removed). 2 answers only for the youngest seats. | The fact is already in a child’s knowledge (“capital of Portugal”, “sushi → Japan”). The TV can show the question. | The stem itself is adult knowledge (“Edo period nigiri”). Two options still require knowing Edo. Guessing luck: 2 options ≈ a coin flip. |
+| **B. Same fact, different stem** | An easier *question* about the same fact. | The adult fact is real expertise. | If the two stems are unrelated trivia, the table is playing two games. Forbidden. |
+
+Founder suggestion (fewer options) is **accepted as lever A**, not as the only tool. Default child paper is **3 options**, not 2: 2 is a coin flip and makes a guessing child beat a thinking adult too often. Clue tokens remain a manual extra on top of A.
 
 The 6–8 / 9–12 / 13–17 / adult split remains too sharp as a *data collection* scheme. Keep it as *content tags* if authors want it. The seat control is coarser:
 
