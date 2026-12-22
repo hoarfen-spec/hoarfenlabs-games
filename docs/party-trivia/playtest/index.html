@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bravata — playtest 10s</title>
+  <style>
+    :root {
+      --bg: #12141c;
+      --fg: #f3efe6;
+      --muted: #a8a49a;
+      --line: #3d424f;
+      --card: #1c2030;
+      --a: #c45c58;
+      --b: #3d7bb8;
+      --c: #d4a03c;
+      --d: #3d9a6a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.4;
+    }
+    main { max-width: 56rem; margin: 0 auto; padding: 1rem; }
+    h1 { font-size: 1.7rem; margin: 0.3rem 0 0.8rem; }
+    h2 { font-size: 1.1rem; }
+    .muted { color: var(--muted); }
+    .row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0; }
+    button {
+      font: inherit;
+      padding: 0.8rem 1rem;
+      min-height: 44px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--fg);
+      border-radius: 0.45rem;
+      cursor: pointer;
+    }
+    button.primary { background: #e8c36a; color: #1a1408; border-color: #e8c36a; font-weight: 650; }
+    .pad {
+      display: grid;
+      gap: 0.6rem;
+      grid-template-columns: 1fr 1fr;
+    }
+    .pad button {
+      min-height: 22vw;
+      max-height: 9rem;
+      font-size: 2rem;
+      font-weight: 750;
+      border: 0;
+      color: #fff;
+    }
+    .pad button:disabled { opacity: 0.45; }
+    .col-a { background: var(--a); }
+    .col-b { background: var(--b); }
+    .col-c { background: var(--c); }
+    .col-d { background: var(--d); }
+    .clock {
+      font-size: 4rem;
+      font-variant-numeric: tabular-nums;
+      font-weight: 750;
+      margin: 0.4rem 0;
+    }
+    .stem {
+      font-size: 1.55rem;
+      font-weight: 650;
+      margin: 0.4rem 0 1rem;
+    }
+    .labels { display: grid; gap: 0.35rem; }
+    .labels div {
+      padding: 0.45rem 0.7rem;
+      border-radius: 0.35rem;
+      color: #fff;
+      font-weight: 650;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 0.5rem;
+      padding: 0.9rem;
+      margin: 0.6rem 0;
+    }
+    .ok { color: #8fbf8a; }
+    .bad { color: #d98980; }
+    .band {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      color: var(--muted);
+    }
+    .band-child { border-color: #3d9a6a; color: #8fbf8a; }
+    .band-family { border-color: #d4a03c; color: #e8c36a; }
+    .band-adult { border-color: #c45c58; color: #d98980; }
+  </style>
+</head>
+<body>
+  <main id="app"></main>
+  <script>
+    const COLORS = ["a", "b", "c", "d"];
+    const LETTERS = ["A", "B", "C", "D"];
+    const DIVISOR = { child: 14, teen: 12, adult: 10 };
+    const BAND_RANK = { child: 0, family: 1, adult: 2 };
+    const SEAT_RANK = { child: 0, teen: 1, adult: 2 };
+    const BAND_LABEL = { child: "Pergunta de criança", family: "Pergunta de família", adult: "Pergunta de adulto" };
+    const READ_MS = 2000;
+    const ANSWER_MS = 10000;
+    const MASK = { child: [0, 1, 2], teen: [0, 1, 2, 3], adult: [0, 1, 2, 3] };
+
+    const ROUNDS = [
+      {
+        topic: "Japão",
+        band: "child",
+        stem: "A bandeira do Japão tem um círculo de que cor?",
+        options: ["Vermelho", "Azul", "Verde", "Amarelo"],
+        correct: 0,
+        explain: "A bandeira do Japão é branca com um círculo vermelho no centro — o sol nascente.",
+        mask: MASK
+      },
+      {
+        topic: "Japão",
+        band: "child",
+        stem: "Com que país se associa tradicionalmente o sushi?",
+        options: ["Japão", "China", "Coreia do Sul", "Tailândia"],
+        correct: 0,
+        explain: "O sushi, na forma que a maior parte das pessoas conhece, associa-se ao Japão.",
+        mask: MASK
+      },
+      {
+        topic: "Japão",
+        band: "family",
+        stem: "Qual é a capital do Japão?",
+        options: ["Tóquio", "Quioto", "Osaka", "Nagóia"],
+        correct: 0,
+        explain: "Tóquio é a capital. Quioto foi capital durante séculos; Osaka e Nagóia são outras cidades grandes.",
+        mask: MASK
+      },
+      {
+        topic: "Japão",
+        band: "adult",
+        stem: "Que antigo nome de Tóquio está ligado ao nigiri moderno?",
+        options: ["Edo", "Meiji", "Nara", "Heian"],
+        correct: 0,
+        explain: "Edo era o nome de Tóquio. O nigiri que se come hoje liga-se a essa cidade no século XIX.",
+        mask: MASK
+      }
+    ];
+
+    const state = {
+      view: "home",
+      seat: "adult",
+      round: 0,
+      phase: "idle",
+      picked: null,
+      lockAt: null,
+      startedAt: null,
+      now: 0,
+      logs: []
+    };
+    let tick = null;
+
+    const app = document.getElementById("app");
+    const bus = ("BroadcastChannel" in window) ? new BroadcastChannel("bravata-playtest") : null;
+    if (bus) bus.onmessage = (ev) => {
+      const m = ev.data;
+      if (m.type === "start" && state.view === "phone") startRound(false);
+      if (m.type === "end" && state.view === "phone") endRound(false);
+    };
+
+    function scoreOf(seat, tSec, correct, band) {
+      if (!correct) return 0;
+      let bonus = Math.round(100 * Math.max(0, 1 - tSec / DIVISOR[seat]));
+      if (SEAT_RANK[seat] > BAND_RANK[band] + 1) bonus = Math.round(bonus * 0.5);
+      return 100 + bonus;
+    }
+
+    function remaining() {
+      if (state.phase === "read") {
+        const r = READ_MS - (performance.now() - state.startedAt);
+        return { kind: "read", ms: Math.max(0, r) };
+      }
+      if (state.phase === "answer") {
+        const r = ANSWER_MS - (performance.now() - state.startedAt);
+        return { kind: "answer", ms: Math.max(0, r) };
+      }
+      return { kind: state.phase, ms: 0 };
+    }
+
+    function clearLock() {
+      state.picked = null;
+      state.lockAt = null;
+    }
+
+    function startRound(broadcast) {
+      state.phase = "read";
+      clearLock();
+      state.startedAt = performance.now();
+      if (broadcast && bus) bus.postMessage({ type: "start", round: state.round });
+      loop();
+      render();
+    }
+
+    function goAnswer() {
+      state.phase = "answer";
+      state.startedAt = performance.now();
+      render();
+    }
+
+    function lock(idx) {
+      if (state.phase !== "answer" || state.picked !== null) return;
+      const r = ROUNDS[state.round];
+      const mask = r.mask[state.seat];
+      if (!mask.includes(idx)) return;
+      state.picked = idx;
+      state.lockAt = (performance.now() - state.startedAt) / 1000;
+      const correct = idx === r.correct;
+      state.logs.push({
+        round: state.round,
+        seat: state.seat,
+        t: state.lockAt,
+        correct,
+        score: scoreOf(state.seat, state.lockAt, correct, r.band)
+      });
+      render();
+    }
+
+    function endRound(broadcast) {
+      state.phase = "reveal";
+      if (broadcast && bus) bus.postMessage({ type: "end", round: state.round });
+      stopLoop();
+      render();
+    }
+
+    function loop() {
+      stopLoop();
+      tick = requestAnimationFrame(function frame() {
+        const r = remaining();
+        if (state.phase === "read" && r.ms <= 0) goAnswer();
+        else if (state.phase === "answer" && r.ms <= 0) endRound(true);
+        else {
+          const el = document.getElementById("clock");
+          if (el) el.textContent = (r.ms / 1000).toFixed(1);
+        }
+        tick = requestAnimationFrame(frame);
+      });
+    }
+    function stopLoop() { if (tick) cancelAnimationFrame(tick); tick = null; }
+
+    function render() {
+      app.innerHTML = "";
+      if (state.view === "home") app.append(viewHome());
+      else if (state.view === "tv") app.append(viewTv());
+      else if (state.view === "phone") app.append(viewPhone());
+      else if (state.view === "table") app.append(viewTable());
+    }
+
+    function homeBtn() {
+      const b = document.createElement("button");
+      b.textContent = "Início";
+      b.addEventListener("click", () => {
+        stopLoop();
+        state.view = "home";
+        state.phase = "idle";
+        clearLock();
+        render();
+      });
+      return b;
+    }
+
+    function viewHome() {
+      const s = document.createElement("section");
+      s.innerHTML = `
+        <p class="muted">Playtest · uma noite sobre o Japão · 10 segundos</p>
+        <h1>Olha para a TV. Toca no telemóvel.</h1>
+        <p>Quatro perguntas do mesmo tema: duas de criança, uma de família, uma de adulto. Toda a mesa lê a mesma frase. O miúdo vê 3 botões e uma curva mais generosa. O adulto que acerta uma ronda de criança não farma a velocidade (bónus a metade).</p>
+      `;
+      const row = document.createElement("div");
+      row.className = "row";
+      [
+        ["Sou o ecrã da sala", () => { state.view = "tv"; state.phase = "idle"; }],
+        ["Sou jogador", () => { state.view = "phone"; state.phase = "idle"; }],
+        ["Mesa neste ecrã", () => { state.view = "table"; state.phase = "idle"; }]
+      ].forEach(([label, fn]) => {
+        const b = document.createElement("button");
+        b.className = "primary";
+        b.textContent = label;
+        b.addEventListener("click", () => { fn(); render(); });
+        row.append(b);
+      });
+      s.append(row);
+      return s;
+    }
+
+    function roundNav() {
+      const row = document.createElement("div");
+      row.className = "row";
+      ROUNDS.forEach((r, i) => {
+        const b = document.createElement("button");
+        b.textContent = (i + 1) + " · " + (r.band === "child" ? "criança" : r.band === "family" ? "família" : "adulto");
+        if (state.round === i) b.className = "primary";
+        b.addEventListener("click", () => {
+          stopLoop();
+          state.round = i;
+          state.phase = "idle";
+          clearLock();
+          render();
+        });
+        row.append(b);
+      });
+      return row;
+    }
+
+    function seatNav() {
+      const row = document.createElement("div");
+      row.className = "row";
+      [["child", "Miúdo (3 botões, curva 14s)"], ["teen", "Adolescente"], ["adult", "Adulto (4 botões, curva 10s)"]].forEach(([id, label]) => {
+        const b = document.createElement("button");
+        b.textContent = label;
+        if (state.seat === id) b.className = "primary";
+        b.addEventListener("click", () => { state.seat = id; render(); });
+        row.append(b);
+      });
+      return row;
+    }
+
+    function tvStem() {
+      const r = ROUNDS[state.round];
+      const wrap = document.createElement("div");
+      wrap.innerHTML = `<p class="muted">${r.topic} · ronda ${state.round + 1}/4 · <span class="band band-${r.band}">${BAND_LABEL[r.band]}</span></p>
+        <p class="stem">${r.stem}</p>`;
+      const labels = document.createElement("div");
+      labels.className = "labels";
+      r.options.forEach((text, i) => {
+        const d = document.createElement("div");
+        d.className = "col-" + COLORS[i];
+        d.textContent = LETTERS[i] + " · " + text;
+        labels.append(d);
+      });
+      wrap.append(labels);
+      return wrap;
+    }
+
+    function pad(seat, enabled) {
+      const r = ROUNDS[state.round];
+      const mask = r.mask[seat];
+      const padEl = document.createElement("div");
+      padEl.className = "pad";
+      for (let i = 0; i < 4; i++) {
+        if (!mask.includes(i)) continue;
+        const b = document.createElement("button");
+        b.className = "col-" + COLORS[i];
+        b.textContent = LETTERS[i];
+        b.disabled = !enabled;
+        b.addEventListener("click", () => lock(i));
+        padEl.append(b);
+      }
+      return padEl;
+    }
+
+    function viewTv() {
+      const s = document.createElement("section");
+      s.append(homeBtn(), roundNav());
+      const clock = document.createElement("div");
+      clock.className = "clock";
+      clock.id = "clock";
+      const rem = remaining();
+      clock.textContent = state.phase === "idle" ? "10.0" : (rem.ms / 1000).toFixed(1);
+      s.append(clock);
+      s.append(tvStem());
+      const row = document.createElement("div");
+      row.className = "row";
+      if (state.phase === "idle") {
+        const b = document.createElement("button");
+        b.className = "primary";
+        b.textContent = "Começar (2s a ler + 10s)";
+        b.addEventListener("click", () => startRound(true));
+        row.append(b);
+      }
+      if (state.phase === "reveal") {
+        s.append(revealCard());
+        const n = document.createElement("button");
+        n.className = "primary";
+        n.textContent = state.round < 3 ? "Ronda seguinte" : "Fim";
+        n.addEventListener("click", () => {
+          if (state.round < 3) {
+            state.round += 1;
+            state.phase = "idle";
+            clearLock();
+            render();
+          } else {
+            state.view = "home";
+            state.phase = "idle";
+            clearLock();
+            render();
+          }
+        });
+        row.append(n);
+      }
+      s.append(row);
+      if (state.phase === "read") {
+        const p = document.createElement("p");
+        p.className = "muted";
+        p.textContent = "A ler — os botões ainda não contam.";
+        s.append(p);
+      }
+      return s;
+    }
+
+    function viewPhone() {
+      const s = document.createElement("section");
+      s.append(homeBtn(), seatNav(), roundNav());
+      const p = document.createElement("p");
+      p.className = "muted";
+      p.textContent = "Não há pergunta aqui. Olha para o ecrã da sala. Toca na letra.";
+      s.append(p);
+      const clock = document.createElement("div");
+      clock.className = "clock";
+      clock.id = "clock";
+      const rem = remaining();
+      clock.textContent = state.phase === "answer" || state.phase === "read" ? (rem.ms / 1000).toFixed(1) : "—";
+      s.append(clock);
+      const enabled = state.phase === "answer" && state.picked === null;
+      s.append(pad(state.seat, enabled));
+      if (state.phase === "idle") {
+        const b = document.createElement("button");
+        b.className = "primary";
+        b.textContent = "Estou pronto — começar aqui se o ecrã não mandar";
+        b.addEventListener("click", () => startRound(false));
+        s.append(b);
+      }
+      if (state.picked !== null) {
+        const t = document.createElement("p");
+        t.textContent = "Trancado em " + state.lockAt.toFixed(2) + "s. Espera pelo ecrã.";
+        s.append(t);
+      }
+      if (state.phase === "reveal") s.append(revealCard());
+      return s;
+    }
+
+    function viewTable() {
+      const s = document.createElement("section");
+      s.append(homeBtn(), roundNav());
+      s.append(tvStem());
+      const clock = document.createElement("div");
+      clock.className = "clock";
+      clock.id = "clock";
+      const rem = remaining();
+      clock.textContent = state.phase === "idle" ? "10.0" : (rem.ms / 1000).toFixed(1);
+      s.append(clock);
+      const grid = document.createElement("div");
+      grid.style.display = "grid";
+      grid.style.gap = "0.8rem";
+      grid.style.gridTemplateColumns = "1fr 1fr";
+      const left = document.createElement("div");
+      left.className = "card";
+      left.innerHTML = "<h2>Telemóvel do miúdo</h2><p class=\"muted\">Sem a pergunta. 3 botões.</p>";
+      const right = document.createElement("div");
+      right.className = "card";
+      right.innerHTML = "<h2>Telemóvel do adulto</h2><p class=\"muted\">4 botões.</p>";
+      const enabled = state.phase === "answer" && state.picked === null;
+      const childPad = pad("child", enabled);
+      childPad.addEventListener("click", () => { state.seat = "child"; }, true);
+      const adultPad = pad("adult", enabled);
+      adultPad.addEventListener("click", () => { state.seat = "adult"; }, true);
+      left.append(childPad);
+      right.append(adultPad);
+      grid.append(left, right);
+      s.append(grid);
+      const row = document.createElement("div");
+      row.className = "row";
+      if (state.phase === "idle") {
+        const b = document.createElement("button");
+        b.className = "primary";
+        b.textContent = "Começar (2s + 10s)";
+        b.addEventListener("click", () => startRound(true));
+        row.append(b);
+      }
+      s.append(row);
+      if (state.phase === "reveal") s.append(revealCard());
+      if (state.picked !== null && state.phase === "answer") {
+        const t = document.createElement("p");
+        t.textContent = "Último toque: " + state.seat + " em " + state.lockAt.toFixed(2) + "s";
+        s.append(t);
+      }
+      return s;
+    }
+
+    function revealCard() {
+      const r = ROUNDS[state.round];
+      const el = document.createElement("div");
+      el.className = "card";
+      const correctLetter = LETTERS[r.correct];
+      let body = `<h2>Family reveal</h2>
+        <p>Isto não é outra pergunta. É o momento em que a sala vê a resposta juntos.</p>
+        <p>Certo: <strong>${correctLetter} · ${r.options[r.correct]}</strong></p>
+        <p>${r.explain}</p>`;
+      if (state.lockAt !== null) {
+        const ok = state.picked === r.correct;
+        const sc = scoreOf(state.seat, state.lockAt, ok, r.band);
+        const farmed = ok && SEAT_RANK[state.seat] > BAND_RANK[r.band] + 1;
+        let hint = "Relógio da TV foi o mesmo para toda a mesa.";
+        if (farmed) hint = "Ronda de criança: o adulto levou metade do bónus de velocidade. Acertar ainda vale 100.";
+        else if (state.seat === "child") hint = "Miúdo e adulto com o mesmo tempo: o miúdo leva mais bónus. Relógio da TV foi o mesmo.";
+        body += `<p class="${ok ? "ok" : "bad"}">${ok ? "Certo" : "Errado"} em ${state.lockAt.toFixed(2)}s · ${sc} pontos neste lugar (${state.seat}).</p>
+          <p class="muted">${hint}</p>`;
+      }
+      el.innerHTML = body;
+      return el;
+    }
+
+    const hash = location.hash.replace("#", "");
+    if (hash === "tv") state.view = "tv";
+    if (hash === "p") state.view = "phone";
+    render();
+  </script>
+</body>
+</html>
