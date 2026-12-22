@@ -305,6 +305,17 @@
       object-fit: cover;
       border-radius: 0.3rem;
     }
+    .player-chip .theme {
+      color: #e8c36a;
+      font-weight: 650;
+    }
+    .card.owner {
+      border-color: #e8c36a;
+    }
+    .faces img.owner {
+      border-width: 2px;
+      border-color: #e8c36a;
+    }
   </style>
 </head>
 <body>
@@ -420,6 +431,7 @@
     function specialPeople() {
       if (state.gather.players.length) {
         return state.gather.players.map((p) => ({
+          id: p.id,
           seat: p.seat,
           said: p.said,
           label: p.name || SEAT_LABEL[p.seat],
@@ -427,11 +439,21 @@
         }));
       }
       return ["child", "teen", "adult"].map((seat) => ({
+        id: seat,
         seat,
         said: state.lobby[seat].said,
         label: SEAT_LABEL[seat],
         char: state.lobby[seat].char
       }));
+    }
+    function ownerKey(p) {
+      return p.id || (p.seat + ":" + (p.label || p.name || p.seat));
+    }
+    function themeOf(p) {
+      return String((p && p.said) || "").trim();
+    }
+    function blockKey(q) {
+      return (q.owner || "seed") + "::" + q.topic;
     }
     function isHostDevice() {
       const hash = location.hash.replace("#", "");
@@ -619,9 +641,11 @@
           const hit = resolveTopic(p.said);
           const pool = hit.ok ? hit.pool : packOf("animals");
           return pickSpecial(pool, seen).map((q) => {
-            const d = dealQuestion(q, "Especial · " + p.label);
-            d.topic = hit.label || q.topic;
-            d.nav = (hit.label || q.nav).slice(0, 16);
+            const label = hit.label || themeOf(p) || q.topic;
+            const d = dealQuestion(q, "Especial de " + p.label);
+            d.owner = ownerKey(p);
+            d.topic = label;
+            d.nav = (p.label + " · " + label).slice(0, 24);
             return d;
           });
         });
@@ -636,14 +660,14 @@
       const blocks = [];
       rounds().forEach((q, i) => {
         const last = blocks[blocks.length - 1];
-        if (last && last.topic === q.topic) last.end = i;
-        else blocks.push({ topic: q.topic, nav: q.nav, whose: q.whose, start: i, end: i });
+        if (last && blockKey(last) === blockKey(q)) last.end = i;
+        else blocks.push({ topic: q.topic, nav: q.nav, whose: q.whose, owner: q.owner, start: i, end: i });
       });
       return blocks;
     }
     function topicProgress(index) {
       const q = rounds()[index];
-      const same = rounds().map((x, i) => ({ x, i })).filter((row) => row.x.topic === q.topic);
+      const same = rounds().map((x, i) => ({ x, i })).filter((row) => blockKey(row.x) === blockKey(q));
       const pos = same.findIndex((row) => row.i === index) + 1;
       return { topic: q.topic, pos, total: same.length };
     }
@@ -706,6 +730,7 @@
       }
       else if (m.type === "start" && state.view === "phone") startRound(false);
       else if (m.type === "end" && state.view === "phone") endRound(false);
+      else if (m.type === "special") { persistGather(); persistLobby(); render(); }
       else if (m.type === "sync") { state.phase = "idle"; clearLock(); render(); }
     }
     if (bus) bus.onmessage = (ev) => applyMsg(ev.data);
@@ -1042,18 +1067,21 @@
       s.append(sub);
       const list = document.createElement("div");
       list.className = "players";
+      const chipsById = {};
       state.gather.players.forEach((p) => {
         const ch = character(p.char);
         const chip = document.createElement("div");
         chip.className = "player-chip";
-        chip.innerHTML = `<img src="${ch.img}" alt="${ch.name}"><div><strong>${p.name}</strong><div class="muted">${SEAT_LABEL[p.seat]} · ${ch.name}</div></div>`;
+        const theme = themeOf(p);
+        chip.innerHTML = `<img src="${ch.img}" alt="${ch.name}"><div><strong>${p.name}</strong><div class="muted">${SEAT_LABEL[p.seat]} · ${ch.name}</div><div class="chip-theme ${theme ? "theme" : "muted"}">${theme ? "Especial: " + theme : "Ainda sem especial"}</div></div>`;
+        chipsById[p.id] = chip;
         list.append(chip);
       });
       s.append(list);
 
       if (state.gather.players.length) {
         const specLead = document.createElement("p");
-        specLead.textContent = "Enquanto esperam: qual é o teu tópico especial?";
+        specLead.textContent = "Enquanto esperam: cada um diz o especial. O que escreves fica o teu tema — 3 perguntas com respostas.";
         s.append(specLead);
         const lobby = document.createElement("div");
         lobby.className = "lobby";
@@ -1068,15 +1096,22 @@
           input.autocomplete = "off";
           input.placeholder = "O teu especial…";
           input.value = p.said || "";
-          const hint = specialHint(resolveTopic(p.said));
+          const hint = specialHint(resolveTopic(p.said), p.name);
           input.addEventListener("input", () => {
             p.said = input.value;
             if (state.lobby[p.seat]) state.lobby[p.seat].said = p.said;
             persistGather();
             persistLobby();
-            const next = specialHint(resolveTopic(p.said));
+            sendRoom({ type: "special", gather: state.gather, lobby: state.lobby });
+            const next = specialHint(resolveTopic(p.said), p.name);
             hint.className = next.className;
             hint.textContent = next.textContent;
+            const line = chipsById[p.id] && chipsById[p.id].querySelector(".chip-theme");
+            if (line) {
+              const theme = themeOf(p);
+              line.className = "chip-theme " + (theme ? "theme" : "muted");
+              line.textContent = theme ? "Especial: " + theme : "Ainda sem especial";
+            }
           });
           card.append(input, hint);
           lobby.append(card);
@@ -1141,6 +1176,10 @@
           });
           chars.append(img);
         });
+        const said = document.createElement("input");
+        said.className = "topic";
+        said.placeholder = "O teu especial (Natal…)";
+        said.style.maxWidth = "16rem";
         const join = document.createElement("button");
         join.className = "primary";
         join.textContent = "Juntar-me";
@@ -1152,11 +1191,11 @@
             name: name.value.trim() || "Eu",
             seat: seatPick.seat,
             char: seatPick.char,
-            said: ""
+            said: said.value.trim()
           }, true);
         });
         s.append(seats, chars);
-        row.append(name, join);
+        row.append(name, said, join);
       } else {
         const wait = document.createElement("p");
         wait.className = "muted";
@@ -1167,23 +1206,24 @@
       return s;
     }
 
-    function specialHint(hit) {
+    function specialHint(hit, who) {
       const p = document.createElement("p");
       p.className = "hint";
+      const name = who || "esta pessoa";
       if (hit.reason === "empty") {
-        p.textContent = "Diz o tema. Pode ser qualquer um: Natal, futebol, Pokémon…";
+        p.textContent = "Diz o tema. Fica o especial de " + name + " — Natal, futebol, Pokémon…";
       } else if (hit.mode === "open") {
         p.className = "hint ok";
-        p.textContent = "Vou montar 3 sobre «" + hit.label + "».";
+        p.textContent = "Fica o especial de " + name + ": «" + hit.label + "». Vou montar 3 perguntas com respostas.";
       } else if (hit.mode === "specific") {
         p.className = "hint ok";
-        p.textContent = "Vou carregar 3 sobre «" + hit.label + "».";
+        p.textContent = "Fica o especial de " + name + ": «" + hit.label + "». 3 perguntas com respostas.";
       } else if (hit.mode === "mix") {
         p.className = "hint ok";
-        p.textContent = "Tenho " + hit.specific + " sobre «" + hit.label + "»; completo com " + hit.packLabel + ".";
+        p.textContent = "Fica o especial de " + name + ": «" + hit.label + "». " + hit.specific + " certas; completo com " + hit.packLabel + ".";
       } else {
         p.className = "hint ok";
-        p.textContent = "Vou carregar 3 de " + hit.packLabel + ".";
+        p.textContent = "Fica o especial de " + name + ": «" + hit.label + "». 3 perguntas com respostas.";
       }
       return p;
     }
@@ -1200,7 +1240,7 @@
       s.append(hero);
       const lead = document.createElement("p");
       lead.className = "muted";
-      lead.textContent = "Cada pessoa diz o tema. A mesa só começa quando todos tiverem um género que dá para carregar.";
+      lead.textContent = "O que cada um escrever passa a ser o especial dessa pessoa. A mesa carrega 3 perguntas com respostas.";
       s.append(lead);
       const ready = document.createElement("button");
       ready.className = "primary";
@@ -1231,16 +1271,17 @@
         input.placeholder = "O teu especial…";
         input.value = p.said || "";
         input.setAttribute("aria-label", "Tópico especial de " + p.label);
-        const hint = specialHint(resolveTopic(input.value));
+        const hint = specialHint(resolveTopic(input.value), p.label);
         input.addEventListener("input", () => {
           p.said = input.value;
           state.gather.players.forEach((x) => {
-            if (x.seat === p.seat && (x.name === p.label || !p.label)) x.said = input.value;
+            if (x.id === p.id || (x.seat === p.seat && x.name === p.label)) x.said = input.value;
           });
           if (state.lobby[p.seat]) state.lobby[p.seat].said = input.value;
           persistLobby();
           persistGather();
-          const next = specialHint(resolveTopic(input.value));
+          sendRoom({ type: "special", gather: state.gather, lobby: state.lobby });
+          const next = specialHint(resolveTopic(input.value), p.label);
           hint.className = next.className;
           hint.textContent = next.textContent;
           ready.disabled = needsAsk();
@@ -1265,7 +1306,7 @@
       const here = rounds()[state.round];
       topicBlocks().forEach((block) => {
         const b = document.createElement("button");
-        const on = here.topic === block.topic;
+        const on = blockKey(here) === blockKey(block);
         const prog = topicProgress(on ? state.round : block.start);
         b.textContent = on ? (block.nav + " " + prog.pos + "/" + prog.total) : block.nav;
         if (on) b.className = "primary";
@@ -1339,7 +1380,8 @@
         const img = document.createElement("img");
         img.src = ch.img;
         img.alt = ch.name;
-        img.title = p.label + " · " + ch.name;
+        img.title = p.label + (themeOf(p) ? " · " + themeOf(p) : " · " + ch.name);
+        if (r.owner && r.owner === ownerKey(p)) img.classList.add("owner");
         faces.append(img);
       });
       right.append(faces);
@@ -1449,7 +1491,10 @@
         const card = document.createElement("div");
         card.className = "card";
         const n = r.mask[seat].length;
-        card.innerHTML = `<h2>${title} · ${n}</h2>`;
+        const mine = r.owner && r.owner === ownerKey(p);
+        if (mine) card.classList.add("owner");
+        const theme = themeOf(p);
+        card.innerHTML = `<h2>${title} · ${n}</h2>${theme ? `<p class="muted" style="margin:0">Especial: ${theme}</p>` : ""}`;
         if (showPads) card.append(pad(seat, enabled, true, false, false));
         else {
           const wait = document.createElement("p");
