@@ -238,6 +238,7 @@
 </head>
 <body>
   <main id="app"></main>
+  <script src="bank.js"></script>
   <script>
     const COLORS = ["a", "b", "c", "d"];
     const LETTERS = ["A", "B", "C", "D"];
@@ -250,77 +251,10 @@
     const REVEAL_MS = 3500;
     const SEEN_KEY = "mesa-pede-seen-v3";
     const DEAL_KEY = "mesa-pede-dealt-v3";
-    const SEEN_MAX = 48;
+    const SEEN_MAX = 80;
     const SEED_LEN = 5;
     const SPECIAL_LEN = 3;
-    const IMG = {
-      flags: "img/topic-flags.jpg",
-      cities: "img/topic-cities.jpg",
-      computers: "img/topic-computers.jpg",
-      boardgames: "img/topic-boardgames.jpg",
-      anime: "img/topic-anime.jpg",
-      japan: "img/topic-japan.jpg",
-      animals: "img/topic-animals.jpg",
-      food: "img/topic-food.jpg"
-    };
-
-    const BANK = {
-      seeds: [
-        { id: "flag-pt", topic: "Bandeiras", topicKey: "flags", img: IMG.flags, nav: "bandeiras", band: "child", teenN: 3, stem: "A bandeira de Portugal é sobretudo verde e que outra cor?", options: ["Vermelha", "Azul", "Amarela", "Preta"], correct: 0, explain: "Verde e vermelha, com as armas ao centro." },
-        { id: "flag-japan", topic: "Bandeiras", topicKey: "flags", img: IMG.flags, nav: "bandeiras", band: "child", teenN: 4, stem: "A bandeira do Japão tem um círculo de que cor?", options: ["Vermelho", "Azul", "Verde", "Amarelo"], correct: 0, explain: "É branca com um círculo vermelho — o sol nascente." },
-        { id: "flag-canada", topic: "Bandeiras", topicKey: "flags", img: IMG.flags, nav: "bandeiras", band: "family", teenN: 4, stem: "Que país tem uma bandeira com uma folha de bordo vermelha?", options: ["Canadá", "EUA", "México", "Brasil"], correct: 0, explain: "A folha de bordo está na bandeira do Canadá." },
-        { id: "flag-usa", topic: "Bandeiras", topicKey: "flags", img: IMG.flags, nav: "bandeiras", band: "family", teenN: 4, stem: "A bandeira dos EUA tem estrelas e o quê?", options: ["Listas", "Um dragão", "Um sol", "Uma cruz"], correct: 0, explain: "Estrelas no canto azul e listas vermelhas e brancas." },
-        { id: "flag-brazil", topic: "Bandeiras", topicKey: "flags", img: IMG.flags, nav: "bandeiras", band: "family", teenN: 3, stem: "O losango amarelo está na bandeira de que país?", options: ["Brasil", "Espanha", "Alemanha", "Itália"], correct: 0, explain: "Verde, losango amarelo e círculo azul: Brasil." },
-        { id: "flag-uk", topic: "Bandeiras", topicKey: "flags", img: IMG.flags, nav: "bandeiras", band: "adult", teenN: 3, stem: "Como se chama a bandeira do Reino Unido?", options: ["Union Jack", "Stars and Stripes", "Tricolor", "Hinomaaru"], correct: 0, explain: "Union Jack junta as cruzes de Inglaterra, Escócia e Irlanda." },
-        { id: "city-brasilia", topic: "Cidades das Américas", topicKey: "cities", img: IMG.cities, nav: "Américas", band: "family", teenN: 3, stem: "Qual é a capital do Brasil?", options: ["Brasília", "Rio de Janeiro", "São Paulo", "Salvador"], correct: 0, explain: "Brasília é a capital. O Rio foi capital até 1960." },
-        { id: "city-ba", topic: "Cidades das Américas", topicKey: "cities", img: IMG.cities, nav: "Américas", band: "family", teenN: 4, stem: "Em que país fica Buenos Aires?", options: ["Argentina", "Chile", "Uruguai", "Peru"], correct: 0, explain: "Buenos Aires é a capital da Argentina." },
-        { id: "city-mexico", topic: "Cidades das Américas", topicKey: "cities", img: IMG.cities, nav: "Américas", band: "family", teenN: 3, stem: "Qual é a capital do México?", options: ["Cidade do México", "Guadalajara", "Cancún", "Monterrey"], correct: 0, explain: "A Cidade do México é a capital." },
-        { id: "city-washington", topic: "Cidades das Américas", topicKey: "cities", img: IMG.cities, nav: "Américas", band: "child", teenN: 4, stem: "Qual é a capital dos Estados Unidos?", options: ["Washington", "Nova Iorque", "Los Angeles", "Chicago"], correct: 0, explain: "A capital é Washington, D.C. Nova Iorque é a maior cidade." },
-        { id: "city-lima", topic: "Cidades das Américas", topicKey: "cities", img: IMG.cities, nav: "Américas", band: "family", teenN: 3, stem: "Qual é a capital do Peru?", options: ["Lima", "Cusco", "Quito", "La Paz"], correct: 0, explain: "Lima é a capital. Cusco foi capital inca." },
-        { id: "city-ottawa", topic: "Cidades das Américas", topicKey: "cities", img: IMG.cities, nav: "Américas", band: "adult", teenN: 3, stem: "Qual é a capital do Canadá?", options: ["Ottawa", "Toronto", "Montreal", "Vancouver"], correct: 0, explain: "Ottawa é a capital. Toronto é a maior cidade." },
-        { id: "animal-spider", topic: "Animais", topicKey: "animals", img: IMG.animals, nav: "animais", band: "child", teenN: 4, stem: "Quantas patas tem uma aranha?", options: ["Oito", "Seis", "Dez", "Quatro"], correct: 0, explain: "As aranhas são aracnídeos: oito patas." },
-        { id: "animal-penguin", topic: "Animais", topicKey: "animals", img: IMG.animals, nav: "animais", band: "child", teenN: 4, stem: "Os pinguins voam?", options: ["Não", "Sim", "Só os bebés", "Só de noite"], correct: 0, explain: "Os pinguins nadam; as asas são para a água." },
-        { id: "animal-whale", topic: "Animais", topicKey: "animals", img: IMG.animals, nav: "animais", band: "family", teenN: 3, stem: "A baleia é um peixe ou um mamífero?", options: ["Mamífero", "Peixe", "Réptil", "Anfíbio"], correct: 0, explain: "As baleias são mamíferos: respiram ar e amamentam." },
-        { id: "animal-lion", topic: "Animais", topicKey: "animals", img: IMG.animals, nav: "animais", band: "family", teenN: 4, stem: "O leão vive sobretudo em que continente?", options: ["África", "Europa", "Austrália", "Antártida"], correct: 0, explain: "Os leões selvagens vivem sobretudo em África." },
-        { id: "animal-dolphin", topic: "Animais", topicKey: "animals", img: IMG.animals, nav: "animais", band: "family", teenN: 3, stem: "O golfinho é um peixe ou um mamífero?", options: ["Mamífero", "Peixe", "Réptil", "Ave"], correct: 0, explain: "Os golfinhos são mamíferos marinhos." },
-        { id: "animal-koala", topic: "Animais", topicKey: "animals", img: IMG.animals, nav: "animais", band: "family", teenN: 4, stem: "O koala é originário de que país?", options: ["Austrália", "Brasil", "Índia", "China"], correct: 0, explain: "O koala vive nas eucaliptais da Austrália." },
-        { id: "food-sushi", topic: "Comida", topicKey: "food", img: IMG.food, nav: "comida", band: "child", teenN: 4, stem: "Com que país se associa tradicionalmente o sushi?", options: ["Japão", "China", "Coreia do Sul", "Tailândia"], correct: 0, explain: "O sushi associa-se ao Japão." },
-        { id: "food-pizza", topic: "Comida", topicKey: "food", img: IMG.food, nav: "comida", band: "child", teenN: 4, stem: "A pizza é um prato típico de que país?", options: ["Itália", "França", "Grécia", "Turquia"], correct: 0, explain: "A pizza nasceu em Nápoles, Itália." },
-        { id: "food-pastel", topic: "Comida", topicKey: "food", img: IMG.food, nav: "comida", band: "family", teenN: 3, stem: "O pastel de nata é uma doçaria típica de que país?", options: ["Portugal", "Espanha", "França", "Itália"], correct: 0, explain: "O pastel de nata é português, famoso em Belém." },
-        { id: "food-croissant", topic: "Comida", topicKey: "food", img: IMG.food, nav: "comida", band: "family", teenN: 4, stem: "O croissant associa-se sobretudo a que país?", options: ["França", "Bélgica", "Suíça", "Áustria"], correct: 0, explain: "É o ícone das padarias francesas." },
-        { id: "food-taco", topic: "Comida", topicKey: "food", img: IMG.food, nav: "comida", band: "family", teenN: 3, stem: "Os tacos são típicos de que país?", options: ["México", "Espanha", "Peru", "Brasil"], correct: 0, explain: "O taco é um prato mexicano." },
-        { id: "food-paella", topic: "Comida", topicKey: "food", img: IMG.food, nav: "comida", band: "adult", teenN: 3, stem: "A paella é um prato de arroz de que país?", options: ["Espanha", "Itália", "Portugal", "Grécia"], correct: 0, explain: "A paella é valenciana, de Espanha." }
-      ],
-      informatica: [
-        { id: "it-cpu", topic: "Informática", topicKey: "computers", img: IMG.computers, nav: "informática", band: "adult", teenN: 3, stem: "O que significa a sigla CPU?", options: ["Unidade central de processamento", "Cabo principal universal", "Controlo de porta USB", "Cópia permanente de um ficheiro"], correct: 0, explain: "CPU é a unidade central de processamento — o «cérebro» do computador." },
-        { id: "it-http", topic: "Informática", topicKey: "computers", img: IMG.computers, nav: "informática", band: "adult", teenN: 3, stem: "O que significa HTTP na barra do browser?", options: ["Protocolo de transferência de hipertexto", "Hiperligação total de páginas", "Host de testes permanentes", "Hardware de teclado e rato"], correct: 0, explain: "HTTP é o protocolo com que o browser pede páginas à rede." },
-        { id: "it-os", topic: "Informática", topicKey: "computers", img: IMG.computers, nav: "informática", band: "family", teenN: 4, stem: "Qual destes é um sistema operativo?", options: ["Linux", "HTML", "USB", "PDF"], correct: 0, explain: "Linux é um sistema operativo. HTML é linguagem, USB é uma ligação, PDF é um formato." },
-        { id: "it-ram", topic: "Informática", topicKey: "computers", img: IMG.computers, nav: "informática", band: "adult", teenN: 3, stem: "O que é a RAM num computador?", options: ["Memória de acesso aleatório", "Disco eterno", "A placa de som", "O rato sem fios"], correct: 0, explain: "RAM é a memória de trabalho, volátil." },
-        { id: "it-wifi", topic: "Informática", topicKey: "computers", img: IMG.computers, nav: "informática", band: "family", teenN: 4, stem: "O Wi-Fi serve principalmente para quê?", options: ["Ligar à rede sem fios", "Imprimir em papel", "Carregar a bateria", "Arrefecer o portátil"], correct: 0, explain: "Wi-Fi é uma rede local sem fios." }
-      ],
-      tabuleiro: [
-        { id: "board-chess", topic: "Jogos de tabuleiro", topicKey: "boardgames", img: IMG.boardgames, nav: "tabuleiro", band: "adult", teenN: 4, stem: "Em que jogo se diz «xeque-mate»?", options: ["Xadrez", "Damas", "Go", "Monopólio"], correct: 0, explain: "Xeque-mate é o lance que termina uma partida de xadrez." },
-        { id: "board-64", topic: "Jogos de tabuleiro", topicKey: "boardgames", img: IMG.boardgames, nav: "tabuleiro", band: "family", teenN: 3, stem: "Quantas casas tem um tabuleiro de xadrez?", options: ["64", "32", "100", "16"], correct: 0, explain: "8×8 = 64 casas." },
-        { id: "board-go", topic: "Jogos de tabuleiro", topicKey: "boardgames", img: IMG.boardgames, nav: "tabuleiro", band: "adult", teenN: 3, stem: "O Go é um jogo clássico de que região?", options: ["Ásia Oriental", "Escandinávia", "América do Norte", "Norte de África"], correct: 0, explain: "O Go nasceu na Ásia Oriental, com raízes na China." },
-        { id: "board-monopoly", topic: "Jogos de tabuleiro", topicKey: "boardgames", img: IMG.boardgames, nav: "tabuleiro", band: "family", teenN: 4, stem: "Em que jogo se compram ruas com dinheiro de brincar?", options: ["Monopólio", "Xadrez", "Go", "Damas"], correct: 0, explain: "No Monopólio compram-se propriedades." },
-        { id: "board-checkers", topic: "Jogos de tabuleiro", topicKey: "boardgames", img: IMG.boardgames, nav: "tabuleiro", band: "family", teenN: 3, stem: "Nas damas, as peças mexem-se sobretudo para onde?", options: ["Na diagonal", "Em L", "Só para trás", "Em linha reta de torre"], correct: 0, explain: "As damas andam na diagonal." }
-      ],
-      anime: [
-        { id: "anime-manga", topic: "Anime", topicKey: "anime", img: IMG.anime, nav: "anime", band: "family", teenN: 4, stem: "Como se chamam os livros de banda desenhada japonesa?", options: ["Manga", "Manhwa", "Comic book", "Graphic novel"], correct: 0, explain: "Manga é a banda desenhada japonesa. Manhwa é a coreana." },
-        { id: "anime-ghibli", topic: "Anime", topicKey: "anime", img: IMG.anime, nav: "anime", band: "family", teenN: 3, stem: "Qual destes é um estúdio de animação japonês?", options: ["Ghibli", "Pixar", "DreamWorks", "Aardman"], correct: 0, explain: "O Studio Ghibli é japonês. Pixar e DreamWorks são dos EUA; Aardman é britânico." },
-        { id: "anime-onepiece", topic: "Anime", topicKey: "anime", img: IMG.anime, nav: "anime", band: "family", teenN: 4, stem: "Em One Piece, o chapéu de palha é o símbolo de que tripulação?", options: ["Mugiwara", "Marinha", "Shichibukai", "Yonko"], correct: 0, explain: "Os Mugiwara, ou Piratas do Chapéu de Palha, seguem o Luffy." },
-        { id: "anime-pokemon", topic: "Anime", topicKey: "anime", img: IMG.anime, nav: "anime", band: "child", teenN: 4, stem: "Como se chamam as criaturas que o Ash treina?", options: ["Pokémon", "Digimon", "Yokai", "Kaiju"], correct: 0, explain: "São Pokémon. Digimon é outra série." },
-        { id: "anime-naruto", topic: "Anime", topicKey: "anime", img: IMG.anime, nav: "anime", band: "family", teenN: 3, stem: "O Naruto sonha ser o quê da aldeia?", options: ["Hokage", "Shogun", "Samurai", "Sensei da mercearia"], correct: 0, explain: "Hokage é o líder da aldeia da folha." }
-      ],
-      japao: [
-        { id: "jp-flag", topic: "Japão", topicKey: "japan", img: IMG.japan, nav: "bandeira", band: "child", teenN: 4, stem: "A bandeira do Japão tem um círculo de que cor?", options: ["Vermelho", "Azul", "Verde", "Amarelo"], correct: 0, explain: "Círculo vermelho no branco — o sol nascente." },
-        { id: "jp-sushi", topic: "Japão", topicKey: "japan", img: IMG.japan, nav: "sushi", band: "child", teenN: 4, stem: "Com que país se associa tradicionalmente o sushi?", options: ["Japão", "China", "Coreia do Sul", "Tailândia"], correct: 0, explain: "O sushi associa-se ao Japão." },
-        { id: "jp-tokyo", topic: "Japão", topicKey: "japan", img: IMG.japan, nav: "capital", band: "family", teenN: 3, stem: "Qual é a capital do Japão?", options: ["Tóquio", "Quioto", "Osaka", "Nagóia"], correct: 0, explain: "Tóquio é a capital. Quioto foi capital durante séculos." },
-        { id: "jp-edo", topic: "Japão", topicKey: "japan", img: IMG.japan, nav: "Edo", band: "adult", teenN: 3, stem: "Que antigo nome de Tóquio está ligado ao nigiri moderno?", options: ["Edo", "Meiji", "Nara", "Heian"], correct: 0, explain: "Edo era o nome de Tóquio." },
-        { id: "jp-yen", topic: "Japão", topicKey: "japan", img: IMG.japan, nav: "iene", band: "family", teenN: 4, stem: "Como se chama a moeda do Japão?", options: ["Iene", "Won", "Yuan", "Baht"], correct: 0, explain: "A moeda é o iene. Won é da Coreia; yuan da China; baht da Tailândia." },
-        { id: "jp-fuji", topic: "Japão", topicKey: "japan", img: IMG.japan, nav: "Fuji", band: "child", teenN: 3, stem: "Qual é a montanha mais famosa do Japão?", options: ["Fuji", "Evereste", "Kilimanjaro", "Mont Blanc"], correct: 0, explain: "O Monte Fuji é o símbolo mais reconhecível do Japão." }
-      ]
-    };
+    const BANK = window.BANK;
 
     const state = {
       view: "table",
@@ -583,7 +517,7 @@
       s.innerHTML = `
         <p class="muted">Playtest · Mesa pede · 10 segundos</p>
         <h1>Um ecrã chega para testar as hipóteses.</h1>
-        <p>A ronda <strong>começa sozinha</strong>. Cada tema semente tem <strong>5 perguntas</strong> seguidas; cada especial tem <strong>3</strong>. A TV mostra só a pergunta; as respostas ocupam o telemóvel inteiro.</p>
+        <p>A ronda <strong>começa sozinha</strong>. Cada tema semente tem <strong>5 perguntas</strong> seguidas; cada especial tem <strong>3</strong>. Catálogo: 128 perguntas em pt-PT. A TV mostra só a pergunta; as respostas ocupam o telemóvel inteiro.</p>
       `;
       const nights = document.createElement("div");
       nights.className = "row";

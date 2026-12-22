@@ -4,7 +4,7 @@ A **página de testes** (predefinição) cabe num ecrã sem scroll: pergunta + i
 
 A TV nunca lista A–D. Miúdo 2 ou 3, adolescente 3 ou 4, adulto 4.
 
-**Mesa pede:** 2 temas semente (**5 perguntas** cada, seguidas) que **mudam** (bandeiras / cidades / animais / comida) + 3 especiais de **3 perguntas** (informática, tabuleiro, anime). Perguntas já vistas saem da rotação. As especiais deste ficheiro já estão escritas — o motor de pesquisa ainda não corre.
+**Mesa pede:** 2 temas semente (**5 perguntas** cada, seguidas) que **mudam** (bandeiras, Américas, Europa, Portugal, animais, comida) + 3 especiais de **3 perguntas** (informática, tabuleiro, anime). O ficheiro `bank.js` tem **128** perguntas em pt-PT; as já vistas saem da rotação. O motor de pesquisa ainda não corre.
 
 ## Correr
 
