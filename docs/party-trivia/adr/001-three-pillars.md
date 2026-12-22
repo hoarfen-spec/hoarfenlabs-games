@@ -57,7 +57,7 @@ Canonical character rivalries (e.g. Dona Certeza vs Dr. Quase) and emergent play
 
 ### 5. Topic requests are a first-class command, generation is never on the game clock
 
-`TopicRequest { topics[], questionCount, langs[], audience | seat_profiles[], mixPolicy }` hits coverage, deals from cache, and enqueues **gap jobs**. Jobs must produce **clusters tagged across child / family / adult bands**, not 20 adult stems, or pillar 1 and pillar 3 fight each other. Fallback packs start the match in 60 seconds. The 1,000th “Japanese cuisine” night costs ~€0.
+`TopicRequest { topics[], questionCount, langs[], audience | seat_profiles[], mixPolicy }` hits coverage, deals from cache, and enqueues **gap jobs**. Jobs must produce **clusters tagged across child / family / adult bands**, not 20 adult stems, or pillar 1 and pillar 3 fight each other. A miss (e.g. first “culinária britânica”) starts the nearest fallback **and** a dump-grounded research job; it does not write round 1. Host may wait in the lobby (“Preparar pack”). Fallback packs still start the match in 60 seconds. The 1,000th night on that `topic_key` costs ~€0.
 
 ### 6. Match format is an enum from day one
 

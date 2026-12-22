@@ -245,47 +245,77 @@ TopicRequest
   mixPolicy: "topic_mix"     // family_table: child + family + adult bands in the pack; "shared" for classic; "per_seat" later mode
 ```
 
-Coverage checker: for each topic × required tier × lang, count playable variants. If the table can be dealt **now**, play. If gaps exist, deal the best mix from cache + fallback clusters **and** enqueue jobs only for the missing (topic, lang, tier) tuples. Coalesce identical jobs. The 1,000th Japanese-cuisine night hits cache and costs ~€0.
+Coverage checker: for each topic × lang × band (`child` / `family` / `adult`), count playable questions. If the table can be dealt **now**, play. If gaps exist, deal the best mix from cache + fallback clusters **and** enqueue jobs only for the missing `(topic_key, lang, band)` tuples. Coalesce identical jobs. The 1,000th Japanese-cuisine night hits cache and costs ~€0.
 
-### Pipeline (unchanged invariant, cluster-aware)
+### Worked example — first night of “culinária britânica”
+
+The host types `culinária britânica` in the lobby topic box. Nothing hits Gemini from a phone. Nothing is generated between “começar” and round 1.
+
+1. **Parse.** Normalize to `topic_key = cuisine.british`. Aliases collapse together: *cozinha inglesa*, *UK food*, *comida britânica*, *culinária do Reino Unido*. Scope is UK (England + Scotland + Wales + NI), labelled as such — haggis is in, “English breakfast” is a child of the same key, not a second topic. Lang = `pt-PT`. `kids_at_the_table` → need bands child + family + adult.
+
+2. **Coverage.** `SELECT playable_count FROM coverage_cache WHERE topic_key='cuisine.british' AND lang='pt-PT'`. Three outcomes:
+
+   | Cache | What the TV says | What starts |
+   |-------|------------------|-------------|
+   | **Hot** (≥8 playable, mix of bands) | “Culinária britânica” | Deal from cache. No model call. |
+   | **Warm** (some food/Europe clusters, not enough British) | “Ainda estamos a aprender culinária britânica — esta noite jogamos o mais próximo e o pack fica para a próxima.” | Nearest fallback (`cuisine.european` or seed `comida`) **and** a gap job. |
+   | **Cold** (nothing) | Same honesty + host may tap **Preparar pack** (2–5 min in the lobby, still not on the match clock) | Fallback starts if they refuse to wait. Job runs either way. |
+
+   There is no fourth outcome: “wait, the AI is writing round 1.” That is how you put a wrong answer on a family TV.
+
+3. **Research job** (async worker, Postgres `generation_jobs` row, coalesced). For British cuisine it does **not** scrape BBC Good Food, Instagram, or OpenTDB.
+
+   - **Wikidata dump / SPARQL (CC0):** dishes with country of origin United Kingdom / England / Scotland / Wales — `instance of: dish`, `country of origin`, maybe `ingredient`. Strong for “fish and chips → UK”, weak for “why is a Cornish pasty protected.”
+   - **Wikipedia dump, local (CC BY-SA):** pages *Fish and chips*, *Full breakfast*, *Sunday roast*, *Afternoon tea*, *Cornish pasty*, *Haggis*, *Yorkshire pudding*, *Worcestershire sauce*. Retrieve passages. Extract **fact triples**, do not copy the paragraph into the stem.
+   - **LLM (Flash-Lite, server only):** *word* a stem + 3 distractors + 1-line explanation **from those triples**. Assign `band`. A British night with kids must emit child stems (fish and chips; tea) **and** adult stems (PDO pasty; Worcestershire), not 8× the adult paper.
+   - **Verify:** correct answer (or alias) in the snippet / Wikidata statement; distractors not also true; safety; license; duplicate. Fail → `needs_review`, not playable.
+   - **Store** `fact_cluster` + one playable question per cluster (family default). Provenance on the row. Update `coverage_cache`.
+
+4. **Next session** on `cuisine.british` is a cache hit. The household paid the research cost once.
+
+Cuisine is a **weak** Wikidata domain compared with capitals. Disputed origin stories (sandwich, chicken tikka masala) stay `needs_review` — they must not auto-promote. v1 casa should **hand-seed** the cuisines this table will actually type (PT, JP, UK, IT, …) so the first British night is hot, not a food-generic fallback. The pipeline exists for the 47th weird topic, not as an excuse to skip the seed.
+
+Lobby copy, never marketing copy: *“Pedidos novos jogam já com o pack mais próximo. O tema fica rico na noite seguinte.”* Optional control: **Preparar pack** waits in the lobby. Forbidden control: a spinner on the 10s clock.
+
+### Pipeline
 
 ```
 TopicRequest
         |
-Parse topics / langs / audience / count
+Parse + alias → topic_key / langs / bands / count
         |
-Coverage report per (topic, lang, knowledge_tier)
+Coverage report per (topic_key, lang, band)
         |
-Enough verified *clusters* across child / family / adult bands?
+Enough verified questions across child / family / adult?
         |
-YES -> Deal Map<playerId, questionId>, start
+YES -> Deal from cache, start
         |
-NO  -> Start with nearest fallback clusters (never block the 60s join)
+NO  -> Start nearest fallback (never block the 60s join)
         |      AND enqueue gap jobs (one per missing tuple, coalesced)
+        |      OR host chose "Preparar pack" in the lobby
         |
 Research job (async, seconds to minutes, never on the game clock)
         |
-Retrieve facts from trusted sources
+Retrieve facts from trusted sources (dumps first, live API last)
         |
-Build a fact_cluster
+Build fact_clusters (one canonical fact each)
         |
-Generate *variants* of that cluster (child / teen / adult / …)
-        |   each: stem, 4 answers, explanation, difficulty, vocab, safety
+Word one playable question per cluster + band tag
+        |   stem, 4 answers, explanation, vocab, safety, provenance
         |
-Validate each variant: answer in source, distractors not accidentally true,
-          no unsafe content, language quality, duplicate check,
-          variants must be the same underlying fact (critic check)
+Validate: answer in source, distractors not accidentally true,
+          no unsafe content, language quality, duplicate check
         |
-Store as unverified | auto_verified with provenance
+Store as unverified | auto_verified
         |
-Human review queue for low confidence / reports
+Human review queue for low confidence / reports / disputed food lore
         |
-Next session on that topic uses the new clusters
+Next session on that topic_key uses the new rows
 ```
 
-**Invariant:** the model may *word* a question. It may not *invent a fact*. Every stored question points at a source span. **New invariant:** variants of one cluster are the same fact at different knowledge depth, not unrelated easy/hard trivia. A child “what country is sushi from?” and an adult “Edo nigiri period” must share `fact_cluster_id` and pass a “same-fact” critic.
+**Invariant:** the model may *word* a question. It may not *invent a fact*. Every stored question points at a source span. Family default is **one stem per cluster** on the TV, mixed by band across the pack. Same-fact sibling stems (child “fish and chips country” + adult “first chip shop year” of the *same* cluster) stay in the schema for a later `per_seat` mode; they are not dealt in the same round.
 
-Generating 20 verified *clusters* × 3 tiers is 60 stems. That will not finish before round 1. Product copy must never promise “your custom pack will be ready in 5 seconds.” It promises “we will play now, and this table’s request makes next time richer.”
+Generating 8 verified British questions will not finish before round 1. Do not promise that.
 
 ### Verification rules (non-negotiable)
 
@@ -297,9 +327,10 @@ A variant may be auto-promoted to `playable` only if all of:
 4. Safety classifier + blocklist for adult, medical-advice, self-harm, hate, and graphic content. Age 10 in the audience forces `safety=all-ages` on the whole job.
 5. Duplicate: normalized lexical match first; semantic near-duplicate later (see K).
 6. License of the source allows our intended use; attribution stored.
-7. **Same-fact check** across variants of the cluster.
+7. **Band mix:** a `kids_at_the_table` job is not done until it has produced playable child-tagged *and* adult-tagged stems for that `topic_key`. Eight adult-only British questions is a failed job.
+8. Optional, later `per_seat` mode only: **same-fact check** across sibling stems of one cluster.
 
-If any check fails → `needs_review`, not playable in ranked/public rooms. Private family rooms may optionally allow `auto_verified` with a tiny “beta question” mark.
+If any check fails → `needs_review`, not playable in ranked/public rooms. Private family rooms may optionally allow `auto_verified` with a tiny “beta question” mark. Disputed culinary origin stories default to `needs_review`.
 
 ### Generation shape
 
@@ -309,14 +340,14 @@ Variant / question row:
 
 - `cluster_id`, `prompt`, `correct`, `distractors[3]`, `explanation`, `difficulty` (1–5 knowledge, not vocabulary), `vocab`, `age_band`, `lang`, `tags[]`, `source_urls[]`, `source_spans[]`, `license`, `confidence`, `verification_status`, `model_id`, `created_at`, `play_count`, `report_count`
 
-Template questions (Wikidata): “What is the capital of {country}?” with official-capital statement. These are cheaper and more reliable than free-form LLM trivia. Use templates for geography/science backbone **and** as the easy variant of a cluster; LLM writes the harder sibling from the same statement + a retrieved paragraph.
+Template questions (Wikidata): “What is the capital of {country}?” with official-capital statement; “Com que país se associa {dish}?” with `country of origin`. These are cheaper and more reliable than free-form LLM trivia. Use templates for the child band of a cuisine pack. LLM words family/adult stems from a retrieved paragraph about the *same dish or a harder sibling fact*, still grounded.
 
 pt-PT and English are first-class generation targets. pt-BR is a future lang code, never an alias of pt-PT.
 
 ### Cost control
 
 - Never call an LLM from a player device.
-- Cap: one research job per missing `(topic, lang, tier)` tuple; coalesce duplicates across rooms.
+- Cap: one research job per missing `(topic_key, lang, band)` tuple; coalesce duplicates across rooms.
 - Cache packs aggressively.
 - Prefer Flash-Lite-class models with JSON schema / structured outputs.
 - Grounding-with-search is a paid extra; use it as a last resort, not the default (see G).
@@ -801,6 +832,7 @@ That slice is the simplest prototype that proves the concept is fun *as software
 - Question text: **host screen only**. Phones are answer buttons.
 - Timer: **10s** + speed order, with a kinder curve for child/teen seats.
 - Age fairness: **scoring + presented options + child-oriented questions in the topic mix**. One shared TV stem per round.
+- New topics: **never generated on the match clock**. Cache hit plays now; miss starts nearest fallback **and** a background job. Host may **Preparar pack** in the lobby. v1 casa hand-seeds cuisines this table will type.
 - Family reveal (this layout): after time-up, TV shows the correct letter, who was 1º/2º, and a one-line explanation. Not a second question.
 
 **Still open:**
