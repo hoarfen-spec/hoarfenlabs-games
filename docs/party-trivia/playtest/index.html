@@ -244,33 +244,39 @@
     }
     .chars { display: flex; flex-wrap: wrap; gap: 0.25rem; }
     .chars img {
-      width: 2.7rem;
-      height: 2.7rem;
+      width: 3.8rem;
+      height: 3.8rem;
       object-fit: cover;
-      border-radius: 0.35rem;
+      border-radius: 0.4rem;
       border: 2px solid transparent;
       cursor: pointer;
+      background: #0e1220;
     }
     .chars img.on { border-color: #e8c36a; }
     .faces { display: flex; gap: 0.25rem; justify-content: flex-end; }
     .faces img {
-      width: 2.5rem;
-      height: 2.5rem;
+      width: 2.6rem;
+      height: 2.6rem;
       object-fit: cover;
       border-radius: 0.3rem;
       border: 1px solid var(--line);
+      background: #0e1220;
     }
     .banter { font-weight: 650; margin: 0.25rem 0 0; }
-    select.topic {
+    input.topic {
       width: 100%;
       margin-top: 0.4rem;
       font: inherit;
-      padding: 0.4rem;
+      padding: 0.55rem 0.6rem;
       background: var(--bg);
       color: var(--fg);
       border: 1px solid var(--line);
       border-radius: 0.35rem;
     }
+    .hint { font-size: 0.78rem; margin: 0.35rem 0 0; color: var(--muted); }
+    .hint.ok { color: #8fbf8a; }
+    .hint.bad { color: #d98980; }
+    .ask-hero { font-size: clamp(1.25rem, 2.8vw, 1.9rem); font-weight: 750; margin: 0.2rem 0 0.5rem; }
   </style>
 </head>
 <body>
@@ -288,21 +294,25 @@
     const ANSWER_MS = 10000;
     const REVEAL_MS = 3500;
     const SEEN_KEY = "mesa-pede-seen-v3";
-    const DEAL_KEY = "bitaites-dealt-v1";
-    const LOBBY_KEY = "bitaites-lobby-v1";
+    const DEAL_KEY = "bitaites-dealt-v2";
+    const LOBBY_KEY = "bitaites-lobby-v2";
     const SEEN_MAX = 80;
     const SEED_LEN = 5;
     const SPECIAL_LEN = 3;
     const BANK = window.BANK;
     const CHARACTERS = window.CHARACTERS;
     const SEAT_LABEL = { child: "Miúdo", teen: "Adolescente", adult: "Adulto" };
-    const SPECIAL_CHOICES = [
-      { key: "informatica", label: "Informática" },
-      { key: "tabuleiro", label: "Tabuleiro" },
-      { key: "anime", label: "Anime" },
-      { key: "japao", label: "Japão" },
-      { key: "food", label: "Comida" },
-      { key: "portugal", label: "Portugal" }
+    const PACK_META = [
+      { key: "informatica", label: "Informática", aliases: ["informatica", "computador", "computadores", "programacao", "codigo", "linux", "internet", "wifi", "tecnologia", "software", "hardware", "browser", "html", "pc"] },
+      { key: "tabuleiro", label: "Jogos de tabuleiro", aliases: ["tabuleiro", "xadrez", "damas", "catan", "monopolio", "scrabble", "ludo", "meeple", "risk"] },
+      { key: "anime", label: "Anime", aliases: ["anime", "manga", "naruto", "pokemon", "ghibli", "one piece", "onepiece", "dragon ball", "dragonball", "goku", "luffy", "pikachu", "totoro", "chihiro", "shonen"] },
+      { key: "japao", label: "Japão", aliases: ["japao", "japan", "toquio", "tokyo", "quioto", "sushi", "sakura", "kimono", "origami", "sumo", "shinkansen", "fuji", "hashi"] },
+      { key: "food", label: "Comida", aliases: ["comida", "culinaria", "cozinha", "gastronomia", "pastel", "bacalhau", "pizza", "taco", "paella", "francesinha"] },
+      { key: "portugal", label: "Portugal", aliases: ["portugal", "portugues", "lisboa", "porto", "fado", "azulejo", "algarve", "acores", "madeira"] },
+      { key: "flags", label: "Bandeiras", aliases: ["bandeira", "bandeiras", "flags"] },
+      { key: "cities", label: "Cidades das Américas", aliases: ["americas", "cidades", "brasilia", "washington"] },
+      { key: "europa", label: "Capitais da Europa", aliases: ["europa", "europe", "capitais"] },
+      { key: "animals", label: "Animais", aliases: ["animal", "animais", "bichos", "fauna"] }
     ];
 
     const state = {
@@ -314,11 +324,12 @@
       picked: null,
       lockAt: null,
       startedAt: null,
+      afterAsk: "table",
       dealt: { mesa: [], japao: [] },
       lobby: {
-        child: { char: "nuvem", special: "anime" },
-        teen: { char: "leme", special: "tabuleiro" },
-        adult: { char: "certeza", special: "informatica" }
+        child: { char: "nuvem", said: "" },
+        teen: { char: "leme", said: "" },
+        adult: { char: "certeza", said: "" }
       },
       logs: []
     };
@@ -358,12 +369,92 @@
     function loadLobby() {
       try {
         const d = JSON.parse(localStorage.getItem(LOBBY_KEY) || "null");
-        if (d && d.child && d.teen && d.adult) state.lobby = d;
+        if (d && d.child && d.teen && d.adult) {
+          ["child", "teen", "adult"].forEach((seat) => {
+            state.lobby[seat].char = d[seat].char || state.lobby[seat].char;
+            state.lobby[seat].said = d[seat].said || "";
+          });
+        }
       } catch (e) { /* ignore */ }
     }
     function packOf(key) {
       if (BANK[key]) return BANK[key];
       return BANK.seeds.filter((q) => q.topicKey === key);
+    }
+    function allQuestions() {
+      return BANK.seeds.concat(BANK.informatica, BANK.tabuleiro, BANK.anime, BANK.japao);
+    }
+    function fold(s) {
+      return String(s || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9 ]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+    function aliasHits(n, alias) {
+      const a = fold(alias);
+      if (!n || !a) return false;
+      if (n === a) return true;
+      if (a.length <= 2) return n.split(" ").includes(a);
+      if (n.includes(a)) return true;
+      return n.length >= 4 && a.includes(n);
+    }
+    function scoreQuestion(q, n, tokens) {
+      const correct = (q.options && q.options[0]) || "";
+      const hay = fold([q.topic, q.nav, q.stem, q.id, q.explain, correct].join(" "));
+      let score = 0;
+      if (n && hay.includes(n)) score += 6;
+      tokens.forEach((t) => { if (hay.includes(t)) score += 2; });
+      return score;
+    }
+    function resolveTopic(text) {
+      const raw = String(text || "").trim();
+      const n = fold(raw);
+      if (n.length < 2) return { ok: false, reason: "empty", pool: [] };
+      const tokens = n.split(" ").filter((t) => t.length > 2);
+      const specific = allQuestions().map((q) => ({ q, score: scoreQuestion(q, n, tokens) }))
+        .filter((row) => row.score >= 4)
+        .sort((a, b) => b.score - a.score)
+        .map((row) => row.q);
+      let pack = null;
+      for (let i = 0; i < PACK_META.length; i++) {
+        const meta = PACK_META[i];
+        if (meta.aliases.some((a) => aliasHits(n, a))) {
+          pack = { key: meta.key, label: meta.label, pool: packOf(meta.key) };
+          break;
+        }
+      }
+      if (specific.length >= SPECIAL_LEN) {
+        return { ok: true, key: pack ? pack.key : "custom:" + n, label: raw, packLabel: raw, pool: specific, mode: "specific" };
+      }
+      if (pack && pack.pool.length >= SPECIAL_LEN) {
+        const ids = {};
+        specific.forEach((q) => { ids[q.id] = true; });
+        const pool = specific.concat(pack.pool.filter((q) => !ids[q.id]));
+        return {
+          ok: true,
+          key: pack.key,
+          label: raw,
+          packLabel: pack.label,
+          pool,
+          mode: specific.length ? "mix" : "pack",
+          specific: specific.length
+        };
+      }
+      return { ok: false, reason: "missing", pool: [], suggestions: PACK_META.map((p) => p.label) };
+    }
+    function needsAsk() {
+      if (state.night !== "mesa") return false;
+      return ["child", "teen", "adult"].some((seat) => !resolveTopic(state.lobby[seat].said).ok);
+    }
+    function roleView() {
+      const hash = location.hash.replace("#", "");
+      if (hash === "tv") return "tv";
+      if (hash === "p") return "phone";
+      if (hash === "table") return "table";
+      return state.afterAsk || "table";
     }
     function character(id) {
       return CHARACTERS.find((c) => c.id === id) || CHARACTERS[0];
@@ -372,6 +463,12 @@
       const fresh = shuffle(pool.filter((q) => !seen.includes(q.id)));
       if (fresh.length >= count) return fresh.slice(0, count);
       const used = shuffle(pool.filter((q) => seen.includes(q.id)));
+      return fresh.concat(used).slice(0, Math.min(count, pool.length));
+    }
+    function pickPrefer(pool, count, seen) {
+      const fresh = pool.filter((q) => !seen.includes(q.id));
+      if (fresh.length >= count) return fresh.slice(0, count);
+      const used = pool.filter((q) => seen.includes(q.id));
       return fresh.concat(used).slice(0, Math.min(count, pool.length));
     }
     function byBand(qs) {
@@ -409,7 +506,11 @@
         BANK.seeds.forEach((q) => {
           (byKey[q.topicKey] ||= []).push(q);
         });
-        const used = new Set(["child", "teen", "adult"].map((seat) => state.lobby[seat].special));
+        const used = new Set();
+        ["child", "teen", "adult"].forEach((seat) => {
+          const hit = resolveTopic(state.lobby[seat].said);
+          if (hit.ok && hit.key && hit.key.indexOf("custom:") !== 0) used.add(hit.key);
+        });
         const keys = shuffle(Object.keys(byKey).filter((k) => !used.has(k))).slice(0, 2);
         if (keys.length < 2) {
           shuffle(Object.keys(byKey)).forEach((k) => { if (keys.length < 2 && !keys.includes(k)) keys.push(k); });
@@ -417,11 +518,16 @@
         const seeds = keys.flatMap((k) =>
           byBand(pickFrom(byKey[k], SEED_LEN, seen)).map((q) => dealQuestion(q, "Semente"))
         );
-        const specials = ["child", "teen", "adult"].flatMap((seat) =>
-          byBand(pickFrom(packOf(state.lobby[seat].special), SPECIAL_LEN, seen)).map((q) =>
-            dealQuestion(q, SEAT_LABEL[seat])
-          )
-        );
+        const specials = ["child", "teen", "adult"].flatMap((seat) => {
+          const hit = resolveTopic(state.lobby[seat].said);
+          const pool = hit.ok ? hit.pool : packOf("animals");
+          return byBand(pickPrefer(pool, SPECIAL_LEN, seen)).map((q) => {
+            const d = dealQuestion(q, "Especial · " + SEAT_LABEL[seat]);
+            d.topic = hit.label || q.topic;
+            d.nav = (hit.label || q.nav).slice(0, 16);
+            return d;
+          });
+        });
         picked = seeds.concat(specials);
         picked.slice(0, SEED_LEN * 2).forEach((q) => { q.oven = true; });
       }
@@ -447,6 +553,7 @@
     function rounds() { return state.dealt[state.night]; }
     function lastIndex() { return rounds().length - 1; }
     function ensureDealt() {
+      if (state.view === "home" || state.view === "ask") return;
       const stored = loadDealt();
       if (stored[state.night] && stored[state.night].length) {
         state.dealt = stored;
@@ -474,7 +581,15 @@
       if (m.night) state.night = m.night;
       if (m.lobby) state.lobby = m.lobby;
       if (typeof m.round === "number") state.round = m.round;
-      if (m.type === "start" && state.view === "phone") startRound(false);
+      if (m.type === "ask") { state.view = "ask"; state.phase = "idle"; persistLobby(); render(); }
+      else if (m.type === "play") {
+        state.view = roleView();
+        state.phase = "idle";
+        persistLobby();
+        persistDealt();
+        render();
+      }
+      else if (m.type === "start" && state.view === "phone") startRound(false);
       else if (m.type === "end" && state.view === "phone") endRound(false);
       else if (m.type === "sync") { state.phase = "idle"; clearLock(); render(); }
     }
@@ -568,23 +683,51 @@
     function render() {
       ensureDealt();
       app.innerHTML = "";
-      const fit = state.view !== "home";
+      const fit = state.view !== "home" && state.view !== "ask";
       document.body.classList.toggle("fit", fit);
       app.className = state.view === "phone" ? "phone" : (fit ? "stage" : "");
       if (state.view === "home") app.append(viewHome());
+      else if (state.view === "ask") app.append(viewAsk());
       else if (state.view === "tv") app.append(viewTv());
       else if (state.view === "phone") app.append(viewPhone());
       else app.append(viewTable());
       kickIfIdle();
     }
     function kickIfIdle() {
-      if (state.view === "home" || state.phase !== "idle" || kicking) return;
+      if (state.view === "home" || state.view === "ask" || state.phase !== "idle" || kicking) return;
       kicking = true;
       const broadcast = state.view !== "phone";
       requestAnimationFrame(() => {
         kicking = false;
-        if (state.phase === "idle" && state.view !== "home") startRound(broadcast);
+        if (state.phase === "idle" && state.view !== "home" && state.view !== "ask") startRound(broadcast);
       });
+    }
+    function goAsk(next) {
+      stopLoop();
+      clearTimeout(revealTimer);
+      state.afterAsk = next;
+      state.phase = "idle";
+      state.round = 0;
+      persistLobby();
+      if (state.night === "japao") {
+        state.dealt.japao = [];
+        persistDealt();
+        state.view = next;
+        return;
+      }
+      state.view = "ask";
+      sendRoom({ type: "ask", lobby: state.lobby, night: state.night });
+    }
+    function finishAsk() {
+      if (needsAsk()) return;
+      state.dealt.mesa = dealNight("mesa");
+      persistDealt();
+      persistLobby();
+      state.round = 0;
+      state.phase = "idle";
+      const next = roleView();
+      state.view = next === "home" ? (state.afterAsk || "table") : next;
+      sendRoom({ type: "play", dealt: state.dealt, night: state.night, round: 0, lobby: state.lobby });
     }
     function goHome() {
       stopLoop();
@@ -607,7 +750,7 @@
       s.innerHTML = `
         <p class="muted">HoarfenLabs · Mesa pede · 10 segundos</p>
         <h1>Mestre Bitaites</h1>
-        <p>Cada lugar escolhe personagem e um tema especial (3 perguntas). A mesa abre com 2 sementes de 5. A ronda começa sozinha.</p>
+        <p>Cada lugar escolhe personagem. Quando a mesa abre, <strong>antes das perguntas</strong>, cada um diz o tópico especial. A mesa carrega 3 perguntas desse género.</p>
       `;
       const nights = document.createElement("div");
       nights.className = "row";
@@ -646,29 +789,15 @@
         who.className = "muted";
         who.textContent = pick.name;
         card.append(who);
-        const sel = document.createElement("select");
-        sel.className = "topic";
-        SPECIAL_CHOICES.forEach((opt) => {
-          const o = document.createElement("option");
-          o.value = opt.key;
-          o.textContent = opt.label + " · especial";
-          if (state.lobby[seat].special === opt.key) o.selected = true;
-          sel.append(o);
-        });
-        sel.addEventListener("change", () => {
-          state.lobby[seat].special = sel.value;
-          persistLobby();
-        });
-        card.append(sel);
         lobby.append(card);
       });
       s.append(lobby);
       const row = document.createElement("div");
       row.className = "row";
       [
-        ["Abrir a mesa (um ecrã)", () => { state.dealt.mesa = []; persistDealt(); state.round = 0; state.view = "table"; state.phase = "idle"; }],
-        ["Ecrã da sala", () => { state.dealt.mesa = []; persistDealt(); state.round = 0; state.view = "tv"; state.phase = "idle"; }],
-        ["Telemóvel", () => { state.view = "phone"; state.phase = "idle"; }]
+        ["Abrir a mesa (um ecrã)", () => goAsk("table")],
+        ["Ecrã da sala", () => goAsk("tv")],
+        ["Telemóvel", () => goAsk("phone")]
       ].forEach(([label, fn]) => {
         const b = document.createElement("button");
         b.className = "primary";
@@ -676,6 +805,94 @@
         b.addEventListener("click", () => { persistLobby(); fn(); render(); });
         row.append(b);
       });
+      s.append(row);
+      return s;
+    }
+
+    function specialHint(hit) {
+      const p = document.createElement("p");
+      p.className = "hint";
+      if (hit.reason === "empty") {
+        p.textContent = "Diz o tema. Ex.: Pokémon, xadrez, bandeiras, Japão.";
+      } else if (!hit.ok) {
+        p.className = "hint bad";
+        p.textContent = "Ainda não tenho esse género no catálogo. Experimenta Pokémon, xadrez, informática, Japão, animais, Portugal…";
+      } else if (hit.mode === "specific") {
+        p.className = "hint ok";
+        p.textContent = "Vou carregar 3 sobre «" + hit.label + "».";
+      } else if (hit.mode === "mix") {
+        p.className = "hint ok";
+        p.textContent = "Tenho " + hit.specific + " sobre «" + hit.label + "»; completo com " + hit.packLabel + ".";
+      } else {
+        p.className = "hint ok";
+        p.textContent = "Vou carregar 3 de " + hit.packLabel + ".";
+      }
+      return p;
+    }
+
+    function viewAsk() {
+      const s = document.createElement("section");
+      const bar = document.createElement("div");
+      bar.className = "chrome";
+      bar.append(homeBtn());
+      s.append(bar);
+      const hero = document.createElement("p");
+      hero.className = "ask-hero";
+      hero.textContent = "Antes das perguntas: qual é o teu tópico especial?";
+      s.append(hero);
+      const lead = document.createElement("p");
+      lead.className = "muted";
+      lead.textContent = "Cada lugar diz o tema. A mesa só começa quando os três tiverem um género que dá para carregar.";
+      s.append(lead);
+      const ready = document.createElement("button");
+      ready.className = "primary";
+      ready.textContent = "Carregar os especiais e começar";
+      ready.disabled = needsAsk();
+      ready.addEventListener("click", () => { finishAsk(); render(); });
+      const lobby = document.createElement("div");
+      lobby.className = "lobby";
+      ["child", "teen", "adult"].forEach((seat) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        const ch = character(state.lobby[seat].char);
+        const head = document.createElement("h2");
+        head.textContent = SEAT_LABEL[seat] + " · " + ch.name;
+        card.append(head);
+        const face = document.createElement("img");
+        face.src = ch.img;
+        face.alt = ch.name;
+        face.style.width = "4.6rem";
+        face.style.height = "4.6rem";
+        face.style.objectFit = "cover";
+        face.style.borderRadius = "0.45rem";
+        card.append(face);
+        const input = document.createElement("input");
+        input.className = "topic";
+        input.type = "text";
+        input.autocomplete = "off";
+        input.placeholder = "O teu especial…";
+        input.value = state.lobby[seat].said || "";
+        input.setAttribute("aria-label", "Tópico especial de " + SEAT_LABEL[seat]);
+        const hit = resolveTopic(input.value);
+        const hint = specialHint(hit);
+        input.addEventListener("input", () => {
+          state.lobby[seat].said = input.value;
+          persistLobby();
+          const next = specialHint(resolveTopic(input.value));
+          hint.className = next.className;
+          hint.textContent = next.textContent;
+          ready.disabled = needsAsk();
+        });
+        input.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" && !needsAsk()) { finishAsk(); render(); }
+        });
+        card.append(input, hint);
+        lobby.append(card);
+      });
+      s.append(lobby);
+      const row = document.createElement("div");
+      row.className = "row";
+      row.append(ready);
       s.append(row);
       return s;
     }
@@ -891,11 +1108,14 @@
     }
 
     loadLobby();
+    state.dealt = loadDealt();
     const hash = location.hash.replace("#", "");
-    if (hash === "tv") state.view = "tv";
-    else if (hash === "p") state.view = "phone";
-    else if (hash === "table") state.view = "table";
-    else state.view = "home";
+    if (hash === "tv" || hash === "p" || hash === "table") {
+      state.afterAsk = hash === "p" ? "phone" : hash;
+      state.view = (state.night === "mesa" && needsAsk()) ? "ask" : (hash === "p" ? "phone" : hash);
+    } else {
+      state.view = "home";
+    }
     render();
   </script>
 </body>

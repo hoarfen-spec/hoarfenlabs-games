@@ -4,9 +4,9 @@ A **página de testes** (predefinição) cabe num ecrã sem scroll: pergunta + i
 
 A TV nunca lista A–D. Miúdo 2 ou 3, adolescente 3 ou 4, adulto 4.
 
-**Mesa pede:** 2 temas semente (**5 perguntas** cada, seguidas) que **mudam** (bandeiras, Américas, Europa, Portugal, animais, comida) + 3 especiais de **3 perguntas** (informática, tabuleiro, anime). O ficheiro `bank.js` tem **128** perguntas em pt-PT; as já vistas saem da rotação. O motor de pesquisa ainda não corre.
+**Mesa pede:** cada lugar escolhe personagem. **Antes das perguntas**, a mesa pergunta o tópico especial (texto livre). Carrega **3 perguntas** desse género a partir do catálogo (aliases + pesquisa no banco). Depois 2 sementes de **5**. O ficheiro `bank.js` tem **131** perguntas em pt-PT; as já vistas saem da rotação. Ainda não há geração ao vivo de temas novos.
 
-Lobby (predefinição `/`): cada lugar escolhe personagem e um especial.
+Lobby (predefinição `/`): personagens. O especial pede-se no ecrã seguinte.
 
 ## Correr
 
