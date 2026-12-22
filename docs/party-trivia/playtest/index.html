@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Mesa pede — página de testes</title>
+  <title>Mestre Bitaites — playtest</title>
   <style>
     :root {
       --bg: #12141c;
@@ -234,11 +234,49 @@
       text-align: center;
     }
     .phone-wait p { font-size: 1.4rem; font-weight: 650; margin: 0; }
+    .lobby {
+      display: grid;
+      gap: 0.5rem;
+      grid-template-columns: 1fr;
+    }
+    @media (min-width: 800px) {
+      .lobby { grid-template-columns: 1fr 1fr 1fr; }
+    }
+    .chars { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+    .chars img {
+      width: 2.7rem;
+      height: 2.7rem;
+      object-fit: cover;
+      border-radius: 0.35rem;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+    .chars img.on { border-color: #e8c36a; }
+    .faces { display: flex; gap: 0.25rem; justify-content: flex-end; }
+    .faces img {
+      width: 2.5rem;
+      height: 2.5rem;
+      object-fit: cover;
+      border-radius: 0.3rem;
+      border: 1px solid var(--line);
+    }
+    .banter { font-weight: 650; margin: 0.25rem 0 0; }
+    select.topic {
+      width: 100%;
+      margin-top: 0.4rem;
+      font: inherit;
+      padding: 0.4rem;
+      background: var(--bg);
+      color: var(--fg);
+      border: 1px solid var(--line);
+      border-radius: 0.35rem;
+    }
   </style>
 </head>
 <body>
   <main id="app"></main>
   <script src="bank.js"></script>
+  <script src="characters.js"></script>
   <script>
     const COLORS = ["a", "b", "c", "d"];
     const LETTERS = ["A", "B", "C", "D"];
@@ -250,14 +288,25 @@
     const ANSWER_MS = 10000;
     const REVEAL_MS = 3500;
     const SEEN_KEY = "mesa-pede-seen-v3";
-    const DEAL_KEY = "mesa-pede-dealt-v3";
+    const DEAL_KEY = "bitaites-dealt-v1";
+    const LOBBY_KEY = "bitaites-lobby-v1";
     const SEEN_MAX = 80;
     const SEED_LEN = 5;
     const SPECIAL_LEN = 3;
     const BANK = window.BANK;
+    const CHARACTERS = window.CHARACTERS;
+    const SEAT_LABEL = { child: "Miúdo", teen: "Adolescente", adult: "Adulto" };
+    const SPECIAL_CHOICES = [
+      { key: "informatica", label: "Informática" },
+      { key: "tabuleiro", label: "Tabuleiro" },
+      { key: "anime", label: "Anime" },
+      { key: "japao", label: "Japão" },
+      { key: "food", label: "Comida" },
+      { key: "portugal", label: "Portugal" }
+    ];
 
     const state = {
-      view: "table",
+      view: "home",
       night: "mesa",
       seat: "adult",
       round: 0,
@@ -266,6 +315,11 @@
       lockAt: null,
       startedAt: null,
       dealt: { mesa: [], japao: [] },
+      lobby: {
+        child: { char: "nuvem", special: "anime" },
+        teen: { char: "leme", special: "tabuleiro" },
+        adult: { char: "certeza", special: "informatica" }
+      },
       logs: []
     };
     let tick = null;
@@ -297,6 +351,22 @@
     }
     function persistDealt() {
       localStorage.setItem(DEAL_KEY, JSON.stringify(state.dealt));
+    }
+    function persistLobby() {
+      localStorage.setItem(LOBBY_KEY, JSON.stringify(state.lobby));
+    }
+    function loadLobby() {
+      try {
+        const d = JSON.parse(localStorage.getItem(LOBBY_KEY) || "null");
+        if (d && d.child && d.teen && d.adult) state.lobby = d;
+      } catch (e) { /* ignore */ }
+    }
+    function packOf(key) {
+      if (BANK[key]) return BANK[key];
+      return BANK.seeds.filter((q) => q.topicKey === key);
+    }
+    function character(id) {
+      return CHARACTERS.find((c) => c.id === id) || CHARACTERS[0];
     }
     function pickFrom(pool, count, seen) {
       const fresh = shuffle(pool.filter((q) => !seen.includes(q.id)));
@@ -339,15 +409,19 @@
         BANK.seeds.forEach((q) => {
           (byKey[q.topicKey] ||= []).push(q);
         });
-        const keys = shuffle(Object.keys(byKey)).slice(0, 2);
+        const used = new Set(["child", "teen", "adult"].map((seat) => state.lobby[seat].special));
+        const keys = shuffle(Object.keys(byKey).filter((k) => !used.has(k))).slice(0, 2);
+        if (keys.length < 2) {
+          shuffle(Object.keys(byKey)).forEach((k) => { if (keys.length < 2 && !keys.includes(k)) keys.push(k); });
+        }
         const seeds = keys.flatMap((k) =>
           byBand(pickFrom(byKey[k], SEED_LEN, seen)).map((q) => dealQuestion(q, "Semente"))
         );
-        const specials = [
-          ...byBand(pickFrom(BANK.informatica, SPECIAL_LEN, seen)).map((q) => dealQuestion(q, "Adulto 1")),
-          ...byBand(pickFrom(BANK.tabuleiro, SPECIAL_LEN, seen)).map((q) => dealQuestion(q, "Adulto 2")),
-          ...byBand(pickFrom(BANK.anime, SPECIAL_LEN, seen)).map((q) => dealQuestion(q, "Teen"))
-        ];
+        const specials = ["child", "teen", "adult"].flatMap((seat) =>
+          byBand(pickFrom(packOf(state.lobby[seat].special), SPECIAL_LEN, seen)).map((q) =>
+            dealQuestion(q, SEAT_LABEL[seat])
+          )
+        );
         picked = seeds.concat(specials);
         picked.slice(0, SEED_LEN * 2).forEach((q) => { q.oven = true; });
       }
@@ -386,23 +460,38 @@
     function redeal() {
       state.dealt[state.night] = dealNight(state.night);
       persistDealt();
-      if (bus) bus.postMessage({ type: "sync", dealt: state.dealt, night: state.night, round: 0 });
+      sendRoom({ type: "sync", dealt: state.dealt, night: state.night, round: 0, lobby: state.lobby });
       state.round = 0;
       state.phase = "idle";
       clearLock();
     }
 
     const app = document.getElementById("app");
-    const bus = ("BroadcastChannel" in window) ? new BroadcastChannel("mesa-pede-playtest") : null;
-    if (bus) bus.onmessage = (ev) => {
-      const m = ev.data;
+    const bus = ("BroadcastChannel" in window) ? new BroadcastChannel("mestre-bitaites") : null;
+    let sock = null;
+    function applyMsg(m) {
       if (m.dealt) state.dealt = m.dealt;
       if (m.night) state.night = m.night;
+      if (m.lobby) state.lobby = m.lobby;
       if (typeof m.round === "number") state.round = m.round;
       if (m.type === "start" && state.view === "phone") startRound(false);
       else if (m.type === "end" && state.view === "phone") endRound(false);
       else if (m.type === "sync") { state.phase = "idle"; clearLock(); render(); }
-    };
+    }
+    if (bus) bus.onmessage = (ev) => applyMsg(ev.data);
+    function sendRoom(msg) {
+      if (bus) bus.postMessage(msg);
+      if (sock && sock.readyState === 1) sock.send(JSON.stringify(msg));
+    }
+    fetch("/health")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!j || !j.name) return;
+        sock = new WebSocket((location.protocol === "https:" ? "wss:" : "ws:") + "//" + location.host + "/ws?room=sala");
+        sock.onmessage = (ev) => applyMsg(JSON.parse(ev.data));
+        sock.onerror = function () {};
+      })
+      .catch(function () {});
 
     function scoreOf(seat, tSec, correct, band) {
       if (!correct) return 0;
@@ -421,7 +510,7 @@
       state.phase = "read";
       clearLock();
       state.startedAt = performance.now();
-      if (broadcast && bus) bus.postMessage({ type: "start", round: state.round, dealt: state.dealt, night: state.night });
+      if (broadcast) sendRoom({ type: "start", round: state.round, dealt: state.dealt, night: state.night, lobby: state.lobby });
       loop();
       render();
     }
@@ -442,7 +531,7 @@
     }
     function endRound(broadcast) {
       state.phase = "reveal";
-      if (broadcast && bus) bus.postMessage({ type: "end", round: state.round, dealt: state.dealt, night: state.night });
+      if (broadcast) sendRoom({ type: "end", round: state.round, dealt: state.dealt, night: state.night, lobby: state.lobby });
       stopLoop();
       render();
       clearTimeout(revealTimer);
@@ -502,6 +591,7 @@
       clearTimeout(revealTimer);
       state.view = "home";
       state.phase = "idle";
+      state.round = 0;
       clearLock();
       render();
     }
@@ -515,13 +605,13 @@
     function viewHome() {
       const s = document.createElement("section");
       s.innerHTML = `
-        <p class="muted">Playtest · Mesa pede · 10 segundos</p>
-        <h1>Um ecrã chega para testar as hipóteses.</h1>
-        <p>A ronda <strong>começa sozinha</strong>. Cada tema semente tem <strong>5 perguntas</strong> seguidas; cada especial tem <strong>3</strong>. Catálogo: 128 perguntas em pt-PT. A TV mostra só a pergunta; as respostas ocupam o telemóvel inteiro.</p>
+        <p class="muted">HoarfenLabs · Mesa pede · 10 segundos</p>
+        <h1>Mestre Bitaites</h1>
+        <p>Cada lugar escolhe personagem e um tema especial (3 perguntas). A mesa abre com 2 sementes de 5. A ronda começa sozinha.</p>
       `;
       const nights = document.createElement("div");
       nights.className = "row";
-      [["mesa", "Mesa pede (3 lugares)"], ["japao", "Noite Japão"]].forEach(([id, label]) => {
+      [["mesa", "Mesa pede"], ["japao", "Noite Japão"]].forEach(([id, label]) => {
         const b = document.createElement("button");
         b.textContent = label;
         if (state.night === id) b.className = "primary";
@@ -529,24 +619,64 @@
         nights.append(b);
       });
       s.append(nights);
+      const lobby = document.createElement("div");
+      lobby.className = "lobby";
+      ["child", "teen", "adult"].forEach((seat) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `<h2>${SEAT_LABEL[seat]}</h2>`;
+        const chars = document.createElement("div");
+        chars.className = "chars";
+        CHARACTERS.forEach((ch) => {
+          const img = document.createElement("img");
+          img.src = ch.img;
+          img.alt = ch.name;
+          img.title = ch.name;
+          if (state.lobby[seat].char === ch.id) img.className = "on";
+          img.addEventListener("click", () => {
+            state.lobby[seat].char = ch.id;
+            persistLobby();
+            render();
+          });
+          chars.append(img);
+        });
+        card.append(chars);
+        const pick = character(state.lobby[seat].char);
+        const who = document.createElement("p");
+        who.className = "muted";
+        who.textContent = pick.name;
+        card.append(who);
+        const sel = document.createElement("select");
+        sel.className = "topic";
+        SPECIAL_CHOICES.forEach((opt) => {
+          const o = document.createElement("option");
+          o.value = opt.key;
+          o.textContent = opt.label + " · especial";
+          if (state.lobby[seat].special === opt.key) o.selected = true;
+          sel.append(o);
+        });
+        sel.addEventListener("change", () => {
+          state.lobby[seat].special = sel.value;
+          persistLobby();
+        });
+        card.append(sel);
+        lobby.append(card);
+      });
+      s.append(lobby);
       const row = document.createElement("div");
       row.className = "row";
       [
-        ["Página de testes (um ecrã)", () => { state.view = "table"; state.phase = "idle"; }],
-        ["Sou o ecrã da sala", () => { state.view = "tv"; state.phase = "idle"; }],
-        ["Sou jogador", () => { state.view = "phone"; state.phase = "idle"; }]
+        ["Abrir a mesa (um ecrã)", () => { state.dealt.mesa = []; persistDealt(); state.round = 0; state.view = "table"; state.phase = "idle"; }],
+        ["Ecrã da sala", () => { state.dealt.mesa = []; persistDealt(); state.round = 0; state.view = "tv"; state.phase = "idle"; }],
+        ["Telemóvel", () => { state.view = "phone"; state.phase = "idle"; }]
       ].forEach(([label, fn]) => {
         const b = document.createElement("button");
         b.className = "primary";
         b.textContent = label;
-        b.addEventListener("click", () => { fn(); render(); });
+        b.addEventListener("click", () => { persistLobby(); fn(); render(); });
         row.append(b);
       });
       s.append(row);
-      const again = document.createElement("button");
-      again.textContent = "Nova noite (outras sementes)";
-      again.addEventListener("click", () => { redeal(); render(); });
-      s.append(again);
       return s;
     }
 
@@ -607,13 +737,34 @@
         stem.textContent = r.stem;
       }
       mid.append(stem);
+      if (state.phase === "reveal") {
+        const ch = character(state.lobby[state.seat].char);
+        const ok = state.lockAt !== null && state.picked === r.correct;
+        const line = document.createElement("p");
+        line.className = "banter";
+        line.textContent = ch.name + " — " + (state.lockAt === null ? ch.reveal : (ok ? ch.correct : ch.wrong));
+        mid.append(line);
+      }
       wrap.append(mid);
+      const right = document.createElement("div");
       const clock = document.createElement("div");
       clock.className = "clock";
       clock.id = "clock";
       const rem = remaining();
       clock.textContent = (state.phase === "read" || state.phase === "answer") ? (rem.ms / 1000).toFixed(1) : (state.phase === "reveal" ? "—" : "10.0");
-      wrap.append(clock);
+      right.append(clock);
+      const faces = document.createElement("div");
+      faces.className = "faces";
+      ["child", "teen", "adult"].forEach((seat) => {
+        const ch = character(state.lobby[seat].char);
+        const img = document.createElement("img");
+        img.src = ch.img;
+        img.alt = ch.name;
+        img.title = ch.name;
+        faces.append(img);
+      });
+      right.append(faces);
+      wrap.append(right);
       return wrap;
     }
 
@@ -739,11 +890,12 @@
       return s;
     }
 
+    loadLobby();
     const hash = location.hash.replace("#", "");
     if (hash === "tv") state.view = "tv";
     else if (hash === "p") state.view = "phone";
-    else if (hash === "home") state.view = "home";
-    else state.view = "table";
+    else if (hash === "table") state.view = "table";
+    else state.view = "home";
     render();
   </script>
 </body>

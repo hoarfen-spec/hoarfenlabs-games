@@ -1,6 +1,6 @@
 # Party Trivia Product & Technical Proposal
 
-**Working title:** Bravata  
+**Working title:** Mestre Bitaites  
 **Status:** Proposal — no implementation yet  
 **Date:** 2026-12-22 (rev 5)  
 **Language of this document:** English (product conversation with the founder is pt-PT)
@@ -15,7 +15,7 @@ This remains a product bet, not a feature catalogue. The original brief asked fo
 
 ## A. Product vision
 
-Bravata is a 2–8 player living-room trivia party game that a child, a teenager, an adult, and a grandparent can play in the same match without anyone sitting through an exam written for somebody else.
+Mestre Bitaites is a 2–8 player living-room trivia party game that a child, a teenager, an adult, and a grandparent can play in the same match without anyone sitting through an exam written for somebody else.
 
 One shared screen (TV / laptop / tablet browser) is the **stage**. Each player’s phone is a **private paper**. No accounts for casual play. A new group starts in about 60 seconds.
 
@@ -68,7 +68,7 @@ What v1 **does** sell: one loop (Lock, Boast, Reveal) that already runs on mixed
 | 9 | Overclaim | Clear English mechanic name | Cold, startup-y |
 | 10 | Sala Cheia | Cozy living-room brand | Descriptive, not ownable |
 
-**Recommendation:** ship internally as **Bravata**. Run a basic trademark search in PT/EU/US before public launch. Do not print merch or file app-store names until that search is done.
+**Decision (founder, 2026-12-22):** the working title is **Mestre Bitaites**. Run a basic trademark search in PT/EU/US before public launch. Do not print merch or file app-store names until that search is done.
 
 ---
 
@@ -482,7 +482,7 @@ Simplifying language ≠ easier question. “Which Edo period development produc
 
 ### Fairness toolkit (all kept; none is “the only trick”)
 
-| Approach | Role in Bravata |
+| Approach | Role in Mestre Bitaites |
 |----------|-----------------|
 | Unrelated facts per age, **same round** | **Rejected** — incomparable, and the TV would leak the adult paper |
 | Same fact, easier wording only | Accessibility (`vocab=simple`), not the handicap |
@@ -844,7 +844,7 @@ Development cash cost aside from founder time: domain ~€15/year, optional TLS 
 
 **Do not generate the app scaffold yet.** The architecture is now specified so Phase 1 will not paint us into a single-question-id corner.
 
-1. Agree working title (Bravata vs alternative).
+1. Working title is **Mestre Bitaites**.
 2. Run a 20-minute living-room playtest with **one topic (Japan) mixed by band**, Boast on honour, and a spoken family reveal. Include at least one child and one adult. If nobody asks for another round, the digital work will not save it.
 3. Only then: Phase 1 vertical slice on the homelab — host page, controller page, one Node `ws` room, `dealRound` map, 20 seeded **clusters**, lock + boast + score + one character event.
 
