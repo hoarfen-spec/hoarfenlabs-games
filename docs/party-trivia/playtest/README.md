@@ -4,7 +4,7 @@ A **página de testes** (predefinição) cabe num ecrã sem scroll: pergunta + i
 
 A TV nunca lista A–D. Miúdo 2 ou 3, adolescente 3 ou 4, adulto 4.
 
-**Mesa pede:** a mesa abre à espera de pessoas. **2 minutos** depois de cada uma entrar, para a seguinte. Quando a última entra (botão *Somos todos*, ou os 2 min passam sem ninguém novo), correm **2 minutos finais** e o jogo arranca. Nesse tempo cada um diz o tópico especial — **qualquer tema** (ex.: Natal). A mesa carrega **3 perguntas** desse género (catálogo, ou um bloco improvisado se ainda não houver pack). Depois 2 sementes de **5**. O ficheiro `bank.js` tem **151** perguntas em pt-PT.
+**Mesa pede:** a mesa abre à espera de pessoas. **2 minutos** depois de cada uma entrar, para a seguinte. Quando a última entra (botão *Somos todos*, ou os 2 min passam sem ninguém novo), correm **2 minutos finais** e o jogo arranca. Nesse tempo cada um diz o tópico especial — **qualquer tema** (ex.: Natal). A mesa carrega **3 perguntas** desse género (catálogo, ou um bloco improvisado se ainda não houver pack). Depois 2 sementes de **5**. O ficheiro `bank.js` tem **170** perguntas em pt-PT, incluindo um pack de Natal pesquisado (Consoada, bolo-rei, Missa do Galo, Janeiras).
 
 Para testar os relógios sem esperar 4 minutos: `http://localhost:8765/?joinMs=4000`
 

@@ -553,11 +553,20 @@
       const used = shuffle(pool.filter((q) => seen.includes(q.id)));
       return fresh.concat(used).slice(0, Math.min(count, pool.length));
     }
-    function pickPrefer(pool, count, seen) {
-      const fresh = pool.filter((q) => !seen.includes(q.id));
-      if (fresh.length >= count) return fresh.slice(0, count);
-      const used = pool.filter((q) => seen.includes(q.id));
-      return fresh.concat(used).slice(0, Math.min(count, pool.length));
+    function pickSpecial(pool, seen) {
+      const src = shuffle(pool.filter((q) => !seen.includes(q.id))).concat(
+        shuffle(pool.filter((q) => seen.includes(q.id)))
+      );
+      const chosen = [];
+      ["child", "family", "adult"].forEach((band) => {
+        const hit = src.find((q) => q.band === band && !chosen.includes(q));
+        if (hit) chosen.push(hit);
+      });
+      src.forEach((q) => {
+        if (chosen.length >= SPECIAL_LEN) return;
+        if (!chosen.includes(q)) chosen.push(q);
+      });
+      return byBand(chosen.slice(0, SPECIAL_LEN));
     }
     function byBand(qs) {
       return qs.slice().sort((a, b) => BAND_RANK[a.band] - BAND_RANK[b.band]);
@@ -609,7 +618,7 @@
         const specials = specialPeople().flatMap((p) => {
           const hit = resolveTopic(p.said);
           const pool = hit.ok ? hit.pool : packOf("animals");
-          return byBand(pickPrefer(pool, SPECIAL_LEN, seen)).map((q) => {
+          return pickSpecial(pool, seen).map((q) => {
             const d = dealQuestion(q, "Especial · " + p.label);
             d.topic = hit.label || q.topic;
             d.nav = (hit.label || q.nav).slice(0, 16);
