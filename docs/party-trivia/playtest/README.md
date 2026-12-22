@@ -1,10 +1,10 @@
 # Playtest — Mesa pede, um ecrã
 
-A **página de testes** (predefinição) mostra a TV **sem respostas** (pergunta + imagem do tema). Passados 2 segundos, as hipóteses aparecem nos três papéis: miúdo 2 ou 3, adolescente 3 ou 4, adulto 4. Um portátil chega.
+A **página de testes** (predefinição) cabe num ecrã sem scroll: pergunta + imagem em cima, três papéis em baixo. A ronda **começa sozinha**. Passados 2 segundos, as hipóteses preenchem cada papel. No telemóvel (`#p`) as respostas ocupam o ecrã inteiro.
 
-No jogo a sério o telemóvel recebe as hipóteses depois dos 2s; a TV nunca lista A–D.
+A TV nunca lista A–D. Miúdo 2 ou 3, adolescente 3 ou 4, adulto 4.
 
-**Mesa pede:** 2 sementes que **mudam** (bandeiras / cidades / animais / comida) + informática + tabuleiro + anime. Perguntas já vistas saem da rotação. As especiais deste ficheiro já estão escritas — o motor de pesquisa ainda não corre.
+**Mesa pede:** 2 temas semente (**5 perguntas** cada, seguidas) que **mudam** (bandeiras / cidades / animais / comida) + 3 especiais de **3 perguntas** (informática, tabuleiro, anime). Perguntas já vistas saem da rotação. As especiais deste ficheiro já estão escritas — o motor de pesquisa ainda não corre.
 
 ## Correr
 

@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Mesa pede — página de testes</title>
   <style>
     :root {
@@ -17,30 +17,75 @@
       --d: #3d9a6a;
     }
     * { box-sizing: border-box; }
+    html, body { height: 100%; }
     body {
       margin: 0;
       font-family: system-ui, sans-serif;
       background: var(--bg);
       color: var(--fg);
-      line-height: 1.4;
+      line-height: 1.3;
     }
+    body.fit { overflow: hidden; }
     main { max-width: 56rem; margin: 0 auto; padding: 1rem; }
-    main.wide { max-width: 76rem; }
-    .lab-grid {
-      display: grid;
-      gap: 0.8rem;
-      grid-template-columns: 1fr;
+    main.stage {
+      max-width: none;
+      margin: 0;
+      padding: 0.3rem 0.45rem;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      overflow: hidden;
     }
-    @media (min-width: 900px) {
-      .lab-grid { grid-template-columns: 1fr 1fr 1fr; }
+    main.stage > section {
+      flex: 1;
+      min-height: 0;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    main.phone {
+      max-width: none;
+      margin: 0;
+      padding: 0;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    .chrome {
+      display: flex;
+      gap: 0.25rem;
+      align-items: center;
+      flex-shrink: 0;
+      flex-wrap: nowrap;
+      overflow: hidden;
+    }
+    .chrome button {
+      padding: 0.2rem 0.45rem;
+      min-height: 28px;
+      font-size: 0.78rem;
+    }
+    .tv-band {
+      display: grid;
+      grid-template-columns: 5.2rem minmax(0, 1fr) auto;
+      gap: 0.55rem;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .lab-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      gap: 0.4rem;
+      grid-template-columns: 1fr 1fr 1fr;
     }
     .pad.labeled button {
-      font-size: 0.95rem;
-      min-height: 4.4rem;
+      font-size: clamp(0.72rem, 1.15vw, 0.95rem);
+      min-height: 0;
       max-height: none;
+      height: 100%;
       text-align: left;
-      padding: 0.55rem 0.7rem;
-      line-height: 1.25;
+      padding: 0.4rem 0.5rem;
+      line-height: 1.2;
     }
     .pad .ghost {
       opacity: 0.38;
@@ -49,7 +94,7 @@
       color: var(--muted) !important;
     }
     h1 { font-size: 1.7rem; margin: 0.3rem 0 0.8rem; }
-    h2 { font-size: 1.1rem; }
+    h2 { font-size: 0.85rem; margin: 0 0 0.15rem; }
     .muted { color: var(--muted); }
     .row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0; }
     button {
@@ -61,62 +106,77 @@
       color: var(--fg);
       border-radius: 0.45rem;
       cursor: pointer;
+      touch-action: manipulation;
     }
     button.primary { background: #e8c36a; color: #1a1408; border-color: #e8c36a; font-weight: 650; }
     .pad {
       display: grid;
-      gap: 0.6rem;
+      gap: 0.35rem;
       grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      flex: 1;
+      min-height: 0;
     }
+    .pad.n2 { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+    .pad.n3 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+    .pad.n3 > button:last-child { grid-column: 1 / -1; }
+    .pad.n4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
     .pad button {
-      min-height: 22vw;
-      max-height: 9rem;
-      font-size: 2rem;
+      min-height: 0;
+      max-height: none;
+      height: 100%;
+      font-size: 1.1rem;
       font-weight: 750;
       border: 0;
       color: #fff;
     }
     .pad button:disabled { opacity: 0.45; }
+    .pad button.picked { outline: 3px solid #fff; opacity: 1; }
     .col-a { background: var(--a); }
     .col-b { background: var(--b); }
     .col-c { background: var(--c); }
     .col-d { background: var(--d); }
     .clock {
-      font-size: 4rem;
+      font-size: clamp(2.1rem, 4.6vw, 3.3rem);
       font-variant-numeric: tabular-nums;
       font-weight: 750;
-      margin: 0.4rem 0;
+      margin: 0;
+      line-height: 1;
     }
     .stem {
-      font-size: 1.55rem;
+      font-size: clamp(1.05rem, 2.2vw, 1.65rem);
       font-weight: 650;
-      margin: 0.4rem 0 1rem;
+      margin: 0;
     }
     .topic-art {
-      width: min(16rem, 70vw);
-      height: min(16rem, 70vw);
+      width: 5.2rem;
+      height: 5.2rem;
       object-fit: cover;
-      border-radius: 0.7rem;
+      border-radius: 0.45rem;
       border: 1px solid var(--line);
       display: block;
-      margin: 0.4rem 0 0.8rem;
+      margin: 0;
     }
     .card {
       background: var(--card);
       border: 1px solid var(--line);
       border-radius: 0.5rem;
-      padding: 0.9rem;
-      margin: 0.6rem 0;
+      padding: 0.4rem;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
     }
+    .card .muted { font-size: 0.7rem; margin: 0 0 0.25rem; }
     .ok { color: #8fbf8a; }
     .bad { color: #d98980; }
     .band {
       display: inline-block;
-      font-size: 0.75rem;
+      font-size: 0.7rem;
       font-weight: 700;
       letter-spacing: 0.04em;
       text-transform: uppercase;
-      padding: 0.15rem 0.5rem;
+      padding: 0.1rem 0.4rem;
       border-radius: 999px;
       border: 1px solid var(--line);
       color: var(--muted);
@@ -124,6 +184,55 @@
     .band-child { border-color: #3d9a6a; color: #8fbf8a; }
     .band-family { border-color: #d4a03c; color: #e8c36a; }
     .band-adult { border-color: #c45c58; color: #d98980; }
+    .phone-stage {
+      position: relative;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    .phone-clock {
+      position: absolute;
+      top: 0.35rem;
+      right: 0.5rem;
+      z-index: 2;
+      font-size: 1.35rem;
+      font-variant-numeric: tabular-nums;
+      font-weight: 750;
+      text-shadow: 0 1px 4px #000;
+    }
+    .phone-home {
+      position: absolute;
+      top: 0.3rem;
+      left: 0.35rem;
+      z-index: 2;
+      min-height: 28px;
+      padding: 0.15rem 0.45rem;
+      font-size: 0.75rem;
+      opacity: 0.7;
+    }
+    .pad.full {
+      flex: 1;
+      height: 100dvh;
+      padding: 0.4rem;
+      gap: 0.4rem;
+    }
+    .pad.full button {
+      font-size: clamp(1.25rem, 5.6vw, 2.1rem);
+      border-radius: 0.65rem;
+      padding: 0.7rem;
+      text-align: center;
+    }
+    .phone-wait {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      padding: 1.2rem;
+      text-align: center;
+    }
+    .phone-wait p { font-size: 1.4rem; font-weight: 650; margin: 0; }
   </style>
 </head>
 <body>
@@ -137,9 +246,12 @@
     const BAND_LABEL = { child: "Pergunta de criança", family: "Pergunta de família", adult: "Pergunta de adulto" };
     const READ_MS = 2000;
     const ANSWER_MS = 10000;
-    const SEEN_KEY = "mesa-pede-seen-v2";
-    const DEAL_KEY = "mesa-pede-dealt-v2";
-    const SEEN_MAX = 24;
+    const REVEAL_MS = 3500;
+    const SEEN_KEY = "mesa-pede-seen-v3";
+    const DEAL_KEY = "mesa-pede-dealt-v3";
+    const SEEN_MAX = 48;
+    const SEED_LEN = 5;
+    const SPECIAL_LEN = 3;
     const IMG = {
       flags: "img/topic-flags.jpg",
       cities: "img/topic-cities.jpg",
@@ -153,31 +265,51 @@
 
     const BANK = {
       seeds: [
-        { id: "flag-canada", topic: "Bandeiras", topicKey: "flags", img: IMG.flags, nav: "bandeiras", band: "family", teenN: 4, stem: "Que país tem uma bandeira com uma folha de bordo vermelha?", options: ["Canadá", "EUA", "México", "Brasil"], correct: 0, explain: "A folha de bordo está na bandeira do Canadá." },
-        { id: "flag-japan", topic: "Bandeiras", topicKey: "flags", img: IMG.flags, nav: "bandeiras", band: "child", teenN: 4, stem: "A bandeira do Japão tem um círculo de que cor?", options: ["Vermelho", "Azul", "Verde", "Amarelo"], correct: 0, explain: "É branca com um círculo vermelho — o sol nascente." },
         { id: "flag-pt", topic: "Bandeiras", topicKey: "flags", img: IMG.flags, nav: "bandeiras", band: "child", teenN: 3, stem: "A bandeira de Portugal é sobretudo verde e que outra cor?", options: ["Vermelha", "Azul", "Amarela", "Preta"], correct: 0, explain: "Verde e vermelha, com as armas ao centro." },
+        { id: "flag-japan", topic: "Bandeiras", topicKey: "flags", img: IMG.flags, nav: "bandeiras", band: "child", teenN: 4, stem: "A bandeira do Japão tem um círculo de que cor?", options: ["Vermelho", "Azul", "Verde", "Amarelo"], correct: 0, explain: "É branca com um círculo vermelho — o sol nascente." },
+        { id: "flag-canada", topic: "Bandeiras", topicKey: "flags", img: IMG.flags, nav: "bandeiras", band: "family", teenN: 4, stem: "Que país tem uma bandeira com uma folha de bordo vermelha?", options: ["Canadá", "EUA", "México", "Brasil"], correct: 0, explain: "A folha de bordo está na bandeira do Canadá." },
+        { id: "flag-usa", topic: "Bandeiras", topicKey: "flags", img: IMG.flags, nav: "bandeiras", band: "family", teenN: 4, stem: "A bandeira dos EUA tem estrelas e o quê?", options: ["Listas", "Um dragão", "Um sol", "Uma cruz"], correct: 0, explain: "Estrelas no canto azul e listas vermelhas e brancas." },
+        { id: "flag-brazil", topic: "Bandeiras", topicKey: "flags", img: IMG.flags, nav: "bandeiras", band: "family", teenN: 3, stem: "O losango amarelo está na bandeira de que país?", options: ["Brasil", "Espanha", "Alemanha", "Itália"], correct: 0, explain: "Verde, losango amarelo e círculo azul: Brasil." },
+        { id: "flag-uk", topic: "Bandeiras", topicKey: "flags", img: IMG.flags, nav: "bandeiras", band: "adult", teenN: 3, stem: "Como se chama a bandeira do Reino Unido?", options: ["Union Jack", "Stars and Stripes", "Tricolor", "Hinomaaru"], correct: 0, explain: "Union Jack junta as cruzes de Inglaterra, Escócia e Irlanda." },
         { id: "city-brasilia", topic: "Cidades das Américas", topicKey: "cities", img: IMG.cities, nav: "Américas", band: "family", teenN: 3, stem: "Qual é a capital do Brasil?", options: ["Brasília", "Rio de Janeiro", "São Paulo", "Salvador"], correct: 0, explain: "Brasília é a capital. O Rio foi capital até 1960." },
         { id: "city-ba", topic: "Cidades das Américas", topicKey: "cities", img: IMG.cities, nav: "Américas", band: "family", teenN: 4, stem: "Em que país fica Buenos Aires?", options: ["Argentina", "Chile", "Uruguai", "Peru"], correct: 0, explain: "Buenos Aires é a capital da Argentina." },
         { id: "city-mexico", topic: "Cidades das Américas", topicKey: "cities", img: IMG.cities, nav: "Américas", band: "family", teenN: 3, stem: "Qual é a capital do México?", options: ["Cidade do México", "Guadalajara", "Cancún", "Monterrey"], correct: 0, explain: "A Cidade do México é a capital." },
+        { id: "city-washington", topic: "Cidades das Américas", topicKey: "cities", img: IMG.cities, nav: "Américas", band: "child", teenN: 4, stem: "Qual é a capital dos Estados Unidos?", options: ["Washington", "Nova Iorque", "Los Angeles", "Chicago"], correct: 0, explain: "A capital é Washington, D.C. Nova Iorque é a maior cidade." },
+        { id: "city-lima", topic: "Cidades das Américas", topicKey: "cities", img: IMG.cities, nav: "Américas", band: "family", teenN: 3, stem: "Qual é a capital do Peru?", options: ["Lima", "Cusco", "Quito", "La Paz"], correct: 0, explain: "Lima é a capital. Cusco foi capital inca." },
+        { id: "city-ottawa", topic: "Cidades das Américas", topicKey: "cities", img: IMG.cities, nav: "Américas", band: "adult", teenN: 3, stem: "Qual é a capital do Canadá?", options: ["Ottawa", "Toronto", "Montreal", "Vancouver"], correct: 0, explain: "Ottawa é a capital. Toronto é a maior cidade." },
         { id: "animal-spider", topic: "Animais", topicKey: "animals", img: IMG.animals, nav: "animais", band: "child", teenN: 4, stem: "Quantas patas tem uma aranha?", options: ["Oito", "Seis", "Dez", "Quatro"], correct: 0, explain: "As aranhas são aracnídeos: oito patas." },
+        { id: "animal-penguin", topic: "Animais", topicKey: "animals", img: IMG.animals, nav: "animais", band: "child", teenN: 4, stem: "Os pinguins voam?", options: ["Não", "Sim", "Só os bebés", "Só de noite"], correct: 0, explain: "Os pinguins nadam; as asas são para a água." },
         { id: "animal-whale", topic: "Animais", topicKey: "animals", img: IMG.animals, nav: "animais", band: "family", teenN: 3, stem: "A baleia é um peixe ou um mamífero?", options: ["Mamífero", "Peixe", "Réptil", "Anfíbio"], correct: 0, explain: "As baleias são mamíferos: respiram ar e amamentam." },
+        { id: "animal-lion", topic: "Animais", topicKey: "animals", img: IMG.animals, nav: "animais", band: "family", teenN: 4, stem: "O leão vive sobretudo em que continente?", options: ["África", "Europa", "Austrália", "Antártida"], correct: 0, explain: "Os leões selvagens vivem sobretudo em África." },
+        { id: "animal-dolphin", topic: "Animais", topicKey: "animals", img: IMG.animals, nav: "animais", band: "family", teenN: 3, stem: "O golfinho é um peixe ou um mamífero?", options: ["Mamífero", "Peixe", "Réptil", "Ave"], correct: 0, explain: "Os golfinhos são mamíferos marinhos." },
+        { id: "animal-koala", topic: "Animais", topicKey: "animals", img: IMG.animals, nav: "animais", band: "family", teenN: 4, stem: "O koala é originário de que país?", options: ["Austrália", "Brasil", "Índia", "China"], correct: 0, explain: "O koala vive nas eucaliptais da Austrália." },
         { id: "food-sushi", topic: "Comida", topicKey: "food", img: IMG.food, nav: "comida", band: "child", teenN: 4, stem: "Com que país se associa tradicionalmente o sushi?", options: ["Japão", "China", "Coreia do Sul", "Tailândia"], correct: 0, explain: "O sushi associa-se ao Japão." },
-        { id: "food-pastel", topic: "Comida", topicKey: "food", img: IMG.food, nav: "comida", band: "family", teenN: 3, stem: "O pastel de nata é uma doçaria típica de que país?", options: ["Portugal", "Espanha", "França", "Itália"], correct: 0, explain: "O pastel de nata é português, famoso em Belém." }
+        { id: "food-pizza", topic: "Comida", topicKey: "food", img: IMG.food, nav: "comida", band: "child", teenN: 4, stem: "A pizza é um prato típico de que país?", options: ["Itália", "França", "Grécia", "Turquia"], correct: 0, explain: "A pizza nasceu em Nápoles, Itália." },
+        { id: "food-pastel", topic: "Comida", topicKey: "food", img: IMG.food, nav: "comida", band: "family", teenN: 3, stem: "O pastel de nata é uma doçaria típica de que país?", options: ["Portugal", "Espanha", "França", "Itália"], correct: 0, explain: "O pastel de nata é português, famoso em Belém." },
+        { id: "food-croissant", topic: "Comida", topicKey: "food", img: IMG.food, nav: "comida", band: "family", teenN: 4, stem: "O croissant associa-se sobretudo a que país?", options: ["França", "Bélgica", "Suíça", "Áustria"], correct: 0, explain: "É o ícone das padarias francesas." },
+        { id: "food-taco", topic: "Comida", topicKey: "food", img: IMG.food, nav: "comida", band: "family", teenN: 3, stem: "Os tacos são típicos de que país?", options: ["México", "Espanha", "Peru", "Brasil"], correct: 0, explain: "O taco é um prato mexicano." },
+        { id: "food-paella", topic: "Comida", topicKey: "food", img: IMG.food, nav: "comida", band: "adult", teenN: 3, stem: "A paella é um prato de arroz de que país?", options: ["Espanha", "Itália", "Portugal", "Grécia"], correct: 0, explain: "A paella é valenciana, de Espanha." }
       ],
       informatica: [
         { id: "it-cpu", topic: "Informática", topicKey: "computers", img: IMG.computers, nav: "informática", band: "adult", teenN: 3, stem: "O que significa a sigla CPU?", options: ["Unidade central de processamento", "Cabo principal universal", "Controlo de porta USB", "Cópia permanente de um ficheiro"], correct: 0, explain: "CPU é a unidade central de processamento — o «cérebro» do computador." },
         { id: "it-http", topic: "Informática", topicKey: "computers", img: IMG.computers, nav: "informática", band: "adult", teenN: 3, stem: "O que significa HTTP na barra do browser?", options: ["Protocolo de transferência de hipertexto", "Hiperligação total de páginas", "Host de testes permanentes", "Hardware de teclado e rato"], correct: 0, explain: "HTTP é o protocolo com que o browser pede páginas à rede." },
-        { id: "it-os", topic: "Informática", topicKey: "computers", img: IMG.computers, nav: "informática", band: "family", teenN: 4, stem: "Qual destes é um sistema operativo?", options: ["Linux", "HTML", "USB", "PDF"], correct: 0, explain: "Linux é um sistema operativo. HTML é linguagem, USB é uma ligação, PDF é um formato." }
+        { id: "it-os", topic: "Informática", topicKey: "computers", img: IMG.computers, nav: "informática", band: "family", teenN: 4, stem: "Qual destes é um sistema operativo?", options: ["Linux", "HTML", "USB", "PDF"], correct: 0, explain: "Linux é um sistema operativo. HTML é linguagem, USB é uma ligação, PDF é um formato." },
+        { id: "it-ram", topic: "Informática", topicKey: "computers", img: IMG.computers, nav: "informática", band: "adult", teenN: 3, stem: "O que é a RAM num computador?", options: ["Memória de acesso aleatório", "Disco eterno", "A placa de som", "O rato sem fios"], correct: 0, explain: "RAM é a memória de trabalho, volátil." },
+        { id: "it-wifi", topic: "Informática", topicKey: "computers", img: IMG.computers, nav: "informática", band: "family", teenN: 4, stem: "O Wi-Fi serve principalmente para quê?", options: ["Ligar à rede sem fios", "Imprimir em papel", "Carregar a bateria", "Arrefecer o portátil"], correct: 0, explain: "Wi-Fi é uma rede local sem fios." }
       ],
       tabuleiro: [
         { id: "board-chess", topic: "Jogos de tabuleiro", topicKey: "boardgames", img: IMG.boardgames, nav: "tabuleiro", band: "adult", teenN: 4, stem: "Em que jogo se diz «xeque-mate»?", options: ["Xadrez", "Damas", "Go", "Monopólio"], correct: 0, explain: "Xeque-mate é o lance que termina uma partida de xadrez." },
         { id: "board-64", topic: "Jogos de tabuleiro", topicKey: "boardgames", img: IMG.boardgames, nav: "tabuleiro", band: "family", teenN: 3, stem: "Quantas casas tem um tabuleiro de xadrez?", options: ["64", "32", "100", "16"], correct: 0, explain: "8×8 = 64 casas." },
-        { id: "board-go", topic: "Jogos de tabuleiro", topicKey: "boardgames", img: IMG.boardgames, nav: "tabuleiro", band: "adult", teenN: 3, stem: "O Go é um jogo clássico de que região?", options: ["Ásia Oriental", "Escandinávia", "América do Norte", "Norte de África"], correct: 0, explain: "O Go nasceu na Ásia Oriental, com raízes na China." }
+        { id: "board-go", topic: "Jogos de tabuleiro", topicKey: "boardgames", img: IMG.boardgames, nav: "tabuleiro", band: "adult", teenN: 3, stem: "O Go é um jogo clássico de que região?", options: ["Ásia Oriental", "Escandinávia", "América do Norte", "Norte de África"], correct: 0, explain: "O Go nasceu na Ásia Oriental, com raízes na China." },
+        { id: "board-monopoly", topic: "Jogos de tabuleiro", topicKey: "boardgames", img: IMG.boardgames, nav: "tabuleiro", band: "family", teenN: 4, stem: "Em que jogo se compram ruas com dinheiro de brincar?", options: ["Monopólio", "Xadrez", "Go", "Damas"], correct: 0, explain: "No Monopólio compram-se propriedades." },
+        { id: "board-checkers", topic: "Jogos de tabuleiro", topicKey: "boardgames", img: IMG.boardgames, nav: "tabuleiro", band: "family", teenN: 3, stem: "Nas damas, as peças mexem-se sobretudo para onde?", options: ["Na diagonal", "Em L", "Só para trás", "Em linha reta de torre"], correct: 0, explain: "As damas andam na diagonal." }
       ],
       anime: [
         { id: "anime-manga", topic: "Anime", topicKey: "anime", img: IMG.anime, nav: "anime", band: "family", teenN: 4, stem: "Como se chamam os livros de banda desenhada japonesa?", options: ["Manga", "Manhwa", "Comic book", "Graphic novel"], correct: 0, explain: "Manga é a banda desenhada japonesa. Manhwa é a coreana." },
         { id: "anime-ghibli", topic: "Anime", topicKey: "anime", img: IMG.anime, nav: "anime", band: "family", teenN: 3, stem: "Qual destes é um estúdio de animação japonês?", options: ["Ghibli", "Pixar", "DreamWorks", "Aardman"], correct: 0, explain: "O Studio Ghibli é japonês. Pixar e DreamWorks são dos EUA; Aardman é britânico." },
-        { id: "anime-onepiece", topic: "Anime", topicKey: "anime", img: IMG.anime, nav: "anime", band: "family", teenN: 4, stem: "Em One Piece, o chapéu de palha é o símbolo de que tripulação?", options: ["Mugiwara", "Marinha", "Shichibukai", "Yonko"], correct: 0, explain: "Os Mugiwara, ou Piratas do Chapéu de Palha, seguem o Luffy." }
+        { id: "anime-onepiece", topic: "Anime", topicKey: "anime", img: IMG.anime, nav: "anime", band: "family", teenN: 4, stem: "Em One Piece, o chapéu de palha é o símbolo de que tripulação?", options: ["Mugiwara", "Marinha", "Shichibukai", "Yonko"], correct: 0, explain: "Os Mugiwara, ou Piratas do Chapéu de Palha, seguem o Luffy." },
+        { id: "anime-pokemon", topic: "Anime", topicKey: "anime", img: IMG.anime, nav: "anime", band: "child", teenN: 4, stem: "Como se chamam as criaturas que o Ash treina?", options: ["Pokémon", "Digimon", "Yokai", "Kaiju"], correct: 0, explain: "São Pokémon. Digimon é outra série." },
+        { id: "anime-naruto", topic: "Anime", topicKey: "anime", img: IMG.anime, nav: "anime", band: "family", teenN: 3, stem: "O Naruto sonha ser o quê da aldeia?", options: ["Hokage", "Shogun", "Samurai", "Sensei da mercearia"], correct: 0, explain: "Hokage é o líder da aldeia da folha." }
       ],
       japao: [
         { id: "jp-flag", topic: "Japão", topicKey: "japan", img: IMG.japan, nav: "bandeira", band: "child", teenN: 4, stem: "A bandeira do Japão tem um círculo de que cor?", options: ["Vermelho", "Azul", "Verde", "Amarelo"], correct: 0, explain: "Círculo vermelho no branco — o sol nascente." },
@@ -202,6 +334,8 @@
       logs: []
     };
     let tick = null;
+    let revealTimer = null;
+    let kicking = false;
 
     function shuffle(list) {
       const a = list.slice();
@@ -230,9 +364,13 @@
       localStorage.setItem(DEAL_KEY, JSON.stringify(state.dealt));
     }
     function pickFrom(pool, count, seen) {
-      const fresh = pool.filter((q) => !seen.includes(q.id));
-      const src = (fresh.length >= count) ? fresh : pool;
-      return shuffle(src).slice(0, count);
+      const fresh = shuffle(pool.filter((q) => !seen.includes(q.id)));
+      if (fresh.length >= count) return fresh.slice(0, count);
+      const used = shuffle(pool.filter((q) => seen.includes(q.id)));
+      return fresh.concat(used).slice(0, Math.min(count, pool.length));
+    }
+    function byBand(qs) {
+      return qs.slice().sort((a, b) => BAND_RANK[a.band] - BAND_RANK[b.band]);
     }
     function maskFor(correct, n) {
       const rest = shuffle([0, 1, 2, 3].filter((i) => i !== correct)).slice(0, n - 1);
@@ -260,29 +398,42 @@
       const seen = loadSeen();
       let picked;
       if (kind === "japao") {
-        picked = pickFrom(BANK.japao, 4, seen).map((q, i) =>
-          dealQuestion(q, i < 2 ? "Semente" : (i === 2 ? "Família" : "Adulto"))
-        );
+        picked = byBand(pickFrom(BANK.japao, SEED_LEN, seen)).map((q) => dealQuestion(q, "Semente"));
       } else {
         const byKey = {};
         BANK.seeds.forEach((q) => {
           (byKey[q.topicKey] ||= []).push(q);
         });
         const keys = shuffle(Object.keys(byKey)).slice(0, 2);
-        const seeds = keys.map((k) => pickFrom(byKey[k], 1, seen)[0]);
+        const seeds = keys.flatMap((k) =>
+          byBand(pickFrom(byKey[k], SEED_LEN, seen)).map((q) => dealQuestion(q, "Semente"))
+        );
         const specials = [
-          ["Adulto 1", pickFrom(BANK.informatica, 1, seen)[0]],
-          ["Adulto 2", pickFrom(BANK.tabuleiro, 1, seen)[0]],
-          ["Teen", pickFrom(BANK.anime, 1, seen)[0]]
+          ...byBand(pickFrom(BANK.informatica, SPECIAL_LEN, seen)).map((q) => dealQuestion(q, "Adulto 1")),
+          ...byBand(pickFrom(BANK.tabuleiro, SPECIAL_LEN, seen)).map((q) => dealQuestion(q, "Adulto 2")),
+          ...byBand(pickFrom(BANK.anime, SPECIAL_LEN, seen)).map((q) => dealQuestion(q, "Teen"))
         ];
-        picked = seeds.map((q) => dealQuestion(q, "Semente"))
-          .concat(specials.map(([who, q]) => dealQuestion(q, who)));
-        picked[0].oven = true;
-        picked[1].oven = true;
+        picked = seeds.concat(specials);
+        picked.slice(0, SEED_LEN * 2).forEach((q) => { q.oven = true; });
       }
       const nextSeen = seen.concat(picked.map((q) => q.id));
       saveSeen(nextSeen);
       return picked;
+    }
+    function topicBlocks() {
+      const blocks = [];
+      rounds().forEach((q, i) => {
+        const last = blocks[blocks.length - 1];
+        if (last && last.topic === q.topic) last.end = i;
+        else blocks.push({ topic: q.topic, nav: q.nav, whose: q.whose, start: i, end: i });
+      });
+      return blocks;
+    }
+    function topicProgress(index) {
+      const q = rounds()[index];
+      const same = rounds().map((x, i) => ({ x, i })).filter((row) => row.x.topic === q.topic);
+      const pos = same.findIndex((row) => row.i === index) + 1;
+      return { topic: q.topic, pos, total: same.length };
     }
     function rounds() { return state.dealt[state.night]; }
     function lastIndex() { return rounds().length - 1; }
@@ -331,6 +482,7 @@
     }
     function clearLock() { state.picked = null; state.lockAt = null; }
     function startRound(broadcast) {
+      clearTimeout(revealTimer);
       state.phase = "read";
       clearLock();
       state.startedAt = performance.now();
@@ -358,6 +510,21 @@
       if (broadcast && bus) bus.postMessage({ type: "end", round: state.round, dealt: state.dealt, night: state.night });
       stopLoop();
       render();
+      clearTimeout(revealTimer);
+      revealTimer = setTimeout(advanceRound, REVEAL_MS);
+    }
+    function advanceRound() {
+      if (state.view === "home") return;
+      if (state.round < lastIndex()) {
+        state.round += 1;
+        startRound(state.view !== "phone");
+      } else {
+        stopLoop();
+        state.view = "home";
+        state.phase = "idle";
+        clearLock();
+        render();
+      }
     }
     function loop() {
       stopLoop();
@@ -377,36 +544,37 @@
     function render() {
       ensureDealt();
       app.innerHTML = "";
-      app.classList.toggle("wide", state.view === "table");
+      const fit = state.view !== "home";
+      document.body.classList.toggle("fit", fit);
+      app.className = state.view === "phone" ? "phone" : (fit ? "stage" : "");
       if (state.view === "home") app.append(viewHome());
       else if (state.view === "tv") app.append(viewTv());
       else if (state.view === "phone") app.append(viewPhone());
       else app.append(viewTable());
+      kickIfIdle();
+    }
+    function kickIfIdle() {
+      if (state.view === "home" || state.phase !== "idle" || kicking) return;
+      kicking = true;
+      const broadcast = state.view !== "phone";
+      requestAnimationFrame(() => {
+        kicking = false;
+        if (state.phase === "idle" && state.view !== "home") startRound(broadcast);
+      });
+    }
+    function goHome() {
+      stopLoop();
+      clearTimeout(revealTimer);
+      state.view = "home";
+      state.phase = "idle";
+      clearLock();
+      render();
     }
     function homeBtn() {
       const b = document.createElement("button");
       b.textContent = "Início";
-      b.addEventListener("click", () => { stopLoop(); state.view = "home"; state.phase = "idle"; clearLock(); render(); });
+      b.addEventListener("click", goHome);
       return b;
-    }
-    function nextRoundBtn() {
-      const n = document.createElement("button");
-      n.className = "primary";
-      n.textContent = state.round < lastIndex() ? "Ronda seguinte" : "Fim";
-      n.addEventListener("click", () => {
-        if (state.round < lastIndex()) {
-          state.round += 1;
-          state.phase = "idle";
-          clearLock();
-          render();
-        } else {
-          state.view = "home";
-          state.phase = "idle";
-          clearLock();
-          render();
-        }
-      });
-      return n;
     }
 
     function viewHome() {
@@ -414,7 +582,7 @@
       s.innerHTML = `
         <p class="muted">Playtest · Mesa pede · 10 segundos</p>
         <h1>Um ecrã chega para testar as hipóteses.</h1>
-        <p>A TV mostra <strong>só a pergunta</strong> e a imagem do tema. Passados 2 segundos, as respostas aparecem nos telemóveis. Miúdo: 2 opções (3 se a pergunta for de criança). Adolescente: 3 ou 4. Adulto: sempre 4. As duas sementes mudam de noite para noite e as perguntas já vistas saem da rotação.</p>
+        <p>A ronda <strong>começa sozinha</strong>. Cada tema semente tem <strong>5 perguntas</strong> seguidas; cada especial tem <strong>3</strong>. A TV mostra só a pergunta; as respostas ocupam o telemóvel inteiro.</p>
       `;
       const nights = document.createElement("div");
       nights.className = "row";
@@ -449,17 +617,19 @@
 
     function roundNav() {
       const row = document.createElement("div");
-      row.className = "row";
-      rounds().forEach((r, i) => {
+      row.className = "chrome";
+      const here = rounds()[state.round];
+      topicBlocks().forEach((block) => {
         const b = document.createElement("button");
-        b.textContent = (i + 1) + " · " + r.nav;
-        if (state.round === i) b.className = "primary";
+        const on = here.topic === block.topic;
+        const prog = topicProgress(on ? state.round : block.start);
+        b.textContent = on ? (block.nav + " " + prog.pos + "/" + prog.total) : block.nav;
+        if (on) b.className = "primary";
         b.addEventListener("click", () => {
           stopLoop();
-          state.round = i;
-          state.phase = "idle";
-          clearLock();
-          render();
+          clearTimeout(revealTimer);
+          state.round = block.start;
+          startRound(state.view !== "phone");
         });
         row.append(b);
       });
@@ -467,8 +637,8 @@
     }
     function seatNav() {
       const row = document.createElement("div");
-      row.className = "row";
-      [["child", "Miúdo"], ["teen", "Adolescente"], ["adult", "Adulto"]].forEach(([id, label]) => {
+      row.className = "chrome";
+      [["child", "Miúdo"], ["teen", "Teen"], ["adult", "Adulto"]].forEach(([id, label]) => {
         const b = document.createElement("button");
         b.textContent = label;
         if (state.seat === id) b.className = "primary";
@@ -478,224 +648,159 @@
       return row;
     }
 
-    function tvStem(showAnswers) {
+    function tvBand() {
       const r = rounds()[state.round];
       const wrap = document.createElement("div");
-      wrap.innerHTML = `<p class="muted">${r.whose} · ${r.topic} · ronda ${state.round + 1}/${rounds().length} · <span class="band band-${r.band}">${BAND_LABEL[r.band]}</span></p>`;
+      wrap.className = "tv-band";
       const img = document.createElement("img");
       img.className = "topic-art";
       img.src = r.img;
       img.alt = r.topic;
       wrap.append(img);
+      const mid = document.createElement("div");
+      const meta = document.createElement("p");
+      meta.className = "muted";
+      meta.style.margin = "0 0 0.2rem";
+      const prog = topicProgress(state.round);
+      meta.innerHTML = `${r.whose} · ${r.topic} ${prog.pos}/${prog.total} · <span class="band band-${r.band}">${BAND_LABEL[r.band]}</span>`;
+      mid.append(meta);
       const stem = document.createElement("p");
       stem.className = "stem";
-      stem.textContent = r.stem;
-      wrap.append(stem);
-      if (showAnswers) {
-        const labels = document.createElement("div");
-        r.options.forEach((text, i) => {
-          const d = document.createElement("div");
-          d.style.padding = "0.35rem 0";
-          d.textContent = LETTERS[i] + " · " + text;
-          labels.append(d);
-        });
-        wrap.append(labels);
+      if (state.phase === "reveal") {
+        stem.innerHTML = `Certo: ${r.options[r.correct]}. <span class="muted">${r.explain}</span>`;
+      } else {
+        stem.textContent = r.stem;
       }
+      mid.append(stem);
+      wrap.append(mid);
+      const clock = document.createElement("div");
+      clock.className = "clock";
+      clock.id = "clock";
+      const rem = remaining();
+      clock.textContent = (state.phase === "read" || state.phase === "answer") ? (rem.ms / 1000).toFixed(1) : (state.phase === "reveal" ? "—" : "10.0");
+      wrap.append(clock);
       return wrap;
     }
 
-    function pad(seat, enabled, withText, showGhost) {
+    function pad(seat, enabled, withText, showGhost, full) {
       const r = rounds()[state.round];
       const mask = r.mask[seat];
+      const shown = showGhost ? [0, 1, 2, 3] : mask;
       const padEl = document.createElement("div");
-      padEl.className = withText ? "pad labeled" : "pad";
-      for (let i = 0; i < 4; i++) {
+      const n = showGhost ? 4 : mask.length;
+      padEl.className = "pad n" + n + (withText ? " labeled" : "") + (full ? " full" : "");
+      shown.forEach((i) => {
         const visible = mask.includes(i);
-        if (!visible && !showGhost) continue;
         const b = document.createElement("button");
         b.className = "col-" + COLORS[i];
         if (!visible) {
           b.classList.add("ghost");
-          b.textContent = LETTERS[i] + " · não vê";
+          b.textContent = "—";
           b.disabled = true;
         } else {
-          b.textContent = withText ? LETTERS[i] + " · " + r.options[i] : LETTERS[i];
+          b.textContent = withText ? r.options[i] : LETTERS[i];
           b.disabled = !enabled;
+          if (state.picked === i && state.seat === seat) b.classList.add("picked");
           b.addEventListener("click", () => { state.seat = seat; lock(i); });
         }
         padEl.append(b);
-      }
+      });
       return padEl;
+    }
+
+    function chromeBar() {
+      const bar = document.createElement("div");
+      bar.className = "chrome";
+      bar.append(homeBtn(), roundNav());
+      return bar;
     }
 
     function viewTv() {
       const s = document.createElement("section");
-      const r = rounds()[state.round];
-      s.append(homeBtn(), roundNav());
-      const clock = document.createElement("div");
-      clock.className = "clock";
-      clock.id = "clock";
-      const rem = remaining();
-      clock.textContent = state.phase === "idle" ? "10.0" : (rem.ms / 1000).toFixed(1);
-      s.append(clock);
-      s.append(tvStem(false));
-      if (r.oven) {
-        const oven = document.createElement("p");
-        oven.className = "muted";
-        oven.textContent = "Especiais no forno. As hipóteses estão só nos telemóveis, daqui a 2 segundos.";
-        s.append(oven);
-      }
-      const row = document.createElement("div");
-      row.className = "row";
-      if (state.phase === "idle") {
-        const b = document.createElement("button");
-        b.className = "primary";
-        b.textContent = "Começar (2s a ler + 10s)";
-        b.addEventListener("click", () => startRound(true));
-        row.append(b);
-      }
-      if (state.phase === "reveal") {
-        s.append(revealCard());
-        row.append(nextRoundBtn());
-      }
-      s.append(row);
-      if (state.phase === "read") {
-        const p = document.createElement("p");
-        p.className = "muted";
-        p.textContent = "A ler — as hipóteses ainda não estão nos telemóveis.";
-        s.append(p);
-      }
+      s.style.display = "flex";
+      s.style.flexDirection = "column";
+      s.style.flex = "1";
+      s.style.minHeight = "0";
+      s.append(chromeBar(), tvBand());
+      const fill = document.createElement("div");
+      fill.style.flex = "1";
+      fill.className = "muted";
+      fill.style.display = "flex";
+      fill.style.alignItems = "center";
+      fill.style.justifyContent = "center";
+      fill.style.fontSize = "1.2rem";
+      fill.textContent = state.phase === "read"
+        ? "A ler — hipóteses só nos telemóveis."
+        : (state.phase === "reveal" ? "A ronda seguinte começa sozinha." : "Olha para o telemóvel.");
+      s.append(fill);
       return s;
     }
 
     function viewPhone() {
-      const s = document.createElement("section");
-      s.append(homeBtn(), seatNav(), roundNav());
-      const p = document.createElement("p");
-      p.className = "muted";
-      p.textContent = "A pergunta está na TV. As tuas hipóteses aparecem aqui depois de 2 segundos.";
-      s.append(p);
+      const s = document.createElement("div");
+      s.className = "phone-stage";
       const clock = document.createElement("div");
-      clock.className = "clock";
+      clock.className = "phone-clock";
       clock.id = "clock";
       const rem = remaining();
-      clock.textContent = (state.phase === "answer" || state.phase === "read") ? (rem.ms / 1000).toFixed(1) : "—";
+      clock.textContent = (state.phase === "read" || state.phase === "answer") ? (rem.ms / 1000).toFixed(1) : "";
       s.append(clock);
-      const show = state.phase === "answer" || state.phase === "reveal";
-      if (show) s.append(pad(state.seat, state.phase === "answer" && state.picked === null, true, false));
-      else {
-        const wait = document.createElement("p");
-        wait.className = "muted";
-        wait.textContent = state.phase === "read" ? "A ler a pergunta na TV…" : "Espera pelo ecrã da sala.";
+      if (state.phase !== "answer") {
+        const home = homeBtn();
+        home.className = "phone-home";
+        s.append(home);
+      }
+      if (state.phase === "answer" || (state.phase === "reveal" && state.picked !== null)) {
+        s.append(pad(state.seat, state.phase === "answer" && state.picked === null, true, false, true));
+      } else {
+        const wait = document.createElement("div");
+        wait.className = "phone-wait";
+        wait.append(seatNav());
+        const p = document.createElement("p");
+        p.textContent = state.phase === "read" ? "Olha para a TV." : (state.phase === "reveal" ? "Certo: " + rounds()[state.round].options[rounds()[state.round].correct] : "A ronda começa sozinha.");
+        wait.append(p);
         s.append(wait);
       }
-      if (state.phase === "idle") {
-        const b = document.createElement("button");
-        b.className = "primary";
-        b.textContent = "Estou pronto — começar aqui se o ecrã não mandar";
-        b.addEventListener("click", () => startRound(false));
-        s.append(b);
-      }
-      if (state.picked !== null) {
-        const t = document.createElement("p");
-        t.textContent = "Trancado em " + state.lockAt.toFixed(2) + "s. Espera pelo ecrã.";
-        s.append(t);
-      }
-      if (state.phase === "reveal") s.append(revealCard());
       return s;
     }
 
     function viewTable() {
       const s = document.createElement("section");
+      s.style.display = "flex";
+      s.style.flexDirection = "column";
+      s.style.flex = "1";
+      s.style.minHeight = "0";
+      s.style.height = "100%";
       const r = rounds()[state.round];
-      const intro = document.createElement("p");
-      intro.className = "muted";
-      intro.textContent = "Página de testes · TV sem respostas · hipóteses nos papéis depois de 2s";
-      s.append(homeBtn(), intro, roundNav());
-      s.append(tvStem(false));
-      if (r.oven) {
-        const oven = document.createElement("p");
-        oven.className = "muted";
-        oven.textContent = "Especiais no forno. Sementes desta noite: " + rounds().slice(0, 2).map((x) => x.topic).join(" · ") + ".";
-        s.append(oven);
-      }
-      const clock = document.createElement("div");
-      clock.className = "clock";
-      clock.id = "clock";
-      const rem = remaining();
-      clock.textContent = state.phase === "idle" ? "10.0" : (rem.ms / 1000).toFixed(1);
-      s.append(clock);
-      const showPads = state.phase === "answer" || state.phase === "reveal";
+      s.append(chromeBar(), tvBand());
+      const grid = document.createElement("div");
+      grid.className = "lab-grid";
       const enabled = state.phase === "answer" && state.picked === null;
-      if (!showPads) {
-        const wait = document.createElement("p");
-        wait.className = "muted";
-        wait.textContent = state.phase === "read"
-          ? "A ler — daqui a 2 segundos as hipóteses aparecem em cada papel."
-          : "Carrega em Começar. A TV fica só com a pergunta; as respostas saem nos três papéis.";
-        s.append(wait);
-      } else {
-        const grid = document.createElement("div");
-        grid.className = "lab-grid";
-        [
-          ["child", "Miúdo"],
-          ["teen", "Adolescente"],
-          ["adult", "Adulto"]
-        ].forEach(([seat, title]) => {
-          const card = document.createElement("div");
-          card.className = "card";
-          const n = r.mask[seat].length;
-          const missing = r.options
-            .map((text, i) => r.mask[seat].includes(i) ? null : LETTERS[i] + " · " + text)
-            .filter(Boolean);
-          card.innerHTML = `<h2>${title} · ${n} opções · curva ${DIVISOR[seat]}s</h2>
-            <p class="muted">${n} hipóteses visíveis${missing.length ? ". Escondida: " + missing.join("; ") : "."}</p>`;
-          card.append(pad(seat, enabled, true, true));
-          grid.append(card);
-        });
-        s.append(grid);
-      }
-      const row = document.createElement("div");
-      row.className = "row";
-      if (state.phase === "idle") {
-        const b = document.createElement("button");
-        b.className = "primary";
-        b.textContent = "Começar (2s + 10s)";
-        b.addEventListener("click", () => startRound(true));
-        row.append(b);
-      }
-      s.append(row);
-      if (state.phase === "reveal") {
-        s.append(revealCard());
-        s.append(nextRoundBtn());
-      }
-      if (state.picked !== null && state.phase === "answer") {
-        const t = document.createElement("p");
-        t.textContent = "Último toque: " + state.seat + " em " + state.lockAt.toFixed(2) + "s";
-        s.append(t);
-      }
+      const showPads = state.phase === "answer" || state.phase === "reveal";
+      [
+        ["child", "Miúdo"],
+        ["teen", "Teen"],
+        ["adult", "Adulto"]
+      ].forEach(([seat, title]) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        const n = r.mask[seat].length;
+        card.innerHTML = `<h2>${title} · ${n}</h2>`;
+        if (showPads) card.append(pad(seat, enabled, true, false, false));
+        else {
+          const wait = document.createElement("p");
+          wait.className = "muted";
+          wait.style.flex = "1";
+          wait.style.display = "flex";
+          wait.style.alignItems = "center";
+          wait.style.justifyContent = "center";
+          wait.textContent = "A ler…";
+          card.append(wait);
+        }
+        grid.append(card);
+      });
+      s.append(grid);
       return s;
-    }
-
-    function revealCard() {
-      const r = rounds()[state.round];
-      const el = document.createElement("div");
-      el.className = "card";
-      let body = `<h2>Family reveal</h2>
-        <p>Certo: <strong>${r.options[r.correct]}</strong></p>
-        <p>${r.explain}</p>`;
-      if (state.lockAt !== null) {
-        const ok = state.picked === r.correct;
-        const sc = scoreOf(state.seat, state.lockAt, ok, r.band);
-        const farmed = ok && SEAT_RANK[state.seat] > BAND_RANK[r.band] + 1;
-        let hint = "Relógio da TV foi o mesmo para toda a mesa.";
-        if (farmed) hint = "Ronda mais fácil que o lugar: o adulto levou metade do bónus de velocidade.";
-        else if (state.seat === "child") hint = "Miúdo com o mesmo tempo leva mais bónus.";
-        body += `<p class="${ok ? "ok" : "bad"}">${ok ? "Certo" : "Errado"} em ${state.lockAt.toFixed(2)}s · ${sc} pontos neste lugar (${state.seat}).</p>
-          <p class="muted">${hint}</p>`;
-      }
-      el.innerHTML = body;
-      return el;
     }
 
     const hash = location.hash.replace("#", "");

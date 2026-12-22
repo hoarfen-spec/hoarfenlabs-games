@@ -5,7 +5,7 @@
 **Date:** 2026-12-22 (rev 5)  
 **Language of this document:** English (product conversation with the founder is pt-PT)
 
-Rev 5 keeps the three **mandatory product pillars** in the architecture from day one. Age fairness is scoring + option masks + a child-oriented mix in the same topic pack, with one TV stem per round. Family default is Mesa pede: two seed rounds, then each seat’s special. Previous requirements are kept, not replaced. See [ADR 001](adr/001-three-pillars.md).
+Rev 5 keeps the three **mandatory product pillars** in the architecture from day one. Age fairness is scoring + option masks + a child-oriented mix in the same topic pack, with one TV stem per round. Family default is Mesa pede: two seed topics of 5 questions, then each seat’s special of 3. Previous requirements are kept, not replaced. See [ADR 001](adr/001-three-pillars.md).
 
 This remains a product bet, not a feature catalogue. The original brief asked for Kahoot + Trivial Pursuit + Jackbox + Mario Party + AI trivia. Building all of that *depth* at once would still produce an unfocused, expensive, and unfun first night. Building all of that *shape* into the schema and protocol now is what “architecture from the beginning” means.
 
@@ -90,8 +90,8 @@ Different stems in the *same* round (rev 2 model B) stay in the schema for a lat
 
 ### Main loop — “Look up, tap, race”
 
-1. Host screen shows the **question**, topic art, characters, and a **10 second** timer. **No answer labels on the TV.** A 2s read beat: phones are blank.
-2. After 2s, each phone shows **its** options (adult 4, teen 3–4, child 2 or 3). The child does not see the traps the adult sees, including on the TV.
+1. Host screen shows the **question**, topic art, characters, and a **10 second** timer. **No answer labels on the TV.** The round **auto-starts** (no host tap). A 2s read beat: phones are a full-screen “look at the TV” wait.
+2. After 2s, each phone is **only** its options — full-bleed tiles, no chrome (adult 4, teen 3–4, child 2 or 3). The child does not see the traps the adult sees, including on the TV.
 3. First valid tap locks. Server timestamps the lock. Duplicate taps ignored.
 4. Optional Boast: a second control on the phone (“Certeza”) that can be armed before lock — not a 3s window after, because 10s is already tight.
 5. Time up (or everyone locked): host **reveal** — correct letter, character reactions, order of correct locks (“1º, 2º…”), explanation of the fact. That reveal is what “family reveal” means in this layout: the table learns the answer together. It is not a second secret question.
@@ -126,31 +126,31 @@ Different stems **in the same round** stay out of the family default (incompatib
 
 ### Match spine — Mesa pede (family default)
 
-Founder proposal, accepted with brakes: every seat brings **one special topic** in the lobby. The engine starts those jobs **as soon as the topic is typed**, and stores playable rows in the catalogue (`coverage_cache` + questions), not in a throwaway room blob. The match does **not** open on those specials. It opens on **two seed rounds** already in the box, so the table is playing while the jobs cook.
+Founder proposal, accepted with brakes: every seat brings **one special topic** in the lobby. The engine starts those jobs **as soon as the topic is typed**, and stores playable rows in the catalogue (`coverage_cache` + questions), not in a throwaway room blob. The match does **not** open on those specials. It opens on **two seed topics** already in the box (**5 questions each**, played back-to-back before the topic changes), so the table is playing while the jobs cook. Each special is a shorter block: **3 questions** on that topic, then the next special.
 
 Worked table: 2 adults + 1 teen.
 
-| Round | Whose | Topic | Ready because |
-|-------|-------|-------|----------------|
-| 1 | Seed | Bandeiras | Hand-seeded pack |
-| 2 | Seed | Cidades das Américas | Hand-seeded pack |
-| 3 | Adult 1 | Informática | Job started in lobby; cache or related fallback |
-| 4 | Adult 2 | Jogos de tabuleiro | Same |
-| 5 | Teen | Anime | Same |
+| Block | Qs | Whose | Topic | Ready because |
+|-------|----|-------|-------|----------------|
+| 1 | 5 | Seed | Bandeiras | Hand-seeded pack |
+| 2 | 5 | Seed | Cidades das Américas | Hand-seeded pack |
+| 3 | 3 | Adult 1 | Informática | Job started in lobby; cache or related fallback |
+| 4 | 3 | Adult 2 | Jogos de tabuleiro | Same |
+| 5 | 3 | Teen | Anime | Same |
 
-Everyone plays every round. The picker does **not** get a point bonus — the prize is that the topic exists. Stem pitch follows the **picker’s band** (anime is teen-pitched, informática is adult-pitched). Other seats keep the option mask and the kind speed curve. If `kids_at_the_table`, safety is still `all-ages`; jargon-wall stems (`knowledge` 5) are rejected even on an adult special.
+Everyone plays every question. The picker does **not** get a point bonus — the prize is that the topic exists. Stem pitch follows the **picker’s band** (anime is teen-pitched, informática is adult-pitched). Other seats keep the option mask and the kind speed curve. If `kids_at_the_table`, safety is still `all-ages`; jargon-wall stems (`knowledge` 5) are rejected even on an adult special.
 
-**Length:** `N = 2 + P`, capped at 8.
+**Length:** `N = 5×2 + 3×P` questions.
 
-- 3 players → 5 rounds (the example).
-- 6 players → 8 rounds.
-- 7–8 players → 2 seeds + 6 specials. After round 2, last place **drops** the extras to “próxima noite” (those jobs still finish and enrich the catalogue).
+- 3 players → 19 questions (the example).
+- 6 players → 10 seed + 18 special = 28.
+- 7–8 players → 2 seed topics + 6 specials. Last place **drops** extra specials to “próxima noite” (those jobs still finish and enrich the catalogue).
 
 **Order of specials:** after the two seeds, last place picks the **order** of the remaining specials. That is the underdog lever in this format — not a free pick from the whole catalogue. `free_for_all` without specials keeps the old underdog category pick.
 
 **If a special is not ready when its slot hits:** do not write it on the 10s clock. TV copy: “A informática ainda está no forno.” That special **moves to the end** once. If it is still cold at the end, deal the nearest related seed (`tecnologia` / `jogos` / `desenhos`) with a beta mark. Never a blank round. Never a live hallucination.
 
-Two seed rounds are ~80–120s plus lobby time. That is **cover**, not a guarantee. Informatics may still be a fallback on night one and a cache hit on night two. Seed pairs rotate (not always bandeiras + Américas) so replay does not ossify.
+Two seed topics (10 questions) plus lobby time are **cover**, not a guarantee. Informatics may still be a fallback on night one and a cache hit on night two. Seed pairs rotate (not always bandeiras + Américas) so replay does not ossify.
 
 Jobs that pass verification **stay in the house catalogue**. The teen’s anime request is how the 47th topic gets cheap.
 
@@ -186,7 +186,7 @@ Differentiators that survive contact with Kahoot / Trivial Pursuit / Jackbox:
 2. Boast as a skill-adjacent risk, not a power-up shop.
 3. Characters that fail *for* the player **and pick fights with each other**, so incorrect answers are entertainment.
 4. Mixed-age fairness **on a shared TV question**: scoring + fewer traps + child-oriented questions in the same topic pack. Not a second secret exam in the same round (incompatible with “question only on the host”).
-5. On-demand topics as a *promise of coverage*: each seat orders one special in the lobby, two seed rounds buy the cook time, the catalogue keeps the result. Not live hallucination.
+5. On-demand topics as a *promise of coverage*: each seat orders one special in the lobby, two seed topics (5 questions each) buy the cook time, the catalogue keeps the result. Not live hallucination.
 6. Family reveal: the TV teaches the table the answer to *this* round together. Across a Japan night they still see sushi *and* Edo — just not at the same second.
 
 AI’s real unique capability, used correctly: **long-tail topic packs mixed by difficulty band** (“Japanese cuisine + 1980s movies + Portuguese history, ages 10–50”) that no boxed trivia set would print, generated as clusters, verified, cached, and reused.
@@ -689,7 +689,7 @@ Playable in a living room with 3–8 people of mixed ages, in pt-PT, in under 60
 - Nickname + 6 characters
 - Seat profile (Fun / Curious / Know-it-all + optional band)
 - Formats: `free_for_all`, `family_table` (topic mix + option mask + family reveal + clue tokens)
-- Mesa pede match (`N = 2 + P`, cap 8), 4-choice questions, Boast, last place orders specials
+- Mesa pede match (`N = 5×2 + 3×P`), 4-choice questions, Boast, last place orders specials
 - Scorekeeper: normalized 100 + profile speed curve + anti-farm on child-tagged rounds
 - Event log + BanterEngine with scripted lines (correct, wrong, boast_ok, boast_fail, last_place) and at least one canonical rivalry pair on TV
 - Topic request box in the lobby: coverage check + fallback + row in `generation_jobs` (the worker may still be the offline operator script in v1)
@@ -862,7 +862,7 @@ That slice is the simplest prototype that proves the concept is fun *as software
 - Question text: **host screen only, no answers on the TV**. After 2s, options appear on each phone.
 - Timer: **10s** + speed order, with a kinder curve for child/teen seats.
 - Age fairness: **scoring + presented options + child-oriented questions in the topic mix**. Adult 4, teen 3–4, child 2 (3 on child-tagged stems). One shared TV stem per round. Seeds rotate; recent question ids are not re-dealt.
-- New topics: **never generated on the match clock**. Mesa pede: each seat orders one special in the lobby; two seed rounds play first; jobs cook into the catalogue. If a special is cold at its slot, skip once then related fallback.
+- New topics: **never generated on the match clock**. Mesa pede: each seat orders one special in the lobby; two seed topics of 5 questions play first; each special is 3 questions; jobs cook into the catalogue. If a special is cold at its slot, skip once then related fallback.
 - Family reveal (this layout): after time-up, TV shows the correct letter, who was 1º/2º, and a one-line explanation. Not a second question.
 
 **Still open:**
