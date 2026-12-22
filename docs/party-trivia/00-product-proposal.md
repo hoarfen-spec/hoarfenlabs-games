@@ -2,10 +2,10 @@
 
 **Working title:** Bravata  
 **Status:** Proposal — no implementation yet  
-**Date:** 2026-12-22 (rev 4)  
+**Date:** 2026-12-22 (rev 5)  
 **Language of this document:** English (product conversation with the founder is pt-PT)
 
-Rev 4 keeps the three **mandatory product pillars** in the architecture from day one. Age fairness is scoring + option masks + a child-oriented mix in the same topic pack, with one TV stem per round. Previous requirements are kept, not replaced. See [ADR 001](adr/001-three-pillars.md).
+Rev 5 keeps the three **mandatory product pillars** in the architecture from day one. Age fairness is scoring + option masks + a child-oriented mix in the same topic pack, with one TV stem per round. Family default is Mesa pede: two seed rounds, then each seat’s special. Previous requirements are kept, not replaced. See [ADR 001](adr/001-three-pillars.md).
 
 This remains a product bet, not a feature catalogue. The original brief asked for Kahoot + Trivial Pursuit + Jackbox + Mario Party + AI trivia. Building all of that *depth* at once would still produce an unfocused, expensive, and unfun first night. Building all of that *shape* into the schema and protocol now is what “architecture from the beginning” means.
 
@@ -97,7 +97,7 @@ Different stems in the *same* round (rev 2 model B) stay in the schema for a lat
 5. Time up (or everyone locked): host **reveal** — correct letter, character reactions, order of correct locks (“1º, 2º…”), explanation of the fact. That reveal is what “family reveal” means in this layout: the table learns the answer together. It is not a second secret question.
 6. Speed points use server time and **profile curves** (see J). Kids are not on a longer wall clock — the TV has one timer — they get a kinder conversion of the same 10s.
 7. Every 4th round, if Party Mode is on, a Chaos card fires (see J).
-8. After N rounds (default 8), last place picks the next category. Highest score wins.
+8. Highest score at the end of the playlist wins. The playlist is built in the lobby (see Match spine).
 
 Wrong answers are never mocked by other players’ UI. Characters take the fall. Rival characters may roast *each other*.
 
@@ -124,23 +124,53 @@ Do not deal a child-impossible stem as the *only* flavour of a topic. Do not ski
 
 Different stems **in the same round** stay out of the family default (incompatible with a shared TV question). They remain in the schema for a later mode.
 
+### Match spine — Mesa pede (family default)
+
+Founder proposal, accepted with brakes: every seat brings **one special topic** in the lobby. The engine starts those jobs **as soon as the topic is typed**, and stores playable rows in the catalogue (`coverage_cache` + questions), not in a throwaway room blob. The match does **not** open on those specials. It opens on **two seed rounds** already in the box, so the table is playing while the jobs cook.
+
+Worked table: 2 adults + 1 teen.
+
+| Round | Whose | Topic | Ready because |
+|-------|-------|-------|----------------|
+| 1 | Seed | Bandeiras | Hand-seeded pack |
+| 2 | Seed | Cidades das Américas | Hand-seeded pack |
+| 3 | Adult 1 | Informática | Job started in lobby; cache or related fallback |
+| 4 | Adult 2 | Jogos de tabuleiro | Same |
+| 5 | Teen | Anime | Same |
+
+Everyone plays every round. The picker does **not** get a point bonus — the prize is that the topic exists. Stem pitch follows the **picker’s band** (anime is teen-pitched, informática is adult-pitched). Other seats keep the option mask and the kind speed curve. If `kids_at_the_table`, safety is still `all-ages`; jargon-wall stems (`knowledge` 5) are rejected even on an adult special.
+
+**Length:** `N = 2 + P`, capped at 8.
+
+- 3 players → 5 rounds (the example).
+- 6 players → 8 rounds.
+- 7–8 players → 2 seeds + 6 specials. After round 2, last place **drops** the extras to “próxima noite” (those jobs still finish and enrich the catalogue).
+
+**Order of specials:** after the two seeds, last place picks the **order** of the remaining specials. That is the underdog lever in this format — not a free pick from the whole catalogue. `free_for_all` without specials keeps the old underdog category pick.
+
+**If a special is not ready when its slot hits:** do not write it on the 10s clock. TV copy: “A informática ainda está no forno.” That special **moves to the end** once. If it is still cold at the end, deal the nearest related seed (`tecnologia` / `jogos` / `desenhos`) with a beta mark. Never a blank round. Never a live hallucination.
+
+Two seed rounds are ~80–120s plus lobby time. That is **cover**, not a guarantee. Informatics may still be a fallback on night one and a cache hit on night two. Seed pairs rotate (not always bandeiras + Américas) so replay does not ossify.
+
+Jobs that pass verification **stay in the house catalogue**. The teen’s anime request is how the 47th topic gets cheap.
+
 ### Match formats (enum from day one)
 
 | Format | v1 depth | Later depth |
 |--------|----------|-------------|
 | `free_for_all` | Yes | — |
-| `family_table` | Yes (shared TV stem, option mask, child-oriented mix in the pack, generous child speed, clues) | Specialist category seats |
+| `family_table` | Yes (Mesa pede: 2 seeds + one special per seat, option mask, generous child speed, clues) | Specialist extra rounds |
 | `intergenerational_duel` | Protocol + 1v1 scoring | Best-of series, handicap display |
 | `team` | Schema only | Full team UX |
 | Survival | Schema flag only | Maybe never — still feels mean |
 | Cooperative | Schema flag only | Shared objective campaign |
 
-Category draft in lobby (each player picks 1) remains. Topic request box is first-class (pillar 3).
+Lobby draft **is** Mesa pede: each player picks 1 special. The topic box is that pick, not a separate host-only command.
 
 ### Original mechanics (keep, do not replace)
 
 1. **Boast** — the signature. Knowledge × confidence.
-2. **Underdog pick** — last place always chooses the next category. Prevents steamrolls without random luck.
+2. **Underdog pick** — in Mesa pede, last place after the seeds orders (and, at 7–8 seats, drops) the specials. In `free_for_all`, last place still chooses the next seed category.
 3. **Clue tokens** — still two per younger seat in family_table; still visible; still cost 10% of that round’s potential. Complementary to the three fairness levers, not a substitute.
 4. Later, not v1 UI: **Steal the Boast** (one player may spend a token to copy another’s boast if they share the *answer value*).
 
@@ -156,7 +186,7 @@ Differentiators that survive contact with Kahoot / Trivial Pursuit / Jackbox:
 2. Boast as a skill-adjacent risk, not a power-up shop.
 3. Characters that fail *for* the player **and pick fights with each other**, so incorrect answers are entertainment.
 4. Mixed-age fairness **on a shared TV question**: scoring + fewer traps + child-oriented questions in the same topic pack. Not a second secret exam in the same round (incompatible with “question only on the host”).
-5. On-demand topics as a *promise of coverage*, fulfilled from cache or asynchronously from a verified pipeline — not live hallucination.
+5. On-demand topics as a *promise of coverage*: each seat orders one special in the lobby, two seed rounds buy the cook time, the catalogue keeps the result. Not live hallucination.
 6. Family reveal: the TV teaches the table the answer to *this* round together. Across a Japan night they still see sushi *and* Edo — just not at the same second.
 
 AI’s real unique capability, used correctly: **long-tail topic packs mixed by difficulty band** (“Japanese cuisine + 1980s movies + Portuguese history, ages 10–50”) that no boxed trivia set would print, generated as clusters, verified, cached, and reused.
@@ -249,7 +279,7 @@ Coverage checker: for each topic × lang × band (`child` / `family` / `adult`),
 
 ### Worked example — first night of “culinária britânica”
 
-The host types `culinária britânica` in the lobby topic box. Nothing hits Gemini from a phone. Nothing is generated between “começar” and round 1.
+In Mesa pede the host does not type one box for the table. Each seat types its special (informática, jogos de tabuleiro, anime). Each submit enqueues a `TopicRequest` immediately. Nothing hits Gemini from a phone. Nothing is generated between “começar” and the 10s clock. Seed rounds 1–2 are already in the box (bandeiras, cidades das Américas, …).
 
 1. **Parse.** Normalize to `topic_key = cuisine.british`. Aliases collapse together: *cozinha inglesa*, *UK food*, *comida britânica*, *culinária do Reino Unido*. Scope is UK (England + Scotland + Wales + NI), labelled as such — haggis is in, “English breakfast” is a child of the same key, not a second topic. Lang = `pt-PT`. `kids_at_the_table` → need bands child + family + adult.
 
@@ -461,7 +491,7 @@ Simplifying language ≠ easier question. “Which Edo period development produc
 | **Normalized 100 + kind speed curve** | **Mandatory** scoring; adults cannot farm child-tagged rounds |
 | Same cluster, different stem, same round | Schema kept; later mode; not the family default |
 | Clue tokens for younger seats | **Kept** — extra, visible, costs 10% |
-| Specialist seats: child picks 2 categories | **Kept** as lobby draft |
+| Specialist seats: each seat picks 1 special | **Kept** as Mesa pede lobby |
 | Separate “table star” overlay | Optional cooperative flavour on family_table |
 | Play-up bonus | Seat may opt into a harder *round* later; not v1 UI |
 
@@ -589,7 +619,7 @@ Boast: if correct, `×1.5` on that round. If wrong, 0 and 20% of 100 goes to the
 
 Clue token: −10% if used.
 
-Underdog category pick after odd rounds: kept.
+Underdog: Mesa pede uses last place after the seeds to order remaining specials. `free_for_all` keeps last-place category pick on seed packs.
 
 ### Why not raw Kahoot milliseconds
 
@@ -625,8 +655,8 @@ Core entities (rev 2 — pillars in the schema, not in a later migration that re
 - `characters(id, slug, canonical_rival_id)`
 - `cosmetics(id, character_id, kind, unlock_rule)`
 - `banter_lines(id, character_id, event_type, mood, rival_id, lang, line_key, animation)`
-- `rooms(id, code, host_token, format, regime, mode_flags, langs, created_at, closed_at)`
-- `players(id, room_id, token, nickname, character_id, knowledge_tier, vocab, age_band, connected)`
+- `rooms(id, code, host_token, format, regime, mode_flags, langs, playlist jsonb, created_at, closed_at)`
+- `players(id, room_id, token, nickname, character_id, knowledge_tier, vocab, age_band, special_topic_key, connected)`
 - `rivalries(room_id, seat_a, seat_b, kind, beats, nemesis)`
 - `rounds(id, room_id, cluster_id, started_at, ends_at, chaos_card, regime)`
 - `round_seats(round_id, player_id, question_id, unique(round, player))`
@@ -659,7 +689,7 @@ Playable in a living room with 3–8 people of mixed ages, in pt-PT, in under 60
 - Nickname + 6 characters
 - Seat profile (Fun / Curious / Know-it-all + optional band)
 - Formats: `free_for_all`, `family_table` (topic mix + option mask + family reveal + clue tokens)
-- 8-round match, 4-choice questions, Boast, underdog category pick
+- Mesa pede match (`N = 2 + P`, cap 8), 4-choice questions, Boast, last place orders specials
 - Scorekeeper: normalized 100 + profile speed curve + anti-farm on child-tagged rounds
 - Event log + BanterEngine with scripted lines (correct, wrong, boast_ok, boast_fail, last_place) and at least one canonical rivalry pair on TV
 - Topic request box in the lobby: coverage check + fallback + row in `generation_jobs` (the worker may still be the offline operator script in v1)
@@ -798,7 +828,7 @@ Development cash cost aside from founder time: domain ~€15/year, optional TLS 
 | Scope buffet (7 modes) | Product | One loop until replay is proven |
 | Jackbox clone perception | Product | Boast + Unqualified Experts IP; no food-with-eyebrows |
 | Host disconnect ends the night | Tech | 60s pause + host token; no fake “migration” |
-| Steamroll | Gameplay | Underdog category + failed-boast pot |
+| Steamroll | Gameplay | Last place orders remaining specials + failed-boast pot |
 | Founder-as-SRE | Financial | Hybrid: homelab until outsiders play |
 | Trivia is a dead genre without a social hook | Product | Phase 0 playtest gate |
 | Mixed-age match feels like two games at once | Gameplay | One TV stem per round; mix bands across the night, never two stems at once |
@@ -824,7 +854,7 @@ That slice is the simplest prototype that proves the concept is fun *as software
 
 ## Q. Questions that actually change the architecture
 
-**Decided (rev 3–4):**
+**Decided (rev 3–5):**
 
 - First audience: **household** (casa), not schools/events in v1.
 - v1 hosting: **homelab only**.
@@ -832,7 +862,7 @@ That slice is the simplest prototype that proves the concept is fun *as software
 - Question text: **host screen only**. Phones are answer buttons.
 - Timer: **10s** + speed order, with a kinder curve for child/teen seats.
 - Age fairness: **scoring + presented options + child-oriented questions in the topic mix**. One shared TV stem per round.
-- New topics: **never generated on the match clock**. Cache hit plays now; miss starts nearest fallback **and** a background job. Host may **Preparar pack** in the lobby. v1 casa hand-seeds cuisines this table will type.
+- New topics: **never generated on the match clock**. Mesa pede: each seat orders one special in the lobby; two seed rounds play first; jobs cook into the catalogue. If a special is cold at its slot, skip once then related fallback.
 - Family reveal (this layout): after time-up, TV shows the correct letter, who was 1º/2º, and a one-line explanation. Not a second question.
 
 **Still open:**
