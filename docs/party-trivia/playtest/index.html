@@ -336,6 +336,7 @@
     const DEAL_KEY = "bitaites-dealt-v2";
     const LOBBY_KEY = "bitaites-lobby-v2";
     const GATHER_KEY = "bitaites-gather-v1";
+    const RESEARCH_KEY = "bitaites-research-v1";
     const JOIN_MS = Number(new URLSearchParams(location.search).get("joinMs")) || 120000;
     const SEEN_MAX = 80;
     const SEED_LEN = 5;
@@ -376,7 +377,8 @@
       },
       gather: { mode: "off", endsAt: 0, players: [] },
       me: null,
-      logs: []
+      logs: [],
+      research: {}
     };
     let tick = null;
     let revealTimer = null;
@@ -474,25 +476,149 @@
       if (BANK[key]) return BANK[key];
       return BANK.seeds.filter((q) => q.topicKey === key);
     }
-    function extraPacks() {
-      return ["informatica", "tabuleiro", "anime", "japao", "natal", "futebol"].flatMap((k) => BANK[k] || []);
-    }
-    function allQuestions() {
-      return BANK.seeds.concat(extraPacks());
-    }
     function makeQ(id, topic, key, img, nav, band, teenN, stem, options, explain) {
       return { id, topic, topicKey: key, img, nav, band, teenN, stem, options, correct: 0, explain };
     }
-    function synthesizeSpecial(label) {
+    function clip(s, n) {
+      const t = String(s || "").replace(/\s+/g, " ").trim();
+      if (t.length <= n) return t;
+      const cut = t.slice(0, n);
+      const sp = cut.lastIndexOf(" ");
+      const keep = sp > 12 ? cut.slice(0, sp) : cut.slice(0, n - 1);
+      return keep.replace(/[,:;.\s]+$/, "") + "…";
+    }
+    function oursPack(n) {
+      return PACK_META.find((m) => m.aliases.some((a) => aliasHits(n, a))) || null;
+    }
+    function loadResearchMap() {
+      try { return JSON.parse(localStorage.getItem(RESEARCH_KEY) || "{}"); }
+      catch { return {}; }
+    }
+    function saveResearch(n, rec) {
+      const m = loadResearchMap();
+      m[n] = rec;
+      localStorage.setItem(RESEARCH_KEY, JSON.stringify(m));
+    }
+    function cachedResearch(n) {
+      const live = state.research[n];
+      if (live && live.status === "ok" && live.pool && live.pool.length >= SPECIAL_LEN) return live;
+      const rec = loadResearchMap()[n];
+      if (rec && rec.pool && rec.pool.length >= SPECIAL_LEN) {
+        state.research[n] = { status: "ok", pool: rec.pool, title: rec.title };
+        return state.research[n];
+      }
+      return null;
+    }
+    function wikiSentences(extract) {
+      return String(extract || "")
+        .split(/(?<=[.!?])\s+/)
+        .map((s) => s.trim())
+        .filter((s) => s.length > 24);
+    }
+    function questionsFromWiki(label, wiki) {
       const t = String(label || "").trim();
-      const slug = fold(t).replace(/\s+/g, "-").slice(0, 28) || "tema";
+      const title = wiki.title || t;
+      const desc = String(wiki.description || "").trim();
+      const sents = wikiSentences(wiki.extract);
+      const first = sents[0] || (title + " é um tema da cultura geral.");
+      const second = sents[1] || first;
       const img = "img/topic-special.svg";
-      const decoys = shuffle(["Imposto de selo", "Cimento Portland", "Álgebra linear", "O cabo HDMI"]).slice(0, 3);
+      const slug = fold(t).replace(/\s+/g, "-").slice(0, 28) || "tema";
+      const decoys = (wiki.decoys || []).filter((d) => fold(d.title) !== fold(title)).slice(0, 3);
+      while (decoys.length < 3) {
+        decoys.push({ title: ["Imposto de selo", "Cimento Portland", "Cabo HDMI"][decoys.length], extract: "", description: "" });
+      }
+      const about = desc
+        ? desc.charAt(0).toUpperCase() + desc.slice(1)
+        : title;
+      const childOpts = [clip(about, 42)].concat(decoys.map((d) => clip(d.title, 42)));
+      const familyOpts = [clip(first, 56)].concat(decoys.map((d) => clip(wikiSentences(d.extract)[0] || d.title, 56)));
+      const adultOpts = [title].concat(decoys.map((d) => d.title));
       return [
-        makeQ("open-" + slug + "-1", t, "open", img, t, "child", 4, "Qual é o tema especial desta ronda?", [t].concat(decoys), "O especial pedido na mesa é «" + t + "»."),
-        makeQ("open-" + slug + "-2", t, "open", img, t, "family", 3, "As três perguntas deste bloco são sobre…", [t, "O relógio da ronda", "A cor das teclas", "O cabo da televisão"], "Cada especial carrega perguntas do tema «" + t + "»."),
-        makeQ("open-" + slug + "-3", t, "open", img, t, "adult", 3, "Na Mesa pede, um especial de «" + t + "» tem quantas perguntas?", ["3", "50", "1", "100"], "Cada jogador tem 3 perguntas no especial.")
+        makeQ("wiki-" + slug + "-1", t, "open", img, t, "child", 4, "«" + t + "» é sobretudo…", childOpts, clip(first, 160)),
+        makeQ("wiki-" + slug + "-2", t, "open", img, t, "family", 3, "Qual destas frases sobre «" + t + "» está certa?", familyOpts, first),
+        makeQ("wiki-" + slug + "-3", t, "open", img, t, "adult", 3, "O artigo em português sobre «" + t + "» chama-se sobretudo…", adultOpts, clip(second, 180) || title)
       ];
+    }
+    async function fetchWikiTopic(label) {
+      const q = new URLSearchParams({
+        action: "query", list: "search", srsearch: label, srlimit: "5",
+        format: "json", origin: "*", utf8: "1"
+      });
+      const search = await fetch("https://pt.wikipedia.org/w/api.php?" + q).then((r) => r.json());
+      const hits = (search.query && search.query.search) || [];
+      const hit = hits.find((h) => !/desambigua/i.test(h.title)) || hits[0];
+      if (!hit) throw new Error("none");
+      const alts = hits.filter((h) => h.title !== hit.title && !/desambigua/i.test(h.title)).slice(0, 3);
+      const titles = [hit.title].concat(alts.map((h) => h.title)).join("|");
+      const p = new URLSearchParams({
+        action: "query", prop: "extracts|description", exintro: "1", explaintext: "1",
+        titles: titles, format: "json", origin: "*", utf8: "1"
+      });
+      const page = await fetch("https://pt.wikipedia.org/w/api.php?" + p).then((r) => r.json());
+      const pages = page.query && page.query.pages;
+      if (!pages) throw new Error("none");
+      const rows = Object.keys(pages).map((k) => pages[k]).filter((row) => row && !row.missing);
+      const main = rows.find((row) => row.title === hit.title) || rows[0];
+      if (!main) throw new Error("none");
+      return {
+        title: main.title,
+        extract: main.extract || "",
+        description: main.description || "",
+        decoys: rows.filter((row) => row.title !== main.title).map((row) => ({
+          title: row.title,
+          extract: row.extract || "",
+          description: row.description || ""
+        }))
+      };
+    }
+    const researchTimers = {};
+    function scheduleResearch(raw, whoId) {
+      const n = fold(raw);
+      if (!n || oursPack(n)) return;
+      if (cachedResearch(n)) {
+        refreshSpecialHints();
+        return;
+      }
+      const key = whoId || n;
+      clearTimeout(researchTimers[key]);
+      researchTimers[key] = setTimeout(() => { runResearch(raw); }, 700);
+    }
+    async function runResearch(raw) {
+      const n = fold(raw);
+      if (cachedResearch(n) || oursPack(n)) return;
+      state.research[n] = { status: "pending" };
+      refreshSpecialHints();
+      try {
+        const wiki = await fetchWikiTopic(raw);
+        const pool = questionsFromWiki(raw, wiki);
+        state.research[n] = { status: "ok", pool, title: wiki.title };
+        saveResearch(n, { pool, title: wiki.title, label: String(raw).trim() });
+      } catch (e) {
+        state.research[n] = { status: "fail" };
+      }
+      refreshSpecialHints();
+    }
+    function refreshSpecialHints() {
+      document.querySelectorAll("[data-special-who]").forEach((el) => {
+        const id = el.getAttribute("data-special-who");
+        const person = specialPeople().find((x) => ownerKey(x) === id);
+        if (!person) return;
+        const next = specialHint(resolveTopic(person.said, person), person.label || person.name);
+        el.className = next.className;
+        el.textContent = next.textContent;
+      });
+      const ready = document.getElementById("special-ready");
+      if (ready) ready.disabled = needsAsk();
+      specialPeople().forEach((p) => {
+        const chip = document.querySelector('[data-chip-id="' + p.id + '"]');
+        const line = chip && chip.querySelector(".chip-theme");
+        if (!line) return;
+        const hit = resolveTopic(p.said, p);
+        const theme = hit.ok ? hit.label : "";
+        line.className = "chip-theme " + (theme ? "theme" : "muted");
+        line.textContent = theme ? "Especial: " + theme : "Ainda sem especial";
+      });
     }
     function fold(s) {
       return String(s || "")
@@ -511,53 +637,32 @@
       if (n.length >= 4 && a.indexOf(n) === 0) return true;
       return false;
     }
-    function scoreQuestion(q, n, tokens) {
-      const correct = (q.options && q.options[0]) || "";
-      const hay = fold([q.topic, q.nav, q.stem, q.id, q.explain, correct].join(" "));
-      let score = 0;
-      if (n && hay.includes(n)) score += 6;
-      tokens.forEach((t) => { if (hay.includes(t)) score += 2; });
-      return score;
-    }
-    function resolveTopic(text) {
+    function resolveTopic(text, who) {
       const raw = String(text || "").trim();
       const n = fold(raw);
       if (n.length < 2) return { ok: false, reason: "empty", pool: [] };
-      const tokens = n.split(" ").filter((t) => t.length > 2);
-      const specific = allQuestions().map((q) => ({ q, score: scoreQuestion(q, n, tokens) }))
-        .filter((row) => row.score >= 4)
-        .sort((a, b) => b.score - a.score)
-        .map((row) => row.q);
-      let pack = null;
-      for (let i = 0; i < PACK_META.length; i++) {
-        const meta = PACK_META[i];
-        if (meta.aliases.some((a) => aliasHits(n, a))) {
-          pack = { key: meta.key, label: meta.label, pool: packOf(meta.key) };
-          break;
-        }
+      const ours = oursPack(n);
+      if (ours) return { ok: false, reason: "ours", ours: ours.label, label: raw, pool: [] };
+      const whoId = who ? ownerKey(who) : "";
+      const other = specialPeople().find((p) => {
+        if (whoId && ownerKey(p) === whoId) return false;
+        return fold(p.said) === n;
+      });
+      if (other) return { ok: false, reason: "taken", who: other.label || other.name, label: raw, pool: [] };
+      const rec = cachedResearch(n);
+      if (rec) {
+        return { ok: true, key: "open:" + n, label: raw, packLabel: rec.title || raw, pool: rec.pool, mode: "research" };
       }
-      if (specific.length >= SPECIAL_LEN) {
-        return { ok: true, key: pack ? pack.key : "custom:" + n, label: raw, packLabel: raw, pool: specific, mode: "specific" };
-      }
-      if (pack && pack.pool.length >= SPECIAL_LEN) {
-        const ids = {};
-        specific.forEach((q) => { ids[q.id] = true; });
-        const pool = specific.concat(pack.pool.filter((q) => !ids[q.id]));
-        return {
-          ok: true,
-          key: pack.key,
-          label: raw,
-          packLabel: pack.label,
-          pool,
-          mode: specific.length ? "mix" : "pack",
-          specific: specific.length
-        };
-      }
-      return { ok: true, key: "open:" + n, label: raw, packLabel: raw, pool: synthesizeSpecial(raw), mode: "open" };
+      const live = state.research[n];
+      if (live && live.status === "pending") return { ok: false, reason: "wait", label: raw, pool: [] };
+      if (live && live.status === "fail") return { ok: false, reason: "fail", label: raw, pool: [] };
+      return { ok: false, reason: "wait", label: raw, pool: [] };
     }
     function needsAsk() {
       if (state.night !== "mesa") return false;
-      return specialPeople().some((p) => !resolveTopic(p.said).ok);
+      const people = specialPeople();
+      if (!people.length) return true;
+      return people.some((p) => !resolveTopic(p.said, p).ok);
     }
     function roleView() {
       const hash = location.hash.replace("#", "");
@@ -627,8 +732,8 @@
         });
         const used = new Set();
         specialPeople().forEach((p) => {
-          const hit = resolveTopic(p.said);
-          if (hit.ok && hit.key && hit.key.indexOf("custom:") !== 0) used.add(hit.key);
+          const hit = resolveTopic(p.said, p);
+          if (hit.ok && hit.key && hit.key.indexOf("open:") !== 0) used.add(hit.key);
         });
         const keys = shuffle(Object.keys(byKey).filter((k) => !used.has(k))).slice(0, 2);
         if (keys.length < 2) {
@@ -638,7 +743,7 @@
           byBand(pickFrom(byKey[k], SEED_LEN, seen)).map((q) => dealQuestion(q, "Semente"))
         );
         const specials = specialPeople().flatMap((p) => {
-          const hit = resolveTopic(p.said);
+          const hit = resolveTopic(p.said, p);
           const pool = hit.ok ? hit.pool : packOf("animals");
           return pickSpecial(pool, seen).map((q) => {
             const label = hit.label || themeOf(p) || q.topic;
@@ -1072,8 +1177,10 @@
         const ch = character(p.char);
         const chip = document.createElement("div");
         chip.className = "player-chip";
-        const theme = themeOf(p);
+        const hit = resolveTopic(p.said, p);
+        const theme = hit.ok ? hit.label : "";
         chip.innerHTML = `<img src="${ch.img}" alt="${ch.name}"><div><strong>${p.name}</strong><div class="muted">${SEAT_LABEL[p.seat]} · ${ch.name}</div><div class="chip-theme ${theme ? "theme" : "muted"}">${theme ? "Especial: " + theme : "Ainda sem especial"}</div></div>`;
+        chip.setAttribute("data-chip-id", p.id);
         chipsById[p.id] = chip;
         list.append(chip);
       });
@@ -1081,7 +1188,7 @@
 
       if (state.gather.players.length) {
         const specLead = document.createElement("p");
-        specLead.textContent = "Enquanto esperam: cada um diz o especial. O que escreves fica o teu tema — 3 perguntas com respostas.";
+        specLead.textContent = "Enquanto esperam: cada um escolhe um especial novo — não dos temas que a mesa já tem.";
         s.append(specLead);
         const lobby = document.createElement("div");
         lobby.className = "lobby";
@@ -1094,27 +1201,31 @@
           input.className = "topic";
           input.type = "text";
           input.autocomplete = "off";
-          input.placeholder = "O teu especial…";
+          input.placeholder = "Um tema teu, não do catálogo…";
           input.value = p.said || "";
-          const hint = specialHint(resolveTopic(p.said), p.name);
+          const hint = specialHint(resolveTopic(p.said, p), p.name);
+          hint.setAttribute("data-special-who", ownerKey(p));
           input.addEventListener("input", () => {
             p.said = input.value;
             if (state.lobby[p.seat]) state.lobby[p.seat].said = p.said;
             persistGather();
             persistLobby();
             sendRoom({ type: "special", gather: state.gather, lobby: state.lobby });
-            const next = specialHint(resolveTopic(p.said), p.name);
+            scheduleResearch(p.said, ownerKey(p));
+            const next = specialHint(resolveTopic(p.said, p), p.name);
             hint.className = next.className;
             hint.textContent = next.textContent;
             const line = chipsById[p.id] && chipsById[p.id].querySelector(".chip-theme");
             if (line) {
-              const theme = themeOf(p);
+              const okHit = resolveTopic(p.said, p);
+              const theme = okHit.ok ? okHit.label : "";
               line.className = "chip-theme " + (theme ? "theme" : "muted");
               line.textContent = theme ? "Especial: " + theme : "Ainda sem especial";
             }
           });
           card.append(input, hint);
           lobby.append(card);
+          if (themeOf(p) && !oursPack(fold(p.said))) scheduleResearch(p.said, ownerKey(p));
         });
         s.append(lobby);
       }
@@ -1178,7 +1289,7 @@
         });
         const said = document.createElement("input");
         said.className = "topic";
-        said.placeholder = "O teu especial (Natal…)";
+        said.placeholder = "Especial teu (não do catálogo)";
         said.style.maxWidth = "16rem";
         const join = document.createElement("button");
         join.className = "primary";
@@ -1211,16 +1322,18 @@
       p.className = "hint";
       const name = who || "esta pessoa";
       if (hit.reason === "empty") {
-        p.textContent = "Diz o tema. Fica o especial de " + name + " — Natal, futebol, Pokémon…";
-      } else if (hit.mode === "open") {
-        p.className = "hint ok";
-        p.textContent = "Fica o especial de " + name + ": «" + hit.label + "». Vou montar 3 perguntas com respostas.";
-      } else if (hit.mode === "specific") {
-        p.className = "hint ok";
-        p.textContent = "Fica o especial de " + name + ": «" + hit.label + "». 3 perguntas com respostas.";
-      } else if (hit.mode === "mix") {
-        p.className = "hint ok";
-        p.textContent = "Fica o especial de " + name + ": «" + hit.label + "». " + hit.specific + " certas; completo com " + hit.packLabel + ".";
+        p.textContent = "Escolhe um tema teu, não um que a mesa já tenha. Fica o especial de " + name + ".";
+      } else if (hit.reason === "ours") {
+        p.className = "hint bad";
+        p.textContent = "«" + hit.ours + "» já está no catálogo. O especial tem de ser um tema novo teu.";
+      } else if (hit.reason === "taken") {
+        p.className = "hint bad";
+        p.textContent = "Esse já é o especial de " + hit.who + ". Escolhe outro.";
+      } else if (hit.reason === "wait") {
+        p.textContent = "A procurar 3 perguntas com respostas sobre «" + hit.label + "»…";
+      } else if (hit.reason === "fail") {
+        p.className = "hint bad";
+        p.textContent = "Não encontrei perguntas a sério sobre «" + hit.label + "». Tenta outro tema.";
       } else {
         p.className = "hint ok";
         p.textContent = "Fica o especial de " + name + ": «" + hit.label + "». 3 perguntas com respostas.";
@@ -1240,10 +1353,11 @@
       s.append(hero);
       const lead = document.createElement("p");
       lead.className = "muted";
-      lead.textContent = "O que cada um escrever passa a ser o especial dessa pessoa. A mesa carrega 3 perguntas com respostas.";
+      lead.textContent = "Cada jogador escolhe um especial seu, novo. Não vale Natal, Pokémon, xadrez, bandeiras — isso já temos. A mesa vai procurar 3 perguntas com respostas.";
       s.append(lead);
       const ready = document.createElement("button");
       ready.className = "primary";
+      ready.id = "special-ready";
       ready.textContent = "Carregar os especiais e começar";
       ready.disabled = needsAsk();
       ready.addEventListener("click", () => { finishAsk(); render(); });
@@ -1268,10 +1382,11 @@
         input.className = "topic";
         input.type = "text";
         input.autocomplete = "off";
-        input.placeholder = "O teu especial…";
+        input.placeholder = "Um tema teu, não do catálogo…";
         input.value = p.said || "";
         input.setAttribute("aria-label", "Tópico especial de " + p.label);
-        const hint = specialHint(resolveTopic(input.value), p.label);
+        const hint = specialHint(resolveTopic(input.value, p), p.label);
+        hint.setAttribute("data-special-who", ownerKey(p));
         input.addEventListener("input", () => {
           p.said = input.value;
           state.gather.players.forEach((x) => {
@@ -1281,7 +1396,8 @@
           persistLobby();
           persistGather();
           sendRoom({ type: "special", gather: state.gather, lobby: state.lobby });
-          const next = specialHint(resolveTopic(input.value), p.label);
+          scheduleResearch(input.value, ownerKey(p));
+          const next = specialHint(resolveTopic(input.value, p), p.label);
           hint.className = next.className;
           hint.textContent = next.textContent;
           ready.disabled = needsAsk();
