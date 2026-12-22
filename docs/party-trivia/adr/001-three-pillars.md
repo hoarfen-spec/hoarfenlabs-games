@@ -26,18 +26,28 @@ dealRound(room) -> Map<playerId, questionId>
 
 even when every player currently happens to get the same row. Changing from “one question id per round” to this map later would be a redesign. We will not do that.
 
-### 2. The host screen is a show, the phone is the exam paper
+### 2. The host screen holds the question; the phone is only a controller (rev 3)
 
-In mixed-profile matches the TV shows topic, timer, characters, rivalries, and then a **family reveal** (all variants of the cluster). Exact stems live on phones so a 10-year-old and a grandparent can compete in the same round without reading each other’s answers. Classic “question on the TV” remains available when every seat shares a band.
+Founder clarification: the stem is **not** on the phone. The TV / host (“servidor”) shows the question, A–D labels, 10s clock, and characters. Phones show coloured letters only, with a **per-seat option mask** (child typically 3, adult 4).
+
+Consequence: different stems in the same round are incompatible with this layout (the child can read the adult question on the TV). Model B remains in the schema for a later mode.
+
+Family default is three levers together:
+
+1. **Scoring** — kind speed curve for younger seats; adults cannot farm child-tagged rounds (speed bonus halved if their tier is well above the question band).
+2. **Options** — child phones typically show 3 letters, adults 4.
+3. **Question mix** — a topic pack (e.g. Japan) includes child-oriented stems *and* adult stems, one TV question per round, so the night is not 8× Edo and not 8× “what colour is the flag”.
+
+**Family reveal** in this layout = time-up on the TV: correct letter, lock order among correct answers, one-line explanation, character comedy. It is not a second secret question.
 
 ### 3. Two scoring regimes, one formula family
 
 - **Shared-question rounds** keep the original difficulty-weighted base (`100 + 20*(D-1)`).
 - **Intergenerational rounds** award a **normalized 100** for a correct answer at the player’s assigned tier. Playing *up* a tier and being correct adds a published bonus. Adults do not earn more merely because their stem is harder — that would recreate the disadvantage the pillar exists to remove.
 
-Clue tokens remain as an extra family tool. They are not a substitute for per-seat variants.
+Clue tokens remain as an extra family tool. They are not a substitute for the three levers.
 
-A third, complementary lever (founder request, accepted): **same stem, fewer options** on the child’s paper (default 3, not 2 — two is a coin flip). Use when the fact is already child-knowledge. Do not use it as a substitute when the stem itself is adult knowledge.
+A complementary lever (founder request, accepted): **same stem, fewer options** on the child’s paper (default 3, not 2 — two is a coin flip). Use it *with* child-oriented rounds in the pack. Do not use it as a substitute when the night is only adult stems.
 
 ### 4. Comedy is an event bus, not a cutscene list
 
@@ -47,7 +57,7 @@ Canonical character rivalries (e.g. Dona Certeza vs Dr. Quase) and emergent play
 
 ### 5. Topic requests are a first-class command, generation is never on the game clock
 
-`TopicRequest { topics[], questionCount, langs[], audience | seat_profiles[], mixPolicy }` hits coverage, deals from cache, and enqueues **gap jobs**. Jobs must produce **clusters with variants across difficulty**, not 20 unrelated stems, or pillar 1 and pillar 3 fight each other. Fallback packs start the match in 60 seconds. The 1,000th “Japanese cuisine” night costs ~€0.
+`TopicRequest { topics[], questionCount, langs[], audience | seat_profiles[], mixPolicy }` hits coverage, deals from cache, and enqueues **gap jobs**. Jobs must produce **clusters tagged across child / family / adult bands**, not 20 adult stems, or pillar 1 and pillar 3 fight each other. Fallback packs start the match in 60 seconds. The 1,000th “Japanese cuisine” night costs ~€0.
 
 ### 6. Match format is an enum from day one
 
@@ -55,6 +65,6 @@ Canonical character rivalries (e.g. Dona Certeza vs Dr. Quase) and emergent play
 
 ## Consequences
 
-- Seed catalogue is organised as clusters (target: ≥400 questions as ≥150 clusters with at least two variants each for the family MVP).
+- Seed catalogue is organised as clusters tagged by band (target: ≥400 questions as ≥150 clusters spanning child / family / adult for the family MVP).
 - Schema, WebSocket payloads, and admin import format include cluster/variant/seat/event/job from Phase 1, even if the first demo deals identical variants.
 - Progressive implementation is feature depth, not a later rewrite.

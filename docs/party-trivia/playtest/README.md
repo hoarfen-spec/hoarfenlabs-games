@@ -1,27 +1,20 @@
-# Playtest de 20 minutos — justiça entre idades
+# Playtest — pergunta no ecrã, botões no telemóvel
 
-Não é o jogo. São 4 rondas para sentires a diferença entre:
+A pergunta está **só no ecrã da sala**. O telemóvel tem letras coloridas, sem texto da pergunta. 10 segundos. Quem tranca primeiro leva mais pontos. O perfil miúdo é mais generoso na mesma curva, sem relógio extra.
 
-- **Modelo A:** a mesma pergunta; o miúdo vê menos opções.
-- **Modelo B:** o mesmo facto; a pergunta do miúdo é outra frase.
+Quatro rondas, todas sobre o **Japão**: duas de criança, uma de família, uma de adulto. Toda a mesa joga a mesma frase. O miúdo vê 3 botões. O adulto que esmaga uma ronda de criança não farma o bónus de velocidade (fica a metade).
 
-## Como correr
-
-No portátil, nesta pasta:
+## Correr
 
 ```bash
+cd docs/party-trivia/playtest
 python3 -m http.server 8765
 ```
 
-- **Ecrã da sala:** http://localhost:8765/index.html#tv
-- **Telemóvel na mesma rede Wi-Fi:** http://\<IP-do-portátil\>:8765/index.html#p
+- Ecrã da sala: http://localhost:8765/index.html#tv
+- Telemóvel: http://\<IP\>:8765/index.html#p
+- Um portátil a mostrar os dois: escolha «Mesa neste ecrã»
 
-Se não quiseres rede, abre `index.html` no portátil, escolhe «Mostrar os dois lados» e lê em voz alta cada coluna.
+## O que estás a testar
 
-## O que precisas
-
-Uma criança (ou alguém a jogar como criança) e um adulto. 15–20 minutos. Depois das 4 rondas, o próprio ecrã pergunta qual modelo foi mais justo e mais divertido.
-
-## O que NÃO estás a testar
-
-Personagens, Bravata completa, salas, IA, pontuação em tempo real. Só a justiça da pergunta.
+Se 10 segundos chegam. Se o miúdo com 3 botões consegue competir nas rondas fáceis **e** nas difíceis. Se uma noite sobre o Japão com perguntas de criança *e* de adulto se sente uma só mesa, não dois exames.

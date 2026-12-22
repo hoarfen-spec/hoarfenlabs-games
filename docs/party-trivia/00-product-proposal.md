@@ -2,14 +2,14 @@
 
 **Working title:** Bravata  
 **Status:** Proposal — no implementation yet  
-**Date:** 2026-12-22 (rev 2)  
+**Date:** 2026-12-22 (rev 4)  
 **Language of this document:** English (product conversation with the founder is pt-PT)
 
-Rev 2 folds three **mandatory product pillars** into the architecture from day one. They may ship progressively; they must not require a redesign. Previous requirements are kept, not replaced. See [ADR 001](adr/001-three-pillars.md).
+Rev 4 keeps the three **mandatory product pillars** in the architecture from day one. Age fairness is scoring + option masks + a child-oriented mix in the same topic pack, with one TV stem per round. Previous requirements are kept, not replaced. See [ADR 001](adr/001-three-pillars.md).
 
 This remains a product bet, not a feature catalogue. The original brief asked for Kahoot + Trivial Pursuit + Jackbox + Mario Party + AI trivia. Building all of that *depth* at once would still produce an unfocused, expensive, and unfun first night. Building all of that *shape* into the schema and protocol now is what “architecture from the beginning” means.
 
-**Recommended identity:** a living-room party game about *confidence* and *family rivalry*, not encyclopedic knowledge. Players answer privately at a difficulty that fits their seat, then choose whether to boast. Comedy lives in overconfidence and in characters who cannot stand each other. Knowledge still wins; swagger only multiplies it. Any topic the table asks for becomes a cached, verified pack — never a live hallucination on the TV.
+**Recommended identity:** a living-room party game about *confidence* and *family rivalry*, not encyclopedic knowledge. Players answer privately from a pack mixed for the table, then choose whether to boast. Comedy lives in overconfidence and in characters who cannot stand each other. Knowledge still wins; swagger only multiplies it. Any topic the table asks for becomes a cached, verified pack — never a live hallucination on the TV.
 
 ---
 
@@ -23,18 +23,18 @@ One shared screen (TV / laptop / tablet browser) is the **stage**. Each player�
 
 These are not modes and not extras. They are the product.
 
-1. **Intergenerational challenges** — per-seat difficulty in the same round, scoring that does not automatically reward being older, family tables and intergenerational duels.
+1. **Intergenerational challenges** — scoring that does not automatically reward being older, fewer traps on a younger phone, and a topic pack that includes child-oriented stems as well as adult ones. Family tables and intergenerational duels.
 2. **Characters with personality and rivalries** — a comedy engine driven by gameplay events, not decorative avatars.
 3. **AI-powered unlimited topics** — “20 questions on Japanese cuisine, 1980s movies, and Portuguese history for ages 10–50” is a first-class command. Cache hits are instant. Misses start the party on a fallback pack and fill the catalogue in the background.
 
-The unique selling proposition is the *combination*: a room that laughs, a last-place player who can still steal the last round, a 10-year-old who can beat a 50-year-old on a fair scale, and a topic box that no boxed trivia set would print.
+The unique selling proposition is the *combination*: a room that laughs, a last-place player who can still steal the last round, a 10-year-old who can beat a 50-year-old on a fair scale (not by sitting out the adult paper), and a topic box that no boxed trivia set would print.
 
 AI remains a *content factory* for pillar 3, not a chatbot quizmaster mid-round. Characters remain scripted-first comedy for pillar 2, with a stable interface for later LLM garnish. Intergenerational play is a **dealer + scoring regime** for pillar 1, not a hidden easier exam.
 
 What we sell emotionally:
 
 - The shared-screen spectacle of Jackbox (characters, rivalries, reveal)
-- The knowledge spark of trivia, **pitched per seat**
+- The knowledge spark of trivia, **pitched for a mixed-age table**
 - The comeback chaos of Mario Party, as an *optional* layer
 - A character IP that is ours, not a vegetable gag stolen from Quiplash
 - A table that can type any topic and play it again next week, already verified
@@ -49,7 +49,7 @@ What we do **not** sell in v1 (unchanged):
 
 All originally listed modes (Classic, Category Challenge, Team, Family, Party, Survival, Cooperative) remain in the **product vision**. Depth is phased. The architecture does not assume they will never exist.
 
-What v1 **does** sell: one loop (Lock, Boast, Reveal) that already runs on per-seat variants, event-driven character comedy, and a topic-request command.
+What v1 **does** sell: one loop (Lock, Boast, Reveal) that already runs on mixed-band packs, option masks, event-driven character comedy, and a topic-request command.
 
 ---
 
@@ -78,18 +78,26 @@ What v1 **does** sell: one loop (Lock, Boast, Reveal) that already runs on per-s
 
 Classic, Category Challenge, Team, Family, Party, Survival, Cooperative is seven *depths*. Jackbox ships *one joke per box*. Kahoot is *one loop*. Mario Party is a board wrapping mini-games we cannot afford.
 
-**v1 still ships one loop.** Party events remain a toggle. The change in rev 2: that loop **already** deals per-seat variants, fires character events, and accepts a topic request. Family is not “clue tokens pretending to be fairness.” Clue tokens stay as an extra. Per-seat difficulty is the fairness model.
+**v1 still ships one loop.** Party events remain a toggle. Founder decisions (rev 3–4): the **question lives only on the host screen** (TV / “servidor”). Phones are controllers: coloured letters, no stem. That is Kahoot’s layout. It **forbids different question texts in the same round** — everyone can read the TV.
 
-### Main loop — “Lock, Boast, Reveal” (pillar-aware)
+Age fairness is **three levers together**, not one:
 
-1. Round deals a **fact cluster** (one topic beat). Each phone shows the variant for that seat’s profile: four shuffled answers. Timer 12–18s.
-2. **Host screen, mixed profiles:** topic art, timer, characters sweating, rivalry badges — *not* the exact stem (so the adult does not read the child’s paper). **Host screen, shared band:** classic TV question, as in rev 1.
-3. Players lock privately. Changing answers before lock is allowed; after lock it is not.
-4. **Boast window (3s):** any player who locked may tap Boast. A boast multiplies the round if correct and donates a consolation pot if wrong.
-5. Shared screen **family reveal:** correct/wrong per character, one or two banter cues, then the cluster’s facts shown together (“the child’s question was X; the adult’s was Y; both are sushi”). This is the intergenerational *teaching* moment, not a hidden exam.
-6. Scoring uses the regime for this round (shared vs intergenerational — see J).
+1. **Scoring** — kinder speed curve for younger seats on the same 10s clock; adults do not farm child-tagged rounds.
+2. **Options** — the child’s phone typically shows 3 letters, the adult’s 4.
+3. **Question mix** — a topic night (Japan, food, …) includes child-oriented stems *and* adult stems. One TV question per round. The night is not 8× Edo and not 8× “what colour is the flag”.
+
+Different stems in the *same* round (rev 2 model B) stay in the schema for a later optional mode.
+
+### Main loop — “Look up, tap, race”
+
+1. Host screen shows the question, the answer labels (A–D), characters, and a **10 second** timer. A 2s read beat may precede the clock so nobody starts while the sentence is still appearing.
+2. Phones show **only** the buttons that exist for that seat (adult 4, teen 3–4, child 3 by default). No question text. The child does not see the traps the adult sees.
+3. First valid tap locks. Server timestamps the lock. Duplicate taps ignored.
+4. Optional Boast: a second control on the phone (“Certeza”) that can be armed before lock — not a 3s window after, because 10s is already tight.
+5. Time up (or everyone locked): host **reveal** — correct letter, character reactions, order of correct locks (“1º, 2º…”), explanation of the fact. That reveal is what “family reveal” means in this layout: the table learns the answer together. It is not a second secret question.
+6. Speed points use server time and **profile curves** (see J). Kids are not on a longer wall clock — the TV has one timer — they get a kinder conversion of the same 10s.
 7. Every 4th round, if Party Mode is on, a Chaos card fires (see J).
-8. After N rounds (default 8), final showdown: last-place player chooses the last category. Winner is highest **normalized** score.
+8. After N rounds (default 8), last place picks the next category. Highest score wins.
 
 Wrong answers are never mocked by other players’ UI. Characters take the fall. Rival characters may roast *each other*.
 
@@ -102,14 +110,26 @@ Collected in the lobby, optional, privacy-conscious:
 - `age_band` optional (`child` | `teen` | `adult` | `senior`) — **never date of birth**. Session-scoped. Deleted with the room.
 - Host flag `kids_at_the_table` forces safety=`all-ages` and enables clue tokens.
 
-The dealer picks, for each seat, a variant in the cluster with `knowledge` nearest to that seat’s tier and `vocab` / `safety` compatible. If a cluster is missing a band, it is not dealt in intergenerational matches until the topic job fills the gap (fallback cluster is used instead).
+With the question on the TV, **one round = one stem for the whole table**. Fairness in that round is the option mask + the speed curve.
+
+Fairness **in the match** is a third lever, now mandatory: the pack for a topic (Japan, food, …) is a **mix of child-oriented and adult-oriented stems**, all still shown on the TV, all still one question at a time.
+
+Example night on Japan, 8 rounds, `kids_at_the_table`:
+
+- ~3 rounds tagged `band=child` (flag, animals, sushi-as-country)
+- ~3 rounds tagged `band=family` (readable by a 10-year-old, not trivial for a teen)
+- ~2 rounds tagged `band=adult` (Edo, prefectures) — kids still play, with 3 buttons and the kind curve
+
+Do not deal a child-impossible stem as the *only* flavour of a topic. Do not skip adult stems entirely or the grown-ups are bored. Adults who smash a child-tagged round do **not** farm it: if `seat.tier` is more than one band above `question.band`, speed bonus is halved (they still get the 100 for being right).
+
+Different stems **in the same round** stay out of the family default (incompatible with a shared TV question). They remain in the schema for a later mode.
 
 ### Match formats (enum from day one)
 
 | Format | v1 depth | Later depth |
 |--------|----------|-------------|
 | `free_for_all` | Yes | — |
-| `family_table` | Yes (per-seat variants + clues + family reveal) | Specialist category seats |
+| `family_table` | Yes (shared TV stem, option mask, child-oriented mix in the pack, generous child speed, clues) | Specialist category seats |
 | `intergenerational_duel` | Protocol + 1v1 scoring | Best-of series, handicap display |
 | `team` | Schema only | Full team UX |
 | Survival | Schema flag only | Maybe never — still feels mean |
@@ -121,8 +141,8 @@ Category draft in lobby (each player picks 1) remains. Topic request box is firs
 
 1. **Boast** — the signature. Knowledge × confidence.
 2. **Underdog pick** — last place always chooses the next category. Prevents steamrolls without random luck.
-3. **Clue tokens** — still two per younger seat in family_table; still visible; still cost 10% of that round’s potential. Complementary to variants, not a substitute.
-4. Later, not v1 UI: **Steal the Boast** (one player may spend a token to copy another’s boast if they share the *answer value* — in mixed variants, steal is only legal when both seats were dealt the same variant).
+3. **Clue tokens** — still two per younger seat in family_table; still visible; still cost 10% of that round’s potential. Complementary to the three fairness levers, not a substitute.
+4. Later, not v1 UI: **Steal the Boast** (one player may spend a token to copy another’s boast if they share the *answer value*).
 
 Do not add Double or Nothing, Time Freeze, Second Chance, Points Heist, *and* Mystery Round in the same build. That is a rules manual, not a party. Those remain *vision* power cards for a later expansion pack; the event bus can already name them.
 
@@ -135,11 +155,11 @@ Differentiators that survive contact with Kahoot / Trivial Pursuit / Jackbox:
 1. Private answers + public spectacle (Kahoot’s public leaderboard-as-shame is wrong for families).
 2. Boast as a skill-adjacent risk, not a power-up shop.
 3. Characters that fail *for* the player **and pick fights with each other**, so incorrect answers are entertainment.
-4. Mixed-age fairness as **the same fact cluster, different knowledge depth**, scored on a normalized scale — plus clue tokens. Not a secret easier exam, not “everyone reads the same adult stem.”
+4. Mixed-age fairness **on a shared TV question**: scoring + fewer traps + child-oriented questions in the same topic pack. Not a second secret exam in the same round (incompatible with “question only on the host”).
 5. On-demand topics as a *promise of coverage*, fulfilled from cache or asynchronously from a verified pipeline — not live hallucination.
-6. Family reveal: the TV teaches the table what the other generations were asked. That moment does not exist in Kahoot or Trivial Pursuit.
+6. Family reveal: the TV teaches the table the answer to *this* round together. Across a Japan night they still see sushi *and* Edo — just not at the same second.
 
-AI’s real unique capability, used correctly: **long-tail topic packs with difficulty variants** (“Japanese cuisine + 1980s movies + Portuguese history, ages 10–50”) that no boxed trivia set would print, generated as clusters, verified, cached, and reused.
+AI’s real unique capability, used correctly: **long-tail topic packs mixed by difficulty band** (“Japanese cuisine + 1980s movies + Portuguese history, ages 10–50”) that no boxed trivia set would print, generated as clusters, verified, cached, and reused.
 
 ---
 
@@ -183,7 +203,7 @@ Supabase/Firebase: useful if we wanted Auth + Postgres + Realtime as a bundle. W
 - Client sends: join, nickname, character, **seat_profile**, lock(answerId), boast, ping, **topic_request** (host).
 - Duplicate submissions: first valid lock wins; later locks for that round return `already_locked`.
 - Latency fairness: scoring uses **server receive time**, not client timestamp. Speed bonus uses coarse buckets (see J), not milliseconds, so 80ms of jitter does not decide the night.
-- Reconnect: `playerToken` in `sessionStorage`; rejoin same seat within 10 minutes (profile and assigned variant included).
+- Reconnect: `playerToken` in `sessionStorage`; rejoin same seat within 10 minutes (profile and option mask included).
 - Host recovery: host has `hostToken`. If host disconnects, room pauses 60s. If host returns, resume. **No host migration in v1.** Living-room games have one TV. Migration is a classroom feature.
 - 20+ players: different UX (no character spotlight, no boast animation per player). Do not contaminate the 8-player client with stadium layout. A second “crowd” presentation can be added later on the same protocol.
 
@@ -193,7 +213,7 @@ Room codes: 4 chars from a 20-character alphabet (no 0/O, 1/I/L) → 160k codes.
 
 ```
 RoomServer
-  ├── Dealer      (pillar 1: cluster → per-seat variants)
+  ├── Dealer      (pillar 1: topic pack mixed by band + option mask)
   ├── BanterEngine (pillar 2: GameEvent → BanterCue[])
   ├── TopicService (pillar 3: TopicRequest → coverage + jobs)
   ├── Scorekeeper  (regimes: shared | intergenerational)
@@ -222,7 +242,7 @@ TopicRequest
   questionCount: 20          // interpreted as 20 *clusters*, not 20 flat stems
   langs: ["pt-PT"] or ["pt-PT","en"]  // never treat pt-PT and pt-BR as one
   audience: { minAge: 10, maxAge: 50 }  // expands to required knowledge tiers
-  mixPolicy: "per_seat"      // family_table / duel; "shared" for classic
+  mixPolicy: "topic_mix"     // family_table: child + family + adult bands in the pack; "shared" for classic; "per_seat" later mode
 ```
 
 Coverage checker: for each topic × required tier × lang, count playable variants. If the table can be dealt **now**, play. If gaps exist, deal the best mix from cache + fallback clusters **and** enqueue jobs only for the missing (topic, lang, tier) tuples. Coalesce identical jobs. The 1,000th Japanese-cuisine night hits cache and costs ~€0.
@@ -236,7 +256,7 @@ Parse topics / langs / audience / count
         |
 Coverage report per (topic, lang, knowledge_tier)
         |
-Enough verified *clusters* with required variants?
+Enough verified *clusters* across child / family / adult bands?
         |
 YES -> Deal Map<playerId, questionId>, start
         |
@@ -372,54 +392,62 @@ Embeddings/pgvector: **not in MVP.** Lexical dedupe + tags get us through thousa
 
 ## H. Age-adaptive gameplay (pillar 1 — mandatory)
 
-Intergenerational play is a core requirement. Naive implementations still fail. Two traps:
+Intergenerational play is a core requirement. Naive implementations still fail. Three traps:
 
-1. **The same adult stem for everyone** — a 10-year-old is not competing, they are spectating.
-2. **Unrelated easy/hard questions in one round** — the child notices the fake test; scores mean nothing; the TV cannot reveal a shared story.
+1. **The same adult stem for the whole night** — a 10-year-old is not competing, they are spectating. Fewer buttons do not make “Edo period nigiri” a child question.
+2. **Only easy child stems all night** — the grown-ups are bored; the child never hears the interesting fact.
+3. **Two different stems in one round on a shared TV** — the child can read the adult question. Forbidden in the family default.
 
-**Required design:** same **fact cluster**, then one or both of these levers, **normalized scoring**, optional **clue tokens**, privacy-conscious profiles.
+**Required design:** one TV stem per round, then **all three levers**: scoring, option mask, and a **topic pack mixed by band**. Optional clue tokens. Privacy-conscious profiles.
 
-Two levers, not one. The dealer picks per cluster:
+| Lever | What happens | When it works | When it fails |
+|-------|--------------|---------------|---------------|
+| **1. Scoring** | Same 10s clock. Child divisor 14s, adult 10s. If `seat.band` is more than one step above `question.band`, speed bonus is halved (adults still get 100 for being right on a child question; they do not farm it). | Mixed ages racing the same paper. | Paying 1st vs 2nd on 40ms of Wi-Fi. |
+| **2. Options** | Child phone typically 3 letters, adult 4. Default is **3, not 2**: two is a coin flip. | The fact is already in a child’s knowledge, *or* the extra trap is noise on a harder stem. | Using 3 options as a substitute when the stem itself is adult knowledge *and* the pack has no child-oriented rounds. |
+| **3. Question mix** | The Japan pack deals child-oriented stems (flag, sushi-as-country) *and* adult stems (Edo). Everyone plays every round. | The night has moments the child owns and moments the adult owns. | 8× the same difficulty. Unrelated trivia in the *same* round (two games on one TV). |
 
-| Lever | What the child sees | When it works | When it fails |
-|-------|---------------------|---------------|---------------|
-| **A. Same stem, fewer options** | The same sentence as the adult, with 3 answers (one trap removed). 2 answers only for the youngest seats. | The fact is already in a child’s knowledge (“capital of Portugal”, “sushi → Japan”). The TV can show the question. | The stem itself is adult knowledge (“Edo period nigiri”). Two options still require knowing Edo. Guessing luck: 2 options ≈ a coin flip. |
-| **B. Same fact, different stem** | An easier *question* about the same fact. | The adult fact is real expertise. | If the two stems are unrelated trivia, the table is playing two games. Forbidden. |
+Founder request (scoring **and** presented options **and** child-oriented questions) is **accepted as the family default**. Clue tokens remain a manual extra on top.
 
-Founder suggestion (fewer options) is **accepted as lever A**, not as the only tool. Default child paper is **3 options**, not 2: 2 is a coin flip and makes a guessing child beat a thinking adult too often. Clue tokens remain a manual extra on top of A.
+Same-round different stems (old lever B: sushi country for the child, Edo for the adult, *simultaneously*) stay in `dealRound` → `Map<playerId, questionId>` for a later mode. They need the question on the phone. That is not v1 family_table.
 
 The 6–8 / 9–12 / 13–17 / adult split remains too sharp as a *data collection* scheme. Keep it as *content tags* if authors want it. The seat control is coarser:
 
 - Do not collect date of birth.
 - Lobby: Fun / Curious / Know-it-all → `knowledge_tier` 2 / 3 / 5. Host may pin a seat to child / teen / adult / senior **band** without storing an age number.
-- Host toggle **Kids at the table** → `safety=all-ages`, clue tokens on.
-- Content tags: `vocab` (simple/standard), `knowledge` (1–5), `safety` (all-ages / teen / adult-humour off by default).
+- Host toggle **Kids at the table** → `safety=all-ages`, clue tokens on, pack mix ~3 child / 3 family / 2 adult in an 8-round Japan night.
+- Content tags: `vocab` (simple/standard), `knowledge` (1–5), `band` (`child` \| `family` \| `adult`), `safety` (all-ages / teen / adult-humour off by default).
 
-Simplifying language ≠ easier question. “Which Edo period development produced modern nigiri?” translated into short words is still an adult question. The child variant must change the **knowledge required**, not just the words.
+Simplifying language ≠ easier question. “Which Edo period development produced modern nigiri?” translated into short words is still an adult question. A child-oriented round must change the **knowledge required**, not just the words.
 
 ### Fairness toolkit (all kept; none is “the only trick”)
 
 | Approach | Role in Bravata |
 |----------|-----------------|
-| Unrelated facts per age, same round | **Rejected** — incomparable, feels like cheating |
+| Unrelated facts per age, **same round** | **Rejected** — incomparable, and the TV would leak the adult paper |
 | Same fact, easier wording only | Accessibility (`vocab=simple`), not the handicap |
-| **Same cluster, different knowledge depth** | **Mandatory dealer path** for family_table and duel |
-| **Normalized 100 for correct-at-assigned-tier** | **Mandatory scoring regime** for those formats |
+| **Topic pack mixed by band** | **Mandatory** for `family_table` when `kids_at_the_table` |
+| **Same stem, fewer options** | **Mandatory** child paper (default 3) |
+| **Normalized 100 + kind speed curve** | **Mandatory** scoring; adults cannot farm child-tagged rounds |
+| Same cluster, different stem, same round | Schema kept; later mode; not the family default |
 | Clue tokens for younger seats | **Kept** — extra, visible, costs 10% |
 | Specialist seats: child picks 2 categories | **Kept** as lobby draft |
 | Separate “table star” overlay | Optional cooperative flavour on family_table |
-| Play-up bonus | Seat may opt into a harder variant; correct = published extra |
+| Play-up bonus | Seat may opt into a harder *round* later; not v1 UI |
 
-### Worked example (Japanese cuisine cluster)
+### Worked example (one Japan night, four TV rounds)
 
-- Child (tier 2): “Com que país se associa tradicionalmente o sushi?”
-- Teen (tier 3): “Que ingrediente se usa para temperar o arroz de sushi?”
-- Adult (tier 5): “Que período histórico está ligado ao nigiri moderno em Edo?”
-- After lock, TV shows all three stems and one explanation. The child did not get a fake test; they got the on-ramp to the adult fact. The adult did not get free points for being older.
+Everyone looks at the same screen. Phones are letters.
+
+1. **Child band** — “A bandeira do Japão tem um círculo de que cor?” Vermelho / Azul / Verde / Amarelo. Child phone: three letters.
+2. **Child band** — “Com que país se associa tradicionalmente o sushi?” Japão / China / Coreia do Sul / Tailândia.
+3. **Family band** — “Qual é a capital do Japão?” Tóquio / Quioto / Osaka / Nagóia.
+4. **Adult band** — “Que antigo nome de Tóquio está ligado ao nigiri moderno?” Edo / Meiji / Nara / Heian. Kids still play: three buttons, kind curve. Adults who smash rounds 1–2 get 100 + half speed bonus.
+
+Family reveal after each round is the letter, lock order, and one-line explanation of *that* stem — not a second exam.
 
 ### Intergenerational duel
 
-Format `intergenerational_duel`: two seats, possibly extreme tier gap (grandchild vs grandparent). Same cluster dealer. Score is first to N **normalized** rounds, not raw difficulty points. Boast still works. Banter engine treats the pair as a rivalry from round 1.
+Format `intergenerational_duel`: two seats, possibly extreme tier gap (grandchild vs grandparent). Same TV stem, same three levers, score is first to N **normalized** rounds. Boast still works. Banter engine treats the pair as a rivalry from round 1.
 
 Age information stays optional and session-scoped. Deleted with the room.
 
@@ -492,53 +520,53 @@ Humour rules: we roast the *character*, never the player’s intelligence. No �
 
 ## J. Scoring and party mechanics
 
-Design goals: correct > fast; comebacks possible; kids not auto-losers; steamrolls interrupted; **a correct answer at your assigned tier is comparable to anyone else’s correct answer at theirs.**
+Founder decisions (rev 3): **10 seconds** on a shared TV clock; **who locks first matters**, Kahoot-style; younger profiles are **more generous** on the *same* clock.
 
-Two regimes, one `Scorekeeper`. The round record stores `regime` so we never mix them by accident.
+Design goals: correct still beats a fast wrong; a child who reads slower is not automatically last; network jitter of 80ms does not decide the night; steamrolls interrupted.
 
-### Regime A — shared question (classic / same-band)
+### Clock
 
-Let `D` = difficulty 1–5.  
-Let `base = 100 + 20*(D-1)` → 100, 120, 140, 160, 180.
+- Answer window: **10.0s** after a 2s read beat (question visible, buttons dead). One clock for the table.
+- We do **not** give children extra wall-clock. That would desync the TV. Generosity is in options + the speed *curve* + which stems the pack dealt.
+- Lock time = server receive time minus round start. Client timestamps ignored.
 
-This is the original formula. Adults in a adults-only night still get more for harder shared stems.
+10s is aggressive for an 8-year-old reading a sentence on a TV and then finding a button. The 2s read beat is the mitigation. If playtests show kids still missing the window, raise the shared clock to 12s for `kids_at_the_table` — still one clock.
 
-### Regime B — intergenerational (family_table / duel) — mandatory for pillar 1
+### Formula (family default = shared stem)
 
-Assigned variant difficulty does **not** inflate the base. If it did, grandparents would win by existing.
+Wrong: 0. No negative points.
 
-- Correct at assigned tier: `base = 100`
-- Correct at assigned+1 (play-up): `base = 120`
-- Correct at assigned+2 or more: `base = 140`
-- Wrong: `0`
+Correct: `score = 100 + speedBonus`, then Boast multiplier.
 
-The TV may still *display* the variant’s D as flavour (“pergunta de nível 5”) without paying it out as raw points.
+Kahoot pays a large fraction of the round for being first. We copy the *feeling*, not the millisecond. `speedBonus` uses a **profile divisor** so the same tap time is worth more for a child:
 
-### Speed, streak, Boast (both regimes)
+`speedBonus = round(100 * max(0, 1 - t / divisor))`
 
-Speed uses **server buckets**, not raw ms:
+| Seat | divisor | At 3.0s | At 7.0s | At 10s |
+|------|---------|---------|---------|--------|
+| Adult | 10s | 70 | 30 | 0 |
+| Teen | 12s | 75 | 42 | 17 |
+| Child | 14s | 79 | 50 | 29 |
 
-- Locked in first third of the timer: `speed = 0.25 * base`
-- Second third: `speed = 0.10 * base`
-- Last third: `0`
+Rank among **correct** locks is displayed (1º, 2º…) but the points come from `t`, not from “-1st place = 500”. Two people locking 0.2s apart get almost the same bonus; a child locking at 7s still beats an adult locking at 7s.
 
-Streak: +15% of base at 3, +25% at 5. Resets on wrong. Caps so a god-streak cannot exceed ~1.5× a careful player over 8 rounds.
+**Anti-farm:** if the seat’s band is more than one step above the question’s band (adult on a `child` round), `speedBonus` is halved after the curve. Correct is still 100. Adults do not turn “what colour is the Japanese flag” into a Kahoot jackpot. Teen on a child round is only one step above — full curve.
 
-Boast: if correct, `×1.5` on (base+speed). If wrong, score 0 this round **and** 20% of that round’s base is moved into a **table pot** awarded to whoever is in last place at round end (if last place was the boaster, pot goes to second-last). This makes failed swagger entertaining and funds comebacks.
+Streak: +15% of (100+speed) at 3, +25% at 5, capped.
 
-Clue token: −10% of that round’s potential if used.
+Boast: if correct, `×1.5` on that round. If wrong, 0 and 20% of 100 goes to the last-place pot.
 
-Wrong without boast: 0. No negative points. Negative scores feel like school.
+Clue token: −10% if used.
 
-Underdog: last place after odd-numbered rounds picks the next category (no extra points). This is the anti-dominate valve, not a luck star.
+Underdog category pick after odd rounds: kept.
 
-### Why not the brief’s example (100 + 30 speed + 50 streak)
+### Why not raw Kahoot milliseconds
 
-Flat bonuses make speed as valuable as being right on hard questions, and make streaks snowball. Multipliers on a modest base keep knowledge primary.
+School Wi-Fi and 4G in the same room. A child looking from TV to phone. If we pay 1st vs 2nd on 40ms, we are scoring radios, not knowledge. The curve above still rewards “answered early in the 10s” strongly — at t=1s an adult gets 190 total, at t=9s they get 110.
 
-### Why not “harder question = more points” in a mixed-age match
+### Why not “harder question = more points” on this layout
 
-That is the original trap. Balancing *by* difficulty here means **normalising**, not paying adults a surplus. Regime A still exists for same-band nights so difficulty remains meaningful when everyone sat the same paper.
+There is only one stem on the TV. Difficulty of *this round’s paper* is the option mask, not a second question. Difficulty of *the night* is the mix of bands the dealer put in the pack. Adults do not earn a surplus for seeing four traps, and they do not earn a surplus for being older on a child-tagged stem.
 
 ### Chaos cards (Party Mode off by default)
 
@@ -599,13 +627,13 @@ Playable in a living room with 3–8 people of mixed ages, in pt-PT, in under 60
 - QR + room code
 - Nickname + 6 characters
 - Seat profile (Fun / Curious / Know-it-all + optional band)
-- Formats: `free_for_all`, `family_table` (per-seat variants + family reveal + clue tokens)
+- Formats: `free_for_all`, `family_table` (topic mix + option mask + family reveal + clue tokens)
 - 8-round match, 4-choice questions, Boast, underdog category pick
-- Scorekeeper regimes A and B
+- Scorekeeper: normalized 100 + profile speed curve + anti-farm on child-tagged rounds
 - Event log + BanterEngine with scripted lines (correct, wrong, boast_ok, boast_fail, last_place) and at least one canonical rivalry pair on TV
 - Topic request box in the lobby: coverage check + fallback + row in `generation_jobs` (the worker may still be the offline operator script in v1)
 - Server-authoritative score + live board
-- Seed catalogue: ≥400 hand-reviewed **variants**, pt-PT, as ≥150 clusters with **at least two difficulties** each, mixed categories, all-ages
+- Seed catalogue: ≥400 hand-reviewed questions, pt-PT, as ≥150 clusters tagged `child` / `family` / `adult`, mixed categories, all-ages
 - Report-a-question button
 
 **In (architecture only — empty or stubbed, no redesign later):**
@@ -633,12 +661,13 @@ Playable in a living room with 3–8 people of mixed ages, in pt-PT, in under 60
 **Acceptance (adds pillar checks):**
 
 - Mixed-age family finishes a match without a rules explanation longer than 30 seconds
-- A child seat and an adult seat in `family_table` receive **different variants of the same cluster**; family reveal shows both
-- Normalized scores: two correct answers at assigned tiers are equal before speed/boast
+- A `kids_at_the_table` Japan pack deals **child-oriented and adult-oriented stems** in the same match; one TV stem per round
+- A child phone shows fewer options than the adult phone on the same stem
+- Normalized scores: two correct answers are 100 before speed/boast; adults do not farm child-tagged speed bonuses
 - A failed Boast plays a character reaction that makes the table laugh (qualitative playtest, not a unit test)
 - Topic request for a missing mix enqueues a job and **still starts** on fallback within the 60s join
 - Topic request for a cached mix deals without calling a model
-- Disconnecting a phone and reopening the QR restores the seat, profile, and current variant
+- Disconnecting a phone and reopening the QR restores the seat, profile, and option mask
 - Two simultaneous rooms on one server do not leak state, events, or jobs
 - No API keys in client bundles
 - Lighthouse accessibility on controller: tap targets ≥44px, letters on answers, banter subtitled
@@ -651,9 +680,9 @@ Effort is **person-days of focused build**, not calendar weeks. Pillars are in t
 
 | Phase | Objective | Days | Depends on | Exit |
 |-------|-----------|------|------------|------|
-| 0. Fun proof | Table playtest: Boast **and** two difficulties of the same fact, family reveal out loud | 0.5 | Nothing | Mixed-age table asks for round 2 |
+| 0. Fun proof | Table playtest: one Japan topic, child-oriented **and** adult stems, 3 vs 4 buttons, family reveal out loud | 0.5 | Nothing | Mixed-age table asks for round 2 |
 | 1. Vertical slice | One room, join, `dealRound` map (even if one cluster / two seats), lock, reveal, score, one `GameEvent` | 4–6 | Phase 0 yes | Demoable on homelab; payload already per-seat |
-| 2. MVP match | 8 rounds, boast, board, reconnect, seat profiles, regime A+B, seed clusters | 8–12 | Phase 1 | Family night with two age bands |
+| 2. MVP match | 8 rounds, boast, board, reconnect, seat profiles, topic mix + option mask, seed clusters | 8–12 | Phase 1 | Family night with two age bands |
 | 3. Comedy + party | BanterEngine table, canonical rivalry, 4 chaos cards, clue tokens, sound, family reveal UI | 8–12 | Phase 2 | People laugh when they are wrong |
 | 4. Content ops | Admin review UI, reports, pack importer, Wikidata templates **as clusters + variants** | 6–10 | Phase 2 | Catalogue grows without engineers |
 | 5. Topic command | Lobby topic box, coverage_cache, job table, fallback copy, operator worker | 4–6 | Phase 4 | Request never blocks join |
@@ -741,8 +770,8 @@ Development cash cost aside from founder time: domain ~€15/year, optional TLS 
 | Steamroll | Gameplay | Underdog category + failed-boast pot |
 | Founder-as-SRE | Financial | Hybrid: homelab until outsiders play |
 | Trivia is a dead genre without a social hook | Product | Phase 0 playtest gate |
-| Mixed-age match feels like two games at once | Gameplay | Same cluster + family reveal; never unrelated stems |
-| Adults still win because “harder = more points” | Gameplay | Regime B normalised 100 |
+| Mixed-age match feels like two games at once | Gameplay | One TV stem per round; mix bands across the night, never two stems at once |
+| Adults still win because they smash the child rounds on speed | Gameplay | Halve speed bonus when seat band ≫ question band |
 | Banter LLM says something unsafe to a child | Safety | Scripted table in v1; later LLM is filtered, never on the question |
 | Topic request over-promises instant 20 verified clusters | Product | Copy + fallback; jobs fill cache |
 | Cluster variants drift off the same fact | Content | Same-fact critic; human review |
@@ -755,7 +784,7 @@ Development cash cost aside from founder time: domain ~€15/year, optional TLS 
 **Do not generate the app scaffold yet.** The architecture is now specified so Phase 1 will not paint us into a single-question-id corner.
 
 1. Agree working title (Bravata vs alternative).
-2. Run a 20-minute living-room playtest with **8 fact clusters × two difficulties**, Boast on honour, and a spoken family reveal. Include at least one child and one adult. If nobody asks for another round, the digital work will not save it.
+2. Run a 20-minute living-room playtest with **one topic (Japan) mixed by band**, Boast on honour, and a spoken family reveal. Include at least one child and one adult. If nobody asks for another round, the digital work will not save it.
 3. Only then: Phase 1 vertical slice on the homelab — host page, controller page, one Node `ws` room, `dealRound` map, 20 seeded **clusters**, lock + boast + score + one character event.
 
 That slice is the simplest prototype that proves the concept is fun *as software* **without throwing away the three pillars**.
@@ -764,14 +793,20 @@ That slice is the simplest prototype that proves the concept is fun *as software
 
 ## Q. Questions that actually change the architecture
 
-Pillars 1–3 are decided. These still alter code:
+**Decided (rev 3–4):**
 
-1. Is the first audience **your household + friends** or **schools/events**? (8 vs 20, accounts, tone.)
-2. Must v1 be public on the internet, or homelab-only?
-3. Is **pt-PT first** with English later, or dual from day one on the seed? (Dual doubles cluster authoring.)
-4. Confirm: no native apps in v1?
-5. Confirm: Party chaos off-by-default?
-6. For mixed-age nights, confirm the **family reveal** (TV shows every generation’s stem after lock). The alternative — never showing the adult stem to the child — is more “fair exam” and less “family game.” I recommend the reveal.
+- First audience: **household** (casa), not schools/events in v1.
+- v1 hosting: **homelab only**.
+- Seed language: **pt-PT only** (English later, never treat pt-BR as the same).
+- Question text: **host screen only**. Phones are answer buttons.
+- Timer: **10s** + speed order, with a kinder curve for child/teen seats.
+- Age fairness: **scoring + presented options + child-oriented questions in the topic mix**. One shared TV stem per round.
+- Family reveal (this layout): after time-up, TV shows the correct letter, who was 1º/2º, and a one-line explanation. Not a second question.
+
+**Still open:**
+
+1. Confirm phones show **no words at all** (only A/B/C/D colours), vs short labels copied from the TV. Kahoot copies the labels onto the phone too — easier for kids who look down. I recommend **letters + colours matching the TV**, not a blank grid.
+2. Chaos cards off by default?
 
 ---
 
@@ -782,8 +817,8 @@ Pillars 1–3 are decided. These still alter code:
 3. **Fun when wrong:** failed Boast is the best TV moment; characters eat the shame; pot funds the loser.
 4. **AI that boxed trivia cannot:** long-tail packs overnight, not a chatbot quizmaster mid-round.
 5. **Viral:** screenshot of Dona Certeza exploding after a failed Boast; not a leaderboard graphic.
-6. **Kids vs adults:** same *cluster*, different knowledge depth, normalized points, clue tokens, specialist categories, family reveal — never a hidden unrelated exam, never the same adult stem for everyone.
+6. **Kids vs adults:** scoring + fewer options + child-oriented stems in the same topic pack. Never a hidden unrelated exam in the same round, never an all-adult night when kids are at the table.
 7. **Biggest tech risks:** realtime on bad Wi-Fi; iOS PWA; grounded generation quality; same-fact drift across variants.
 8. **Biggest product risks:** clone-of-Jackbox; AI brand over-promise (“any topic in 5 seconds, verified”); two games at once on one TV.
 9. **Deliberately skip in first playable depth:** native apps, 20 players, host migration, vector DB, seven modes at full UX, live LLM on the clock or on every banter line, Unity, accounts, payments.
-10. **Simplest prototype:** eight **clusters** × two difficulties, one laptop, phones on a static page with four buttons, Boast shouted out loud, reveal both stems. If that is fun, we build it.
+10. **Simplest prototype:** one Japan pack, four TV stems (child / child / family / adult), phones as coloured letters (3 vs 4), Boast shouted out loud, reveal the letter. If that is fun, we build it.

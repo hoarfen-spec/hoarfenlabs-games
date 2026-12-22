@@ -3,452 +3,516 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bravata — playtest de justiça</title>
+  <title>Bravata — playtest 10s</title>
   <style>
     :root {
-      --bg: #111318;
-      --fg: #f4f1ea;
-      --muted: #b7b3a9;
-      --line: #3a3d46;
-      --accent: #e8c36a;
-      --ok: #8fbf8a;
-      --bad: #d98980;
-      --card: #1c1f27;
+      --bg: #12141c;
+      --fg: #f3efe6;
+      --muted: #a8a49a;
+      --line: #3d424f;
+      --card: #1c2030;
+      --a: #c45c58;
+      --b: #3d7bb8;
+      --c: #d4a03c;
+      --d: #3d9a6a;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: Georgia, "Times New Roman", serif;
+      font-family: system-ui, sans-serif;
       background: var(--bg);
       color: var(--fg);
-      line-height: 1.45;
+      line-height: 1.4;
     }
-    main { max-width: 52rem; margin: 0 auto; padding: 1.25rem; }
-    h1, h2, h3 { font-family: system-ui, sans-serif; font-weight: 650; letter-spacing: -0.02em; }
-    h1 { font-size: 1.6rem; margin: 0 0 0.5rem; }
-    p, li { font-family: system-ui, sans-serif; }
+    main { max-width: 56rem; margin: 0 auto; padding: 1rem; }
+    h1 { font-size: 1.7rem; margin: 0.3rem 0 0.8rem; }
+    h2 { font-size: 1.1rem; }
     .muted { color: var(--muted); }
-    .row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.75rem 0; }
+    .row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0; }
     button {
       font: inherit;
-      font-family: system-ui, sans-serif;
-      padding: 0.85rem 1rem;
+      padding: 0.8rem 1rem;
       min-height: 44px;
       border: 1px solid var(--line);
       background: var(--card);
       color: var(--fg);
-      border-radius: 0.4rem;
+      border-radius: 0.45rem;
       cursor: pointer;
-      text-align: left;
     }
-    button.primary { background: var(--accent); color: #1a1408; border-color: var(--accent); font-weight: 650; }
-    button.choice { width: 100%; }
-    button.choice[aria-pressed="true"] { outline: 2px solid var(--accent); }
-    button.correct { border-color: var(--ok); }
-    button.wrong { border-color: var(--bad); }
+    button.primary { background: #e8c36a; color: #1a1408; border-color: #e8c36a; font-weight: 650; }
+    .pad {
+      display: grid;
+      gap: 0.6rem;
+      grid-template-columns: 1fr 1fr;
+    }
+    .pad button {
+      min-height: 22vw;
+      max-height: 9rem;
+      font-size: 2rem;
+      font-weight: 750;
+      border: 0;
+      color: #fff;
+    }
+    .pad button:disabled { opacity: 0.45; }
+    .col-a { background: var(--a); }
+    .col-b { background: var(--b); }
+    .col-c { background: var(--c); }
+    .col-d { background: var(--d); }
+    .clock {
+      font-size: 4rem;
+      font-variant-numeric: tabular-nums;
+      font-weight: 750;
+      margin: 0.4rem 0;
+    }
+    .stem {
+      font-size: 1.55rem;
+      font-weight: 650;
+      margin: 0.4rem 0 1rem;
+    }
+    .labels { display: grid; gap: 0.35rem; }
+    .labels div {
+      padding: 0.45rem 0.7rem;
+      border-radius: 0.35rem;
+      color: #fff;
+      font-weight: 650;
+    }
     .card {
       background: var(--card);
       border: 1px solid var(--line);
       border-radius: 0.5rem;
-      padding: 1rem;
-      margin: 0.75rem 0;
+      padding: 0.9rem;
+      margin: 0.6rem 0;
     }
-    .topic {
-      font-family: system-ui, sans-serif;
-      font-size: 0.85rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--accent);
-    }
-    .grid2 { display: grid; grid-template-columns: 1fr; gap: 0.75rem; }
-    @media (min-width: 800px) {
-      .grid2 { grid-template-columns: 1fr 1fr; }
-    }
-    .tag {
+    .ok { color: #8fbf8a; }
+    .bad { color: #d98980; }
+    .band {
       display: inline-block;
-      font-family: system-ui, sans-serif;
       font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
       border: 1px solid var(--line);
-      padding: 0.15rem 0.4rem;
-      border-radius: 0.25rem;
-      margin-right: 0.35rem;
+      color: var(--muted);
     }
+    .band-child { border-color: #3d9a6a; color: #8fbf8a; }
+    .band-family { border-color: #d4a03c; color: #e8c36a; }
+    .band-adult { border-color: #c45c58; color: #d98980; }
   </style>
 </head>
 <body>
   <main id="app"></main>
   <script>
+    const COLORS = ["a", "b", "c", "d"];
+    const LETTERS = ["A", "B", "C", "D"];
+    const DIVISOR = { child: 14, teen: 12, adult: 10 };
+    const BAND_RANK = { child: 0, family: 1, adult: 2 };
+    const SEAT_RANK = { child: 0, teen: 1, adult: 2 };
+    const BAND_LABEL = { child: "Pergunta de criança", family: "Pergunta de família", adult: "Pergunta de adulto" };
+    const READ_MS = 2000;
+    const ANSWER_MS = 10000;
+    const MASK = { child: [0, 1, 2], teen: [0, 1, 2, 3], adult: [0, 1, 2, 3] };
+
     const ROUNDS = [
       {
-        id: 1,
-        model: "A",
-        modelLabel: "Modelo A — a mesma frase, menos opções para o miúdo",
-        topic: "Comida · sushi",
-        fact: "O sushi, na forma que a maior parte das pessoas conhece, associa-se ao Japão.",
-        why: "O facto cabe numa criança. Aqui a tua ideia chega: mesma pergunta no ecrã, o miúdo não vê as armadilhas todas.",
-        tvQuestion: "Com que país se associa tradicionalmente o sushi?",
-        seats: {
-          child: {
-            prompt: "Com que país se associa tradicionalmente o sushi?",
-            options: ["Japão", "China"],
-            correct: 0,
-            note: "2 opções (moeda ao ar se fores a adivinhar)."
-          },
-          teen: {
-            prompt: "Com que país se associa tradicionalmente o sushi?",
-            options: ["Japão", "China", "Coreia do Sul"],
-            correct: 0,
-            note: "3 opções — o compromisso que eu recomendo."
-          },
-          adult: {
-            prompt: "Com que país se associa tradicionalmente o sushi?",
-            options: ["Japão", "China", "Coreia do Sul", "Tailândia"],
-            correct: 0,
-            note: "4 opções."
-          }
-        }
+        topic: "Japão",
+        band: "child",
+        stem: "A bandeira do Japão tem um círculo de que cor?",
+        options: ["Vermelho", "Azul", "Verde", "Amarelo"],
+        correct: 0,
+        explain: "A bandeira do Japão é branca com um círculo vermelho no centro — o sol nascente.",
+        mask: MASK
       },
       {
-        id: 2,
-        model: "A",
-        modelLabel: "Modelo A outra vez — capital, todos sabem o facto",
-        topic: "Geografia · Portugal",
-        fact: "Lisboa é a capital de Portugal.",
-        why: "Quando o conhecimento é comum, não precisamos de outra pergunta. Menos opções só tira ruído.",
-        tvQuestion: "Qual é a capital de Portugal?",
-        seats: {
-          child: {
-            prompt: "Qual é a capital de Portugal?",
-            options: ["Lisboa", "Porto", "Coimbra"],
-            correct: 0,
-            note: "3 opções."
-          },
-          teen: {
-            prompt: "Qual é a capital de Portugal?",
-            options: ["Lisboa", "Porto", "Coimbra", "Braga"],
-            correct: 0,
-            note: "4 opções."
-          },
-          adult: {
-            prompt: "Qual é a capital de Portugal?",
-            options: ["Lisboa", "Porto", "Coimbra", "Braga"],
-            correct: 0,
-            note: "4 opções."
-          }
-        }
+        topic: "Japão",
+        band: "child",
+        stem: "Com que país se associa tradicionalmente o sushi?",
+        options: ["Japão", "China", "Coreia do Sul", "Tailândia"],
+        correct: 0,
+        explain: "O sushi, na forma que a maior parte das pessoas conhece, associa-se ao Japão.",
+        mask: MASK
       },
       {
-        id: 3,
-        model: "B",
-        modelLabel: "Modelo B — o mesmo facto, pergunta mais funda para o adulto",
-        topic: "Comida · sushi (outra vez)",
-        fact: "O nigiri moderno, com peixe cru sobre arroz, popularizou-se em Edo (a Tóquio de hoje) no século XIX.",
-        why: "Aqui menos opções NÃO chega. «Período Edo» com duas hipóteses continua a ser pergunta de adulto. A criança precisa de outra frase sobre o mesmo facto.",
-        tvQuestion: "Ronda sobre a origem do sushi — cada telemóvel tem a sua frase.",
-        seats: {
-          child: {
-            prompt: "Com que país se associa tradicionalmente o sushi?",
-            options: ["Japão", "China", "Itália"],
-            correct: 0,
-            note: "Conhecimento: o país."
-          },
-          teen: {
-            prompt: "Que ingrediente se usa tradicionalmente para temperar o arroz de sushi?",
-            options: ["Vinagre de arroz", "Molho de soja", "Açúcar mascavado", "Gengibre em pó"],
-            correct: 0,
-            note: "Conhecimento: o tempero."
-          },
-          adult: {
-            prompt: "O nigiri moderno popularizou-se sobretudo em que cidade/período?",
-            options: ["Edo, século XIX", "Quioto, século XVI", "Osaca, pós-guerra", "Hokkaido, anos 1970"],
-            correct: 0,
-            note: "Conhecimento: Edo."
-          }
-        }
+        topic: "Japão",
+        band: "family",
+        stem: "Qual é a capital do Japão?",
+        options: ["Tóquio", "Quioto", "Osaka", "Nagóia"],
+        correct: 0,
+        explain: "Tóquio é a capital. Quioto foi capital durante séculos; Osaka e Nagóia são outras cidades grandes.",
+        mask: MASK
       },
       {
-        id: 4,
-        model: "B",
-        modelLabel: "Modelo B — cinema dos anos 80, o mesmo filme",
-        topic: "Cinema · Blade Runner (1982)",
-        fact: "Blade Runner (1982), realizado por Ridley Scott, é um filme de ficção científica dos anos 80.",
-        why: "A criança não precisa de saber o nome do realizador. O adulto sim. São a mesma ronda: o filme.",
-        tvQuestion: "Ronda sobre um filme de ficção científica de 1982 — cada um no seu telemóvel.",
-        seats: {
-          child: {
-            prompt: "Blade Runner é um filme de ficção científica famoso. Foi feito principalmente em que década?",
-            options: ["Anos 80", "Anos 2000", "Anos 50"],
-            correct: 0,
-            note: "A década."
-          },
-          teen: {
-            prompt: "Quem realizou Blade Runner (1982)?",
-            options: ["Ridley Scott", "Steven Spielberg", "George Lucas", "James Cameron"],
-            correct: 0,
-            note: "O realizador."
-          },
-          adult: {
-            prompt: "Blade Runner (1982) foi realizado por Ridley Scott. Qual destes livros inspirou o filme?",
-            options: [
-              "Do Androids Dream of Electric Sheep?, de Philip K. Dick",
-              "Neuromancer, de William Gibson",
-              "2001: Odisseia no Espaço, de Arthur C. Clarke",
-              "Fahrenheit 451, de Ray Bradbury"
-            ],
-            correct: 0,
-            note: "A origem literária."
-          }
-        }
+        topic: "Japão",
+        band: "adult",
+        stem: "Que antigo nome de Tóquio está ligado ao nigiri moderno?",
+        options: ["Edo", "Meiji", "Nara", "Heian"],
+        correct: 0,
+        explain: "Edo era o nome de Tóquio. O nigiri que se come hoje liga-se a essa cidade no século XIX.",
+        mask: MASK
       }
-    ];
-
-    const SEATS = [
-      { id: "child", label: "Miúdo / a jogar fácil" },
-      { id: "teen", label: "Adolescente" },
-      { id: "adult", label: "Adulto" }
     ];
 
     const state = {
       view: "home",
       seat: "adult",
       round: 0,
+      phase: "idle",
       picked: null,
-      revealed: false,
-      votes: { aJust: 0, bJust: 0, aFun: 0, bFun: 0 }
+      lockAt: null,
+      startedAt: null,
+      now: 0,
+      logs: []
     };
+    let tick = null;
 
     const app = document.getElementById("app");
+    const bus = ("BroadcastChannel" in window) ? new BroadcastChannel("bravata-playtest") : null;
+    if (bus) bus.onmessage = (ev) => {
+      const m = ev.data;
+      if (m.type === "start" && state.view === "phone") startRound(false);
+      if (m.type === "end" && state.view === "phone") endRound(false);
+    };
 
-    function el(html) {
-      const t = document.createElement("template");
-      t.innerHTML = html.trim();
-      return t.content;
+    function scoreOf(seat, tSec, correct, band) {
+      if (!correct) return 0;
+      let bonus = Math.round(100 * Math.max(0, 1 - tSec / DIVISOR[seat]));
+      if (SEAT_RANK[seat] > BAND_RANK[band] + 1) bonus = Math.round(bonus * 0.5);
+      return 100 + bonus;
     }
+
+    function remaining() {
+      if (state.phase === "read") {
+        const r = READ_MS - (performance.now() - state.startedAt);
+        return { kind: "read", ms: Math.max(0, r) };
+      }
+      if (state.phase === "answer") {
+        const r = ANSWER_MS - (performance.now() - state.startedAt);
+        return { kind: "answer", ms: Math.max(0, r) };
+      }
+      return { kind: state.phase, ms: 0 };
+    }
+
+    function clearLock() {
+      state.picked = null;
+      state.lockAt = null;
+    }
+
+    function startRound(broadcast) {
+      state.phase = "read";
+      clearLock();
+      state.startedAt = performance.now();
+      if (broadcast && bus) bus.postMessage({ type: "start", round: state.round });
+      loop();
+      render();
+    }
+
+    function goAnswer() {
+      state.phase = "answer";
+      state.startedAt = performance.now();
+      render();
+    }
+
+    function lock(idx) {
+      if (state.phase !== "answer" || state.picked !== null) return;
+      const r = ROUNDS[state.round];
+      const mask = r.mask[state.seat];
+      if (!mask.includes(idx)) return;
+      state.picked = idx;
+      state.lockAt = (performance.now() - state.startedAt) / 1000;
+      const correct = idx === r.correct;
+      state.logs.push({
+        round: state.round,
+        seat: state.seat,
+        t: state.lockAt,
+        correct,
+        score: scoreOf(state.seat, state.lockAt, correct, r.band)
+      });
+      render();
+    }
+
+    function endRound(broadcast) {
+      state.phase = "reveal";
+      if (broadcast && bus) bus.postMessage({ type: "end", round: state.round });
+      stopLoop();
+      render();
+    }
+
+    function loop() {
+      stopLoop();
+      tick = requestAnimationFrame(function frame() {
+        const r = remaining();
+        if (state.phase === "read" && r.ms <= 0) goAnswer();
+        else if (state.phase === "answer" && r.ms <= 0) endRound(true);
+        else {
+          const el = document.getElementById("clock");
+          if (el) el.textContent = (r.ms / 1000).toFixed(1);
+        }
+        tick = requestAnimationFrame(frame);
+      });
+    }
+    function stopLoop() { if (tick) cancelAnimationFrame(tick); tick = null; }
 
     function render() {
       app.innerHTML = "";
-      if (state.view === "home") return app.append(viewHome());
-      if (state.view === "split") return app.append(viewSplit());
-      if (state.view === "tv") return app.append(viewTv());
-      if (state.view === "phone") return app.append(viewPhone());
-      if (state.view === "debrief") return app.append(viewDebrief());
+      if (state.view === "home") app.append(viewHome());
+      else if (state.view === "tv") app.append(viewTv());
+      else if (state.view === "phone") app.append(viewPhone());
+      else if (state.view === "table") app.append(viewTable());
+    }
+
+    function homeBtn() {
+      const b = document.createElement("button");
+      b.textContent = "Início";
+      b.addEventListener("click", () => {
+        stopLoop();
+        state.view = "home";
+        state.phase = "idle";
+        clearLock();
+        render();
+      });
+      return b;
     }
 
     function viewHome() {
-      const n = el(`
-        <section>
-          <p class="topic">Playtest · 20 minutos</p>
-          <h1>Não é a mesma frase. É o mesmo facto.</h1>
-          <p>Vais jogar 4 rondas. Duas no <strong>modelo A</strong> (mesma pergunta, o miúdo vê menos opções — a tua ideia). Duas no <strong>modelo B</strong> (a pergunta muda, o facto é o mesmo).</p>
-          <p class="muted">Isto ainda não é o jogo. Não há salas nem personagens. Só a justiça da pergunta.</p>
-          <h2>Quem és neste ecrã?</h2>
-          <div class="row"></div>
-        </section>
-      `);
-      const row = n.querySelector(".row");
+      const s = document.createElement("section");
+      s.innerHTML = `
+        <p class="muted">Playtest · uma noite sobre o Japão · 10 segundos</p>
+        <h1>Olha para a TV. Toca no telemóvel.</h1>
+        <p>Quatro perguntas do mesmo tema: duas de criança, uma de família, uma de adulto. Toda a mesa lê a mesma frase. O miúdo vê 3 botões e uma curva mais generosa. O adulto que acerta uma ronda de criança não farma a velocidade (bónus a metade).</p>
+      `;
+      const row = document.createElement("div");
+      row.className = "row";
       [
-        ["phone", "Sou jogador (telemóvel)", () => { state.view = "phone"; state.round = 0; state.picked = null; state.revealed = false; }],
-        ["tv", "Sou o ecrã da sala", () => { state.view = "tv"; state.round = 0; state.revealed = false; }],
-        ["split", "Mostrar os dois lados neste portátil", () => { state.view = "split"; state.round = 0; }]
-      ].forEach(([id, label, fn]) => {
+        ["Sou o ecrã da sala", () => { state.view = "tv"; state.phase = "idle"; }],
+        ["Sou jogador", () => { state.view = "phone"; state.phase = "idle"; }],
+        ["Mesa neste ecrã", () => { state.view = "table"; state.phase = "idle"; }]
+      ].forEach(([label, fn]) => {
         const b = document.createElement("button");
         b.className = "primary";
         b.textContent = label;
         b.addEventListener("click", () => { fn(); render(); });
         row.append(b);
       });
-      return n;
+      s.append(row);
+      return s;
     }
 
-    function roundNav(onChange) {
-      const wrap = document.createElement("div");
-      wrap.className = "row";
+    function roundNav() {
+      const row = document.createElement("div");
+      row.className = "row";
       ROUNDS.forEach((r, i) => {
         const b = document.createElement("button");
-        b.textContent = "Ronda " + r.id + " · " + r.model;
+        b.textContent = (i + 1) + " · " + (r.band === "child" ? "criança" : r.band === "family" ? "família" : "adulto");
         if (state.round === i) b.className = "primary";
-        b.addEventListener("click", () => { state.round = i; state.picked = null; state.revealed = false; onChange(); });
-        wrap.append(b);
+        b.addEventListener("click", () => {
+          stopLoop();
+          state.round = i;
+          state.phase = "idle";
+          clearLock();
+          render();
+        });
+        row.append(b);
       });
-      return wrap;
+      return row;
     }
 
-    function seatPicker() {
-      const wrap = document.createElement("div");
-      wrap.className = "row";
-      SEATS.forEach((s) => {
+    function seatNav() {
+      const row = document.createElement("div");
+      row.className = "row";
+      [["child", "Miúdo (3 botões, curva 14s)"], ["teen", "Adolescente"], ["adult", "Adulto (4 botões, curva 10s)"]].forEach(([id, label]) => {
         const b = document.createElement("button");
-        b.textContent = s.label;
-        if (state.seat === s.id) b.className = "primary";
-        b.addEventListener("click", () => { state.seat = s.id; state.picked = null; state.revealed = false; render(); });
-        wrap.append(b);
+        b.textContent = label;
+        if (state.seat === id) b.className = "primary";
+        b.addEventListener("click", () => { state.seat = id; render(); });
+        row.append(b);
       });
-      return wrap;
+      return row;
     }
 
-    function optionsFor(round, seatId, interactive) {
-      const q = round.seats[seatId];
-      const box = document.createElement("div");
-      box.className = "card";
-      box.innerHTML = `<span class="tag">${SEATS.find(s => s.id === seatId).label}</span>
-        <span class="tag">${q.options.length} opções</span>
-        <p>${q.prompt}</p>`;
-      q.options.forEach((text, idx) => {
-        const b = document.createElement("button");
-        b.className = "choice";
-        b.textContent = text;
-        if (interactive) {
-          b.setAttribute("aria-pressed", state.picked === idx ? "true" : "false");
-          b.addEventListener("click", () => { state.picked = idx; render(); });
-        }
-        if (state.revealed) {
-          if (idx === q.correct) b.classList.add("correct");
-          if (interactive && state.picked === idx && idx !== q.correct) b.classList.add("wrong");
-        }
-        box.append(b);
-      });
-      const note = document.createElement("p");
-      note.className = "muted";
-      note.textContent = q.note;
-      box.append(note);
-      return box;
-    }
-
-    function viewPhone() {
+    function tvStem() {
       const r = ROUNDS[state.round];
-      const q = r.seats[state.seat];
-      const n = el(`
-        <section>
-          <button type="button" data-home>Voltar ao início</button>
-          <p class="topic">${r.topic}</p>
-          <h1>${r.modelLabel}</h1>
-          <p class="muted">O anfitrião diz o número da ronda. Escolhe o teu lugar.</p>
-        </section>
-      `);
-      n.querySelector("[data-home]").addEventListener("click", () => { state.view = "home"; render(); });
-      n.querySelector("section").append(roundNav(render), seatPicker(), optionsFor(r, state.seat, true));
-      const actions = document.createElement("div");
-      actions.className = "row";
-      const reveal = document.createElement("button");
-      reveal.className = "primary";
-      reveal.textContent = state.revealed ? "Seguinte" : "Revelar";
-      reveal.addEventListener("click", () => {
-        if (!state.revealed) { state.revealed = true; render(); return; }
-        if (state.round < ROUNDS.length - 1) {
-          state.round += 1; state.picked = null; state.revealed = false; render();
-        } else {
-          state.view = "debrief"; render();
-        }
+      const wrap = document.createElement("div");
+      wrap.innerHTML = `<p class="muted">${r.topic} · ronda ${state.round + 1}/4 · <span class="band band-${r.band}">${BAND_LABEL[r.band]}</span></p>
+        <p class="stem">${r.stem}</p>`;
+      const labels = document.createElement("div");
+      labels.className = "labels";
+      r.options.forEach((text, i) => {
+        const d = document.createElement("div");
+        d.className = "col-" + COLORS[i];
+        d.textContent = LETTERS[i] + " · " + text;
+        labels.append(d);
       });
-      actions.append(reveal);
-      n.querySelector("section").append(actions);
-      if (state.revealed && state.picked !== null) {
-        const ok = state.picked === q.correct;
-        const p = document.createElement("p");
-        p.innerHTML = ok
-          ? "<strong>Certo.</strong> No jogo a valer, isto seriam 100 pontos — o adulto certo também leva 100. A idade não paga extra."
-          : "<strong>Errado.</strong> A personagem é que leva o tombo, não tu.";
-        n.querySelector("section").append(p);
+      wrap.append(labels);
+      return wrap;
+    }
+
+    function pad(seat, enabled) {
+      const r = ROUNDS[state.round];
+      const mask = r.mask[seat];
+      const padEl = document.createElement("div");
+      padEl.className = "pad";
+      for (let i = 0; i < 4; i++) {
+        if (!mask.includes(i)) continue;
+        const b = document.createElement("button");
+        b.className = "col-" + COLORS[i];
+        b.textContent = LETTERS[i];
+        b.disabled = !enabled;
+        b.addEventListener("click", () => lock(i));
+        padEl.append(b);
       }
-      return n;
+      return padEl;
     }
 
     function viewTv() {
-      const r = ROUNDS[state.round];
-      const n = el(`
-        <section>
-          <button type="button" data-home>Voltar ao início</button>
-          <p class="topic">${r.topic}</p>
-          <h1>${r.tvQuestion}</h1>
-          <p>${r.modelLabel}</p>
-          <p class="muted">Nos telemóveis está a pergunta de cada um. Quando todos trancarem, revela.</p>
-        </section>
-      `);
-      n.querySelector("[data-home]").addEventListener("click", () => { state.view = "home"; render(); });
-      n.querySelector("section").append(roundNav(render));
-      const reveal = document.createElement("button");
-      reveal.className = "primary";
-      reveal.textContent = state.revealed ? "Ronda seguinte" : "Family reveal — mostrar as três frases";
-      reveal.addEventListener("click", () => {
-        if (!state.revealed) { state.revealed = true; render(); return; }
-        if (state.round < ROUNDS.length - 1) {
-          state.round += 1; state.revealed = false; render();
-        } else {
-          state.view = "debrief"; render();
-        }
-      });
-      n.querySelector("section").append(reveal);
-      if (state.revealed) {
-        const fact = document.createElement("div");
-        fact.className = "card";
-        fact.innerHTML = `<p class="topic">O facto da ronda</p><p>${r.fact}</p><p class="muted">${r.why}</p>`;
-        n.querySelector("section").append(fact);
-        const g = document.createElement("div");
-        g.className = "grid2";
-        SEATS.forEach((s) => g.append(optionsFor(r, s.id, false)));
-        n.querySelector("section").append(g);
+      const s = document.createElement("section");
+      s.append(homeBtn(), roundNav());
+      const clock = document.createElement("div");
+      clock.className = "clock";
+      clock.id = "clock";
+      const rem = remaining();
+      clock.textContent = state.phase === "idle" ? "10.0" : (rem.ms / 1000).toFixed(1);
+      s.append(clock);
+      s.append(tvStem());
+      const row = document.createElement("div");
+      row.className = "row";
+      if (state.phase === "idle") {
+        const b = document.createElement("button");
+        b.className = "primary";
+        b.textContent = "Começar (2s a ler + 10s)";
+        b.addEventListener("click", () => startRound(true));
+        row.append(b);
       }
-      return n;
+      if (state.phase === "reveal") {
+        s.append(revealCard());
+        const n = document.createElement("button");
+        n.className = "primary";
+        n.textContent = state.round < 3 ? "Ronda seguinte" : "Fim";
+        n.addEventListener("click", () => {
+          if (state.round < 3) {
+            state.round += 1;
+            state.phase = "idle";
+            clearLock();
+            render();
+          } else {
+            state.view = "home";
+            state.phase = "idle";
+            clearLock();
+            render();
+          }
+        });
+        row.append(n);
+      }
+      s.append(row);
+      if (state.phase === "read") {
+        const p = document.createElement("p");
+        p.className = "muted";
+        p.textContent = "A ler — os botões ainda não contam.";
+        s.append(p);
+      }
+      return s;
     }
 
-    function viewSplit() {
+    function viewPhone() {
+      const s = document.createElement("section");
+      s.append(homeBtn(), seatNav(), roundNav());
+      const p = document.createElement("p");
+      p.className = "muted";
+      p.textContent = "Não há pergunta aqui. Olha para o ecrã da sala. Toca na letra.";
+      s.append(p);
+      const clock = document.createElement("div");
+      clock.className = "clock";
+      clock.id = "clock";
+      const rem = remaining();
+      clock.textContent = state.phase === "answer" || state.phase === "read" ? (rem.ms / 1000).toFixed(1) : "—";
+      s.append(clock);
+      const enabled = state.phase === "answer" && state.picked === null;
+      s.append(pad(state.seat, enabled));
+      if (state.phase === "idle") {
+        const b = document.createElement("button");
+        b.className = "primary";
+        b.textContent = "Estou pronto — começar aqui se o ecrã não mandar";
+        b.addEventListener("click", () => startRound(false));
+        s.append(b);
+      }
+      if (state.picked !== null) {
+        const t = document.createElement("p");
+        t.textContent = "Trancado em " + state.lockAt.toFixed(2) + "s. Espera pelo ecrã.";
+        s.append(t);
+      }
+      if (state.phase === "reveal") s.append(revealCard());
+      return s;
+    }
+
+    function viewTable() {
+      const s = document.createElement("section");
+      s.append(homeBtn(), roundNav());
+      s.append(tvStem());
+      const clock = document.createElement("div");
+      clock.className = "clock";
+      clock.id = "clock";
+      const rem = remaining();
+      clock.textContent = state.phase === "idle" ? "10.0" : (rem.ms / 1000).toFixed(1);
+      s.append(clock);
+      const grid = document.createElement("div");
+      grid.style.display = "grid";
+      grid.style.gap = "0.8rem";
+      grid.style.gridTemplateColumns = "1fr 1fr";
+      const left = document.createElement("div");
+      left.className = "card";
+      left.innerHTML = "<h2>Telemóvel do miúdo</h2><p class=\"muted\">Sem a pergunta. 3 botões.</p>";
+      const right = document.createElement("div");
+      right.className = "card";
+      right.innerHTML = "<h2>Telemóvel do adulto</h2><p class=\"muted\">4 botões.</p>";
+      const enabled = state.phase === "answer" && state.picked === null;
+      const childPad = pad("child", enabled);
+      childPad.addEventListener("click", () => { state.seat = "child"; }, true);
+      const adultPad = pad("adult", enabled);
+      adultPad.addEventListener("click", () => { state.seat = "adult"; }, true);
+      left.append(childPad);
+      right.append(adultPad);
+      grid.append(left, right);
+      s.append(grid);
+      const row = document.createElement("div");
+      row.className = "row";
+      if (state.phase === "idle") {
+        const b = document.createElement("button");
+        b.className = "primary";
+        b.textContent = "Começar (2s + 10s)";
+        b.addEventListener("click", () => startRound(true));
+        row.append(b);
+      }
+      s.append(row);
+      if (state.phase === "reveal") s.append(revealCard());
+      if (state.picked !== null && state.phase === "answer") {
+        const t = document.createElement("p");
+        t.textContent = "Último toque: " + state.seat + " em " + state.lockAt.toFixed(2) + "s";
+        s.append(t);
+      }
+      return s;
+    }
+
+    function revealCard() {
       const r = ROUNDS[state.round];
-      const n = el(`
-        <section>
-          <button type="button" data-home>Voltar ao início</button>
-          <p class="topic">${r.topic}</p>
-          <h1>${r.modelLabel}</h1>
-          <p>${r.why}</p>
-          <p><strong>Facto:</strong> ${r.fact}</p>
-        </section>
-      `);
-      n.querySelector("[data-home]").addEventListener("click", () => { state.view = "home"; render(); });
-      n.querySelector("section").append(roundNav(render));
-      const g = document.createElement("div");
-      g.className = "grid2";
-      g.append(optionsFor(r, "child", false), optionsFor(r, "adult", false));
-      n.querySelector("section").append(g);
-      const next = document.createElement("button");
-      next.className = "primary";
-      next.textContent = state.round < ROUNDS.length - 1 ? "Ronda seguinte" : "Ir ao veredicto";
-      next.addEventListener("click", () => {
-        if (state.round < ROUNDS.length - 1) { state.round += 1; render(); }
-        else { state.view = "debrief"; render(); }
-      });
-      n.querySelector("section").append(next);
-      return n;
-    }
-
-    function viewDebrief() {
-      const n = el(`
-        <section>
-          <h1>O que é que a mesa achou?</h1>
-          <p>Não há resposta certa. Isto decide a alavanca por omissão do jogo.</p>
-          <h2>Qual foi mais justo?</h2>
-          <div class="row" data-just></div>
-          <h2>Qual foi mais divertido?</h2>
-          <div class="row" data-fun></div>
-          <p class="muted">A minha recomendação de co-fundador: A quando o facto já é de criança; B quando o conhecimento exigido muda de verdade. Nunca duas perguntas soltas. E 3 opções no miúdo, não 2 — 2 é cara ou coroa.</p>
-          <button type="button" data-home>Recomeçar</button>
-        </section>
-      `);
-      n.querySelector("[data-just]").append(
-        voteBtn("Modelo A (menos opções)", "aJust"),
-        voteBtn("Modelo B (outra frase)", "bJust")
-      );
-      n.querySelector("[data-fun]").append(
-        voteBtn("Modelo A", "aFun"),
-        voteBtn("Modelo B", "bFun")
-      );
-      n.querySelector("[data-home]").addEventListener("click", () => { state.view = "home"; render(); });
-      return n;
-    }
-
-    function voteBtn(label, key) {
-      const b = document.createElement("button");
-      b.textContent = label;
-      b.addEventListener("click", () => { b.className = "primary"; });
-      return b;
+      const el = document.createElement("div");
+      el.className = "card";
+      const correctLetter = LETTERS[r.correct];
+      let body = `<h2>Family reveal</h2>
+        <p>Isto não é outra pergunta. É o momento em que a sala vê a resposta juntos.</p>
+        <p>Certo: <strong>${correctLetter} · ${r.options[r.correct]}</strong></p>
+        <p>${r.explain}</p>`;
+      if (state.lockAt !== null) {
+        const ok = state.picked === r.correct;
+        const sc = scoreOf(state.seat, state.lockAt, ok, r.band);
+        const farmed = ok && SEAT_RANK[state.seat] > BAND_RANK[r.band] + 1;
+        let hint = "Relógio da TV foi o mesmo para toda a mesa.";
+        if (farmed) hint = "Ronda de criança: o adulto levou metade do bónus de velocidade. Acertar ainda vale 100.";
+        else if (state.seat === "child") hint = "Miúdo e adulto com o mesmo tempo: o miúdo leva mais bónus. Relógio da TV foi o mesmo.";
+        body += `<p class="${ok ? "ok" : "bad"}">${ok ? "Certo" : "Errado"} em ${state.lockAt.toFixed(2)}s · ${sc} pontos neste lugar (${state.seat}).</p>
+          <p class="muted">${hint}</p>`;
+      }
+      el.innerHTML = body;
+      return el;
     }
 
     const hash = location.hash.replace("#", "");
