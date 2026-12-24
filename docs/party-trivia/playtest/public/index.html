@@ -603,7 +603,8 @@
     const GATHER_KEY = "bitaites-gather-v1";
     const RESEARCH_KEY = "bitaites-research-v2";
     const ROOM_KEY = "bitaites-room-v1";
-    const JOIN_MS = Number(new URLSearchParams(location.search).get("joinMs")) || 120000;
+    const JOIN_MS = Number(new URLSearchParams(location.search).get("joinMs")) || 60000;
+    const ME_KEY = "bitaites-me-v1";
     const SEEN_MAX = 80;
     const SEED_LEN = 5;
     const SEED_TOPICS = 5;
@@ -658,6 +659,7 @@
     let tick = null;
     let revealTimer = null;
     let gatherTick = null;
+    let askKickTimer = null;
     let kicking = false;
 
     function shuffle(list) {
@@ -691,6 +693,29 @@
     }
     function persistGather() {
       localStorage.setItem(GATHER_KEY, JSON.stringify({ gather: state.gather, me: state.me }));
+      persistIdentity();
+    }
+    function persistIdentity() {
+      if (!state.pin || !state.me || !state.me.id) return;
+      const row = (state.gather.players || []).find((p) => p.id === state.me.id) || state.me.player || {};
+      try {
+        localStorage.setItem(ME_KEY, JSON.stringify({
+          pin: state.pin,
+          id: state.me.id,
+          name: row.name || "",
+          seat: row.seat || "adult",
+          char: row.char || "nuvem",
+          said: row.said || ""
+        }));
+      } catch (e) { /* ignore */ }
+    }
+    function loadIdentity(pin) {
+      try {
+        const d = JSON.parse(localStorage.getItem(ME_KEY) || "null");
+        if (!d || !d.id) return null;
+        if (pin && d.pin && d.pin !== String(pin)) return null;
+        return d;
+      } catch (e) { return null; }
     }
     function loadGather() {
       try {
@@ -1023,7 +1048,7 @@
         el.textContent = next.textContent;
       });
       const ready = document.getElementById("special-ready");
-      if (ready) ready.disabled = needsAsk();
+      if (ready) ready.disabled = false;
       specialPeople().forEach((p) => {
         const chip = document.querySelector('[data-chip-id="' + p.id + '"]');
         const line = chip && chip.querySelector(".chip-theme");
@@ -1200,8 +1225,8 @@
         const seeds = interleave(chunks);
         const specialChunks = specialPeople().map((p) => {
           const hit = resolveTopic(p.said, p);
-          const pool = (hit.ok && hit.pool && hit.pool.length) ? hit.pool : packOf("animals");
-          return pickSpecial(pool, seen).map((q) => {
+          if (!hit.ok || !hit.pool || !hit.pool.length) return [];
+          return pickSpecial(hit.pool, seen).map((q) => {
             const label = hit.label || themeOf(p) || q.topic;
             const d = dealQuestion(q, "Especial de " + p.label);
             d.owner = ownerKey(p);
@@ -1209,7 +1234,7 @@
             d.nav = (p.label + " · " + label).slice(0, 24);
             return d;
           });
-        });
+        }).filter((chunk) => chunk.length);
         picked = interleave(chunks.concat(specialChunks));
         seeds.forEach((q) => { q.oven = true; });
       }
@@ -1432,6 +1457,7 @@
       persistRoom();
       setPinInUrl(state.pin);
       wireSock();
+      stopPoll();
       startPoll();
       return data;
     }
@@ -1445,7 +1471,9 @@
       persistRoom();
       setPinInUrl(state.pin);
       wireSock();
+      stopPoll();
       startPoll();
+      await pollRoom();
       return data;
     }
     function pushRoom(msg) {
@@ -1458,6 +1486,10 @@
         },
         body: JSON.stringify({ msg })
       }).catch(function () {});
+    }
+    function stopPoll() {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = null;
     }
     function startPoll() {
       if (pollTimer || !state.pin) return;
@@ -1538,7 +1570,15 @@
         persistGather();
         ensureGatherClock();
         paint();
-      } else if (m.type === "ask") { state.view = "ask"; state.phase = "idle"; persistLobby(); paint(); }
+      } else if (m.type === "ask") {
+        persistLobby();
+        if (isHostDevice()) {
+          beginMatch();
+        } else if (state.view !== "phone") {
+          state.view = "gather";
+        }
+        paint();
+      }
       else if (m.type === "play") {
         state.view = roleView();
         state.phase = "idle";
@@ -1613,18 +1653,18 @@
       const handStatus = document.querySelector("[data-hand-status]");
       if (handStatus) {
         handStatus.textContent = state.gather.mode === "final"
-          ? "2 min finais — o jogo arranca. Olha para a TV."
+          ? "Último minuto — o jogo arranca. Olha para a TV."
           : "Olha para a TV. Escolhe o teu especial.";
       }
       const salaStatus = document.querySelector("[data-sala-status]");
       if (salaStatus) {
         const n = (state.gather.players || []).length;
         if (state.gather.mode === "final") {
-          salaStatus.textContent = "Últimos 2 min — depois o jogo arranca." + (n ? " " + n + (n === 1 ? " pessoa." : " pessoas.") : "");
+          salaStatus.textContent = "Último minuto — depois o jogo arranca." + (n ? " " + n + (n === 1 ? " pessoa." : " pessoas.") : "");
         } else if (!n) {
           salaStatus.textContent = "No telemóvel: mesmo sítio, código em cima. À espera de pessoas.";
         } else {
-          salaStatus.textContent = n + (n === 1 ? " pessoa na mesa. " : " pessoas na mesa. ") + "2 min para o próximo.";
+          salaStatus.textContent = n + (n === 1 ? " pessoa na mesa. " : " pessoas na mesa. ") + "1 min para o próximo.";
         }
       }
     }
@@ -1654,8 +1694,46 @@
       persistGather();
       persistLobby();
       if (emit) sendRoom({ type: "join", player: p, gather: state.gather, lobby: state.lobby });
+      persistIdentity();
       ensureGatherClock();
       render();
+    }
+    function findExistingSeat(name) {
+      const players = state.gather.players || [];
+      const saved = loadIdentity(state.pin);
+      if (saved && saved.id) {
+        const byId = players.find((p) => p.id === saved.id);
+        if (byId) return byId;
+      }
+      const n = fold(name);
+      if (n) {
+        const byName = players.find((p) => fold(p.name) === n);
+        if (byName) return byName;
+      }
+      return null;
+    }
+    function reclaimOrJoin(draft) {
+      const existing = findExistingSeat(draft.name);
+      state.afterAsk = "phone";
+      state.view = "gather";
+      if (existing) {
+        state.me = { id: existing.id, player: existing };
+        persistGather();
+        persistIdentity();
+        render();
+        return existing;
+      }
+      const saved = loadIdentity(state.pin);
+      const id = (saved && saved.id) || newPlayerId();
+      state.me = { id };
+      addPlayer({
+        id,
+        name: draft.name,
+        seat: draft.seat,
+        char: (saved && saved.char) || draft.char,
+        said: (saved && saved.said) || ""
+      }, true);
+      return state.me.player;
     }
     function markLast(emit) {
       if (!state.gather.players.length) return;
@@ -1666,6 +1744,29 @@
       ensureGatherClock();
       render();
     }
+    function startNow(emit) {
+      if (!state.gather.players.length) return;
+      state.gather.mode = "final";
+      state.gather.endsAt = Date.now();
+      persistGather();
+      if (emit) sendRoom({ type: "last", gather: state.gather, lobby: state.lobby });
+      if (isHostDevice()) {
+        beginMatch();
+        render();
+      } else {
+        ensureGatherClock();
+        render();
+      }
+    }
+    function startNowBtn() {
+      const b = document.createElement("button");
+      b.className = "primary giant";
+      b.textContent = "Começar já";
+      b.setAttribute("data-start-now", "1");
+      b.disabled = !state.gather.players.length;
+      b.addEventListener("click", () => startNow(true));
+      return b;
+    }
     function onGatherElapsed() {
       if (state.view !== "gather" || !isHostDevice()) return;
       if (state.gather.mode === "wait" && state.gather.players.length) {
@@ -1673,15 +1774,8 @@
         return;
       }
       if (state.gather.mode === "final") {
-        state.gather.mode = "off";
-        persistGather();
-        if (needsAsk()) {
-          goAsk(state.afterAsk || "table");
-          render();
-        } else {
-          finishAsk();
-          render();
-        }
+        beginMatch();
+        render();
       }
     }
     function ensureGatherClock() {
@@ -1907,36 +2001,56 @@
       sendRoom({ type: "gather", gather: state.gather, lobby: state.lobby, night: state.night });
       ensureGatherClock();
     }
-    function goAsk(next) {
+    function clearAskKick() {
+      if (askKickTimer) clearTimeout(askKickTimer);
+      askKickTimer = null;
+    }
+    function armAskKick() {
+      clearAskKick();
+      askKickTimer = setTimeout(() => {
+        askKickTimer = null;
+        if (state.view === "ask" && isHostDevice()) {
+          beginMatch();
+          render();
+        }
+      }, JOIN_MS);
+    }
+    function playView() {
+      const next = roleView();
+      if (next === "home" || next === "ask" || next === "gather" || next === "join") {
+        return state.afterAsk === "phone" ? "phone" : (state.afterAsk || "table");
+      }
+      return next;
+    }
+    function beginMatch() {
+      clearAskKick();
       stopLoop();
       clearTimeout(revealTimer);
-      state.afterAsk = next;
-      state.phase = "idle";
-      state.round = 0;
+      state.gather.mode = "off";
+      persistGather();
       persistLobby();
-      if (state.night === "japao") {
-        state.dealt.japao = [];
-        persistDealt();
-        state.view = next;
-        return;
-      }
-      state.view = "ask";
-      sendRoom({ type: "ask", lobby: state.lobby, night: state.night, gather: state.gather });
-    }
-    function finishAsk() {
-      if (needsAsk()) return;
-      state.dealt.mesa = dealNight("mesa");
+      if (state.night === "japao") state.dealt.japao = dealNight("japao");
+      else state.dealt.mesa = dealNight("mesa");
       persistDealt();
-      persistLobby();
       state.board = {};
       state.logs = [];
       state.round = 0;
       state.phase = "idle";
-      const next = roleView();
-      state.view = next === "home" ? (state.afterAsk || "table") : next;
-      sendRoom({ type: "play", dealt: state.dealt, night: state.night, round: 0, lobby: state.lobby });
+      state.view = playView();
+      if (state.view === "ask" || state.view === "gather" || state.view === "join" || state.view === "home") {
+        state.view = location.hash.replace("#", "") === "tv" ? "tv" : "table";
+      }
+      sendRoom({ type: "play", dealt: state.dealt, night: state.night, gather: state.gather, round: 0, lobby: state.lobby });
+    }
+    function goAsk(next) {
+      if (next) state.afterAsk = next;
+      beginMatch();
+    }
+    function finishAsk() {
+      beginMatch();
     }
     function goHome() {
+      clearAskKick();
       stopLoop();
       clearTimeout(revealTimer);
       state.view = "home";
@@ -1988,19 +2102,9 @@
       });
       kahoot.append(tvBtn, joinBtn);
       s.append(kahoot);
-      const nights = document.createElement("div");
-      nights.className = "row";
-      [["mesa", "Mesa pede"], ["japao", "Noite Japão"]].forEach(([id, label]) => {
-        const b = document.createElement("button");
-        b.textContent = label;
-        if (state.night === id) b.className = "primary";
-        b.addEventListener("click", () => { state.night = id; state.round = 0; clearLock(); render(); });
-        nights.append(b);
-      });
-      s.append(nights);
       const local = document.createElement("p");
       local.className = "muted";
-      local.textContent = "Em casa, no mesmo ecrã:";
+      local.textContent = "Só neste ecrã, para testar sem telemóvel:";
       s.append(local);
       const row = document.createElement("div");
       row.className = "row";
@@ -2043,7 +2147,12 @@
       name.className = "topic";
       name.placeholder = "O teu nome";
       name.style.maxWidth = "16rem";
-      const seatPick = { seat: "adult", char: "nuvem" };
+      const remembered = loadIdentity(state.joinDraft) || loadIdentity();
+      if (remembered && remembered.name) name.value = remembered.name;
+      const seatPick = {
+        seat: (remembered && remembered.seat) || "adult",
+        char: (remembered && remembered.char) || "nuvem"
+      };
       const seats = document.createElement("div");
       seats.className = "row";
       ["child", "teen", "adult"].forEach((seat) => {
@@ -2088,18 +2197,11 @@
         go.textContent = "A ligar…";
         try {
           await enterRoom(digits);
-          const id = newPlayerId();
-          state.me = { id };
-          state.afterAsk = "phone";
-          state.view = "gather";
-          addPlayer({
-            id,
-            name: (name.value.trim() || "Eu").slice(0, 24),
+          reclaimOrJoin({
+            name: (name.value.trim() || (remembered && remembered.name) || "Eu").slice(0, 24),
             seat: seatPick.seat,
-            char: seatPick.char,
-            said: ""
-          }, true);
-          render();
+            char: seatPick.char
+          });
         } catch (e) {
           go.disabled = false;
           go.textContent = "Entrar";
@@ -2152,7 +2254,7 @@
       status.style.margin = "0.35rem 0 0";
       status.setAttribute("data-hand-status", "1");
       status.textContent = state.gather.mode === "final"
-        ? "2 min finais — o jogo arranca. Olha para a TV."
+        ? "Último minuto — o jogo arranca. Olha para a TV."
         : "Olha para a TV. Escolhe o teu especial.";
       top.append(status);
       s.append(top);
@@ -2225,6 +2327,9 @@
       more.hidden = !others;
       more.textContent = others === 1 ? "Mais 1 na mesa." : (others ? "Mais " + others + " na mesa." : "");
       s.append(more);
+      const go = startNowBtn();
+      go.style.marginTop = "0.8rem";
+      s.append(go);
       return s;
     }
 
@@ -2258,11 +2363,11 @@
       status.className = "sala-status";
       status.setAttribute("data-sala-status", "1");
       if (state.gather.mode === "final") {
-        status.textContent = "Últimos 2 min — depois o jogo arranca." + (n ? " " + n + (n === 1 ? " pessoa." : " pessoas.") : "");
+        status.textContent = "Último minuto — depois o jogo arranca." + (n ? " " + n + (n === 1 ? " pessoa." : " pessoas.") : "");
       } else if (!n) {
         status.textContent = "No telemóvel: mesmo sítio, código em cima. À espera de pessoas.";
       } else {
-        status.textContent = n + (n === 1 ? " pessoa na mesa. " : " pessoas na mesa. ") + "2 min para o próximo.";
+        status.textContent = n + (n === 1 ? " pessoa na mesa. " : " pessoas na mesa. ") + "1 min para o próximo.";
       }
       head.append(status);
       s.append(head);
@@ -2345,11 +2450,10 @@
         rowBtns.append(b);
       });
       const last = document.createElement("button");
-      last.className = "primary";
-      last.textContent = "Somos todos — 2 min finais";
+      last.textContent = "Somos todos — 1 min final";
       last.disabled = !state.gather.players.length || state.gather.mode === "final";
       last.addEventListener("click", () => markLast(true));
-      rowBtns.append(last);
+      rowBtns.append(last, startNowBtn());
       foot.append(rowBtns);
       s.append(foot);
       return s;
@@ -2391,14 +2495,15 @@
       s.append(hero);
       const lead = document.createElement("p");
       lead.className = "muted";
-      lead.textContent = "Cada jogador escolhe um especial seu, novo. Não vale Natal, Pokémon, xadrez, bandeiras — isso já temos. A mesa vai procurar 3 perguntas com respostas.";
+      lead.textContent = "Especiais prontos entram. Se a pesquisa ainda não acabou, o jogo começa na mesma com as sementes. Não fiques à espera.";
       s.append(lead);
       const ready = document.createElement("button");
-      ready.className = "primary";
+      ready.className = "primary giant";
       ready.id = "special-ready";
-      ready.textContent = "Carregar os especiais e começar";
-      ready.disabled = needsAsk();
-      ready.addEventListener("click", () => { finishAsk(); render(); });
+      ready.setAttribute("data-start-now", "1");
+      ready.textContent = "Começar já";
+      ready.addEventListener("click", () => { beginMatch(); render(); });
+      armAskKick();
       const lobby = document.createElement("div");
       lobby.className = "lobby";
       specialPeople().forEach((p) => {
@@ -2440,10 +2545,9 @@
           const next = specialHint(resolveTopic(input.value, p), p.label);
           hint.className = next.className;
           hint.textContent = next.textContent;
-          ready.disabled = needsAsk();
         });
         input.addEventListener("keydown", (ev) => {
-          if (ev.key === "Enter" && !needsAsk()) { finishAsk(); render(); }
+          if (ev.key === "Enter") { beginMatch(); render(); }
         });
         card.append(input, hint);
         lobby.append(card);
@@ -2731,13 +2835,13 @@
       state.afterAsk = hash === "p" ? "phone" : hash;
       const gathering = state.gather.mode === "wait" || state.gather.mode === "final";
       if (gathering) state.view = "gather";
-      else state.view = (state.night === "mesa" && needsAsk()) ? "ask" : (hash === "p" ? "phone" : hash);
+      else state.view = hash === "p" ? "phone" : hash;
       if (state.pin) startPoll();
     } else {
       state.view = "home";
     }
     if (new URLSearchParams(location.search).get("test") === "1") {
-      window.__mb = { dealNight, seedPacks, fetchWikiTopic, questionsFromWiki, validWikiQ, catalogOk, interleave, state, render, BANK };
+      window.__mb = { dealNight, seedPacks, fetchWikiTopic, questionsFromWiki, validWikiQ, catalogOk, interleave, state, render, BANK, beginMatch, startNow, JOIN_MS, needsAsk };
     }
     render();
   </script>

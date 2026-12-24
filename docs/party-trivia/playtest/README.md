@@ -2,9 +2,9 @@
 
 Trivia de família. A TV mostra um **código de 6 números**. No telemóvel abres o mesmo URL, instalas (Adicionar ao ecrã inicial), escreves o código, e estás na mesa — como no Kahoot, de qualquer lado.
 
-**Mesa pede:** 2 minutos depois de cada pessoa entrar. Quando a última entra, 2 minutos finais e o jogo arranca. Cada um escolhe um especial novo (não do catálogo). A mesa procura 3 perguntas com respostas. Depois 2 sementes de 5, depois o especial de cada um. `bank.js` tem 170 perguntas em pt-PT.
+**Mesa pede:** 1 minuto depois de cada pessoa entrar. Quando a última entra, 1 minuto final e o jogo arranca — ou **Começar já** se ninguém mais vem. Cada um escolhe um especial novo (não do catálogo). A mesa procura 3 perguntas com respostas. Depois um mix de sementes, depois o especial de cada um.
 
-Para testar os relógios sem esperar 4 minutos: `http://localhost:8765/?joinMs=4000`
+Para testar os relógios sem esperar: `http://localhost:8765/?joinMs=4000`
 
 ## Correr
 
