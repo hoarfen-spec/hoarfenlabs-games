@@ -288,6 +288,68 @@
     .hint { font-size: 0.78rem; margin: 0.35rem 0 0; color: var(--muted); }
     .hint.ok { color: #8fbf8a; }
     .hint.bad { color: #d98980; }
+    main.sala {
+      max-width: none;
+      margin: 0;
+      padding: 0.35rem 0.7rem 0.45rem;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .sala-board {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .sala-head { flex-shrink: 0; }
+    .sala-head-wait {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .sala-pinrow {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+    }
+    .sala-head-wait .sala-pinrow { justify-content: center; gap: 1.2rem; }
+    .sala-status {
+      font-size: clamp(1rem, 2.1vw, 1.35rem);
+      font-weight: 650;
+      margin: 0.2rem 0 0;
+    }
+    .sala-body {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+    }
+    .sala-foot { flex-shrink: 0; }
+    .sala-foot .row { margin: 0.25rem 0 0; }
+    .players.sala-players {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(15.5rem, 1fr));
+      gap: 0.4rem;
+      margin: 0;
+      align-content: start;
+    }
+    .player-chip.sala-seat {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.25rem;
+      padding: 0.4rem 0.5rem;
+    }
+    .sala-seat .seat-row {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .sala-seat input.topic { margin-top: 0; }
     .pin-huge {
       font-size: clamp(2.8rem, 12vw, 6rem);
       font-weight: 800;
@@ -296,6 +358,13 @@
       line-height: 1;
       margin: 0.15rem 0 0.4rem;
       color: #e8c36a;
+    }
+    main.sala .pin-huge {
+      font-size: clamp(3.4rem, 10vw, 7.2rem);
+      margin: 0;
+    }
+    .sala-head-wait .pin-huge {
+      font-size: clamp(4.6rem, 14vw, 8.5rem);
     }
     .kahoot { display: grid; gap: 0.65rem; margin: 1rem 0; }
     button.giant {
@@ -377,6 +446,13 @@
       font-weight: 750;
       line-height: 1;
       margin: 0.2rem 0;
+    }
+    main.sala .gather-clock {
+      font-size: clamp(2.2rem, 5.5vw, 3.6rem);
+      margin: 0;
+    }
+    .sala-head-wait .gather-clock {
+      font-size: clamp(2.6rem, 7vw, 4.2rem);
     }
     .players {
       display: flex;
@@ -1151,6 +1227,7 @@
         const next = cleanGather(m.gather);
         if (next) {
           const prevEnd = state.gather && state.gather.endsAt;
+          keepTypedSpecial(next);
           state.gather = next;
           keepMe();
           if (!state.gather.endsAt && prevEnd) state.gather.endsAt = prevEnd;
@@ -1202,6 +1279,72 @@
       if (bus) bus.postMessage(payload);
       if (sock && sock.readyState === 1) sock.send(JSON.stringify(payload));
       pushRoom(payload);
+    }
+    let specialFocused = false;
+    let specialEmitTimer = null;
+    function typingSpecial() {
+      if (specialFocused) return true;
+      const ae = document.activeElement;
+      return !!(ae && ae.getAttribute && ae.getAttribute("data-special-input"));
+    }
+    function emitSpecial(now) {
+      const fire = function () {
+        specialEmitTimer = null;
+        sendRoom({ type: "special", gather: state.gather, lobby: state.lobby });
+      };
+      if (now) {
+        clearTimeout(specialEmitTimer);
+        specialEmitTimer = null;
+        fire();
+        return;
+      }
+      clearTimeout(specialEmitTimer);
+      specialEmitTimer = setTimeout(fire, 480);
+    }
+    function bindSpecialInput(input) {
+      input.addEventListener("focus", () => { specialFocused = true; });
+      input.addEventListener("blur", () => {
+        specialFocused = false;
+        emitSpecial(true);
+      });
+    }
+    function keepTypedSpecial(next) {
+      if (!typingSpecial() || !next || !Array.isArray(next.players)) return;
+      const ae = document.activeElement;
+      const who = ae && ae.getAttribute ? ae.getAttribute("data-special-input") : "";
+      const val = ae && typeof ae.value === "string" ? ae.value : null;
+      if (val == null) return;
+      next.players.forEach((row) => {
+        if (!row) return;
+        if (ownerKey(row) === who || (state.me && row.id === state.me.id)) row.said = val;
+      });
+    }
+    function patchGatherLive() {
+      refreshSpecialHints();
+      const more = document.querySelector("[data-hand-more]");
+      if (more) {
+        const meId = state.me && state.me.id;
+        const others = (state.gather.players || []).filter((p) => p.id !== meId).length;
+        more.hidden = !others;
+        more.textContent = others === 1 ? "Mais 1 na mesa." : (others ? "Mais " + others + " na mesa." : "");
+      }
+      const handStatus = document.querySelector("[data-hand-status]");
+      if (handStatus) {
+        handStatus.textContent = state.gather.mode === "final"
+          ? "2 min finais — o jogo arranca. Olha para a TV."
+          : "Olha para a TV. Escolhe o teu especial.";
+      }
+      const salaStatus = document.querySelector("[data-sala-status]");
+      if (salaStatus) {
+        const n = (state.gather.players || []).length;
+        if (state.gather.mode === "final") {
+          salaStatus.textContent = "Últimos 2 min — depois o jogo arranca." + (n ? " " + n + (n === 1 ? " pessoa." : " pessoas.") : "");
+        } else if (!n) {
+          salaStatus.textContent = "No telemóvel: mesmo sítio, código em cima. À espera de pessoas.";
+        } else {
+          salaStatus.textContent = n + (n === 1 ? " pessoa na mesa. " : " pessoas na mesa. ") + "2 min para o próximo.";
+        }
+      }
     }
 
     function addPlayer(p, emit) {
@@ -1351,6 +1494,11 @@
 
     function render() {
       ensureDealt();
+      if (typingSpecial() && (state.view === "gather" || state.view === "ask") && document.querySelector("[data-special-input]")) {
+        patchGatherLive();
+        if (state.view === "gather") ensureGatherClock();
+        return;
+      }
       const ae = document.activeElement;
       const keepWho = ae && ae.getAttribute ? ae.getAttribute("data-special-input") : "";
       const keepStart = keepWho && typeof ae.selectionStart === "number" ? ae.selectionStart : null;
@@ -1358,8 +1506,9 @@
       app.innerHTML = "";
       const fit = state.view !== "home" && state.view !== "ask" && state.view !== "gather" && state.view !== "join";
       const hand = (state.view === "gather" || state.view === "join") && !isHostDevice();
-      document.body.classList.toggle("fit", fit);
-      app.className = state.view === "phone" || hand ? "phone" : (fit ? "stage" : "");
+      const sala = state.view === "gather" && isHostDevice();
+      document.body.classList.toggle("fit", fit || sala);
+      app.className = state.view === "phone" || hand ? "phone" : (sala ? "sala" : (fit ? "stage" : ""));
       if (hand && state.view === "gather") app.classList.add("handset");
       if (state.view === "home") app.append(viewHome());
       else if (state.view === "join") app.append(viewJoin());
@@ -1650,6 +1799,7 @@
       const status = document.createElement("p");
       status.className = "muted";
       status.style.margin = "0.35rem 0 0";
+      status.setAttribute("data-hand-status", "1");
       status.textContent = state.gather.mode === "final"
         ? "2 min finais — o jogo arranca. Olha para a TV."
         : "Olha para a TV. Escolhe o teu especial.";
@@ -1666,6 +1816,7 @@
       const ch = character(me.char);
       const meRow = document.createElement("div");
       meRow.className = "hand-me";
+      meRow.setAttribute("data-chip-id", me.id);
       const face = document.createElement("img");
       face.src = safeImg(ch.img);
       face.alt = ch.name;
@@ -1696,6 +1847,7 @@
       input.value = me.said || "";
       input.setAttribute("data-special-input", ownerKey(me));
       input.setAttribute("aria-label", "O teu especial");
+      bindSpecialInput(input);
       const hint = specialHint(resolveTopic(me.said, me), me.name);
       hint.setAttribute("data-special-who", ownerKey(me));
       input.addEventListener("input", () => {
@@ -1703,7 +1855,7 @@
         if (state.lobby[me.seat]) state.lobby[me.seat].said = me.said;
         persistGather();
         persistLobby();
-        sendRoom({ type: "special", gather: state.gather, lobby: state.lobby });
+        emitSpecial();
         scheduleResearch(me.said, ownerKey(me));
         const next = specialHint(resolveTopic(me.said, me), me.name);
         hint.className = next.className;
@@ -1716,65 +1868,67 @@
       if (themeOf(me) && !oursPack(fold(me.said))) scheduleResearch(me.said, ownerKey(me));
 
       const others = state.gather.players.filter((p) => p.id !== me.id).length;
-      if (others) {
-        const more = document.createElement("p");
-        more.className = "muted";
-        more.textContent = others === 1 ? "Mais 1 na mesa." : ("Mais " + others + " na mesa.");
-        s.append(more);
-      }
+      const more = document.createElement("p");
+      more.className = "muted";
+      more.setAttribute("data-hand-more", "1");
+      more.hidden = !others;
+      more.textContent = others === 1 ? "Mais 1 na mesa." : (others ? "Mais " + others + " na mesa." : "");
+      s.append(more);
       return s;
     }
 
     function viewGather() {
       if (!isHostDevice()) return viewGatherHand();
       const s = document.createElement("section");
+      s.className = "sala-board";
+      const n = state.gather.players.length;
       const bar = document.createElement("div");
       bar.className = "chrome";
       bar.append(homeBtn());
       s.append(bar);
-      const n = state.gather.players.length;
+
+      const head = document.createElement("div");
+      head.className = n ? "sala-head" : "sala-head sala-head-wait";
+      const pinRow = document.createElement("div");
+      pinRow.className = "sala-pinrow";
       if (state.pin) {
         const pinHero = document.createElement("p");
         pinHero.className = "pin-huge";
         pinHero.textContent = fmtPin(state.pin);
-        s.append(pinHero);
-        const pinHelp = document.createElement("p");
-        pinHelp.className = "muted";
-        pinHelp.textContent = isHostDevice()
-          ? "No telemóvel abre o mesmo sítio, instala, e escreve este código."
-          : "Estás nesta sala. Olha para a TV.";
-        s.append(pinHelp);
+        pinRow.append(pinHero);
       }
-      const hero = document.createElement("p");
-      hero.className = "ask-hero";
-      if (state.gather.mode === "final") {
-        hero.textContent = "A última pessoa já entrou. 2 minutos finais — depois o jogo arranca.";
-      } else if (n === 0) {
-        hero.textContent = "À espera de pessoas. Quem entra, junta-se à mesa.";
-      } else {
-        hero.textContent = "2 minutos para o próximo. Se ninguém entrar, esta foi a última.";
-      }
-      s.append(hero);
       const clock = document.createElement("p");
       clock.className = "gather-clock";
       clock.id = "gather-clock";
       clock.textContent = state.gather.endsAt ? fmtMs(state.gather.endsAt - Date.now()) : "—";
-      s.append(clock);
-      const sub = document.createElement("p");
-      sub.className = "muted";
-      sub.textContent = n === 0
-        ? (state.pin ? "Ninguém ainda. Quem tiver o código, entra." : "Ninguém ainda. No telemóvel entra com o código.")
-        : (n + (n === 1 ? " pessoa na mesa." : " pessoas na mesa."));
-      s.append(sub);
+      pinRow.append(clock);
+      head.append(pinRow);
+      const status = document.createElement("p");
+      status.className = "sala-status";
+      status.setAttribute("data-sala-status", "1");
+      if (state.gather.mode === "final") {
+        status.textContent = "Últimos 2 min — depois o jogo arranca." + (n ? " " + n + (n === 1 ? " pessoa." : " pessoas.") : "");
+      } else if (!n) {
+        status.textContent = "No telemóvel: mesmo sítio, código em cima. À espera de pessoas.";
+      } else {
+        status.textContent = n + (n === 1 ? " pessoa na mesa. " : " pessoas na mesa. ") + "2 min para o próximo.";
+      }
+      head.append(status);
+      s.append(head);
+
+      const body = document.createElement("div");
+      body.className = "sala-body";
       const list = document.createElement("div");
-      list.className = "players";
-      const chipsById = {};
+      list.className = "players sala-players";
       state.gather.players.forEach((p) => {
         const ch = character(p.char);
         const chip = document.createElement("div");
-        chip.className = "player-chip";
+        chip.className = "player-chip sala-seat";
+        chip.setAttribute("data-chip-id", p.id);
         const hit = resolveTopic(p.said, p);
         const theme = hit.ok ? hit.label : "";
+        const row = document.createElement("div");
+        row.className = "seat-row";
         const face = document.createElement("img");
         face.src = safeImg(ch.img);
         face.alt = ch.name;
@@ -1788,144 +1942,65 @@
         line.className = "chip-theme " + (theme ? "theme" : "muted");
         line.textContent = theme ? "Especial: " + theme : "Ainda sem especial";
         box.append(strong, who, line);
-        chip.append(face, box);
-        chip.setAttribute("data-chip-id", p.id);
-        chipsById[p.id] = chip;
+        row.append(face, box);
+        const input = document.createElement("input");
+        input.className = "topic";
+        input.type = "text";
+        input.autocomplete = "off";
+        input.placeholder = "Especial — não do catálogo";
+        input.value = p.said || "";
+        input.setAttribute("data-special-input", ownerKey(p));
+        bindSpecialInput(input);
+        const hint = specialHint(resolveTopic(p.said, p), p.name);
+        hint.setAttribute("data-special-who", ownerKey(p));
+        input.addEventListener("input", () => {
+          p.said = input.value;
+          if (state.lobby[p.seat]) state.lobby[p.seat].said = p.said;
+          persistGather();
+          persistLobby();
+          emitSpecial();
+          scheduleResearch(p.said, ownerKey(p));
+          const next = specialHint(resolveTopic(p.said, p), p.name);
+          hint.className = next.className;
+          hint.textContent = next.textContent;
+          const okHit = resolveTopic(p.said, p);
+          const nextTheme = okHit.ok ? okHit.label : "";
+          line.className = "chip-theme " + (nextTheme ? "theme" : "muted");
+          line.textContent = nextTheme ? "Especial: " + nextTheme : "Ainda sem especial";
+        });
+        chip.append(row, input, hint);
         list.append(chip);
+        if (themeOf(p) && !oursPack(fold(p.said))) scheduleResearch(p.said, ownerKey(p));
       });
-      s.append(list);
+      body.append(list);
+      s.append(body);
 
-      if (state.gather.players.length) {
-        const specLead = document.createElement("p");
-        specLead.textContent = "Enquanto esperam: cada um escolhe um especial novo — não dos temas que a mesa já tem.";
-        s.append(specLead);
-        const lobby = document.createElement("div");
-        lobby.className = "lobby";
-        state.gather.players.forEach((p) => {
-          const card = document.createElement("div");
-          card.className = "card";
-          const ch = character(p.char);
-          const head = document.createElement("h2");
-          head.textContent = p.name;
-          card.append(head);
-          const input = document.createElement("input");
-          input.className = "topic";
-          input.type = "text";
-          input.autocomplete = "off";
-          input.placeholder = "Um tema teu, não do catálogo…";
-          input.value = p.said || "";
-          input.setAttribute("data-special-input", ownerKey(p));
-          const hint = specialHint(resolveTopic(p.said, p), p.name);
-          hint.setAttribute("data-special-who", ownerKey(p));
-          input.addEventListener("input", () => {
-            p.said = input.value;
-            if (state.lobby[p.seat]) state.lobby[p.seat].said = p.said;
-            persistGather();
-            persistLobby();
-            sendRoom({ type: "special", gather: state.gather, lobby: state.lobby });
-            scheduleResearch(p.said, ownerKey(p));
-            const next = specialHint(resolveTopic(p.said, p), p.name);
-            hint.className = next.className;
-            hint.textContent = next.textContent;
-            const line = chipsById[p.id] && chipsById[p.id].querySelector(".chip-theme");
-            if (line) {
-              const okHit = resolveTopic(p.said, p);
-              const theme = okHit.ok ? okHit.label : "";
-              line.className = "chip-theme " + (theme ? "theme" : "muted");
-              line.textContent = theme ? "Especial: " + theme : "Ainda sem especial";
-            }
-          });
-          card.append(input, hint);
-          lobby.append(card);
-          if (themeOf(p) && !oursPack(fold(p.said))) scheduleResearch(p.said, ownerKey(p));
-        });
-        s.append(lobby);
-      }
-
-      const row = document.createElement("div");
-      row.className = "row";
-      if (isHostDevice()) {
-        ["child", "teen", "adult"].forEach((seat) => {
-          const b = document.createElement("button");
-          b.textContent = "Entra o " + SEAT_LABEL[seat].toLowerCase();
-          b.addEventListener("click", () => {
-            addPlayer({
-              id: newPlayerId(),
-              name: SEAT_LABEL[seat],
-              seat,
-              char: state.lobby[seat].char,
-              said: state.lobby[seat].said || ""
-            }, true);
-          });
-          row.append(b);
-        });
-        const last = document.createElement("button");
-        last.className = "primary";
-        last.textContent = "Somos todos — 2 min finais";
-        last.disabled = !state.gather.players.length || state.gather.mode === "final";
-        last.addEventListener("click", () => markLast(true));
-        row.append(last);
-      } else if (!state.me) {
-        const name = document.createElement("input");
-        name.className = "topic";
-        name.placeholder = "O teu nome";
-        name.style.maxWidth = "16rem";
-        const seatPick = { seat: "adult", char: "nuvem" };
-        const seats = document.createElement("div");
-        seats.className = "row";
-        ["child", "teen", "adult"].forEach((seat) => {
-          const b = document.createElement("button");
-          b.textContent = SEAT_LABEL[seat];
-          if (seatPick.seat === seat) b.className = "primary";
-          b.addEventListener("click", () => {
-            seatPick.seat = seat;
-            seats.querySelectorAll("button").forEach((x) => { x.className = ""; });
-            b.className = "primary";
-          });
-          seats.append(b);
-        });
-        const chars = document.createElement("div");
-        chars.className = "chars";
-        CHARACTERS.forEach((ch) => {
-          const img = document.createElement("img");
-          img.src = safeImg(ch.img);
-          img.alt = ch.name;
-          img.title = ch.name;
-          if (seatPick.char === ch.id) img.className = "on";
-          img.addEventListener("click", () => {
-            seatPick.char = ch.id;
-            chars.querySelectorAll("img").forEach((x) => { x.className = ""; });
-            img.className = "on";
-          });
-          chars.append(img);
-        });
-        const said = document.createElement("input");
-        said.className = "topic";
-        said.placeholder = "Especial teu (não do catálogo)";
-        said.style.maxWidth = "16rem";
-        const join = document.createElement("button");
-        join.className = "primary";
-        join.textContent = "Juntar-me";
-        join.addEventListener("click", () => {
-          const id = newPlayerId();
-          state.me = { id };
+      const foot = document.createElement("div");
+      foot.className = "sala-foot";
+      const rowBtns = document.createElement("div");
+      rowBtns.className = "row";
+      ["child", "teen", "adult"].forEach((seat) => {
+        const b = document.createElement("button");
+        b.textContent = "Entra o " + SEAT_LABEL[seat].toLowerCase();
+        b.addEventListener("click", () => {
           addPlayer({
-            id,
-            name: name.value.trim() || "Eu",
-            seat: seatPick.seat,
-            char: seatPick.char,
-            said: said.value.trim()
+            id: newPlayerId(),
+            name: SEAT_LABEL[seat],
+            seat,
+            char: state.lobby[seat].char,
+            said: state.lobby[seat].said || ""
           }, true);
         });
-        s.append(seats, chars);
-        row.append(name, said, join);
-      } else {
-        const wait = document.createElement("p");
-        wait.className = "muted";
-        wait.textContent = "Já estás na mesa. Olha para a TV.";
-        s.append(wait);
-      }
-      s.append(row);
+        rowBtns.append(b);
+      });
+      const last = document.createElement("button");
+      last.className = "primary";
+      last.textContent = "Somos todos — 2 min finais";
+      last.disabled = !state.gather.players.length || state.gather.mode === "final";
+      last.addEventListener("click", () => markLast(true));
+      rowBtns.append(last);
+      foot.append(rowBtns);
+      s.append(foot);
       return s;
     }
 
@@ -1997,6 +2072,8 @@
         input.placeholder = "Um tema teu, não do catálogo…";
         input.value = p.said || "";
         input.setAttribute("aria-label", "Tópico especial de " + p.label);
+        input.setAttribute("data-special-input", ownerKey(p));
+        bindSpecialInput(input);
         const hint = specialHint(resolveTopic(input.value, p), p.label);
         hint.setAttribute("data-special-who", ownerKey(p));
         input.addEventListener("input", () => {
@@ -2007,7 +2084,7 @@
           if (state.lobby[p.seat]) state.lobby[p.seat].said = input.value;
           persistLobby();
           persistGather();
-          sendRoom({ type: "special", gather: state.gather, lobby: state.lobby });
+          emitSpecial();
           scheduleResearch(input.value, ownerKey(p));
           const next = specialHint(resolveTopic(input.value, p), p.label);
           hint.className = next.className;
