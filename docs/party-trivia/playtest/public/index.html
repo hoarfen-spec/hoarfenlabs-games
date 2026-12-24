@@ -167,12 +167,101 @@
       font-weight: 750;
       max-width: 52rem;
     }
+    .tv-band.resolving .stem {
+      font-size: clamp(1.25rem, 2.6vw, 2.1rem);
+      font-weight: 650;
+    }
     .tv-band {
       align-items: start;
     }
     .tv-band .topic-art {
       width: 6.4rem;
       height: 6.4rem;
+    }
+    .tv-answer-label {
+      margin: 0.55rem 0 0.15rem;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #8fbf8a;
+    }
+    .tv-answer {
+      margin: 0;
+      font-size: clamp(2rem, 4.6vw, 3.6rem);
+      font-weight: 800;
+      line-height: 1.15;
+      color: #e8f6ea;
+      max-width: 52rem;
+    }
+    .resolve-opts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem;
+      margin-top: 0.7rem;
+      max-width: 46rem;
+    }
+    .resolve-opts span {
+      display: block;
+      padding: 0.45rem 0.65rem;
+      border-radius: 0.4rem;
+      border: 1px solid var(--line);
+      background: var(--card);
+      font-weight: 650;
+      font-size: clamp(0.95rem, 1.6vw, 1.25rem);
+    }
+    .resolve-opts span.correct {
+      border-color: #3d9a6a;
+      background: #163427;
+      color: #e8f6ea;
+    }
+    .podium {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      padding: 0.4rem 0.2rem 0.8rem;
+      width: 100%;
+      max-width: 36rem;
+    }
+    .podium h2 {
+      margin: 0 0 0.2rem;
+      font-size: clamp(1.6rem, 3.4vw, 2.4rem);
+    }
+    .podium-row {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 0.5rem;
+      padding: 0.45rem 0.7rem;
+      font-weight: 700;
+    }
+    .podium-row img {
+      width: 2.6rem;
+      height: 2.6rem;
+      object-fit: cover;
+      border-radius: 0.35rem;
+    }
+    .podium-rank {
+      width: 2.1rem;
+      text-align: center;
+      font-size: 1.25rem;
+      color: #e8c36a;
+    }
+    .podium-row .pts {
+      margin-left: auto;
+      font-variant-numeric: tabular-nums;
+      font-size: 1.45rem;
+      color: #e8c36a;
+    }
+    .podium-row.gold { border-color: #e8c36a; }
+    .podium.finale h2 { color: #e8c36a; }
+    .phone-stage .podium {
+      flex: 1;
+      max-width: none;
+      padding: 0.8rem 0.7rem 1rem;
+      justify-content: center;
     }
     .board {
       display: flex;
@@ -594,14 +683,16 @@
     const BAND_RANK = { child: 0, family: 1, adult: 2 };
     const SEAT_RANK = { child: 0, teen: 1, adult: 2 };
     const BAND_LABEL = { child: "Pergunta de criança", family: "Pergunta de família", adult: "Pergunta de adulto" };
-    const READ_MS = 2000;
-    const ANSWER_MS = 10000;
-    const REVEAL_MS = 3500;
+    const _q = new URLSearchParams(location.search);
+    const READ_MS = Number(_q.get("readMs")) || 2000;
+    const ANSWER_MS = Number(_q.get("answerMs")) || 10000;
+    const REVEAL_MS = Number(_q.get("revealMs")) || 8000;
+    const PODIUM_MS = Number(_q.get("podiumMs")) || 5500;
     const SEEN_KEY = "mesa-pede-seen-v4";
-    const DEAL_KEY = "bitaites-dealt-v3";
+    const DEAL_KEY = "bitaites-dealt-v4";
     const LOBBY_KEY = "bitaites-lobby-v2";
     const GATHER_KEY = "bitaites-gather-v1";
-    const RESEARCH_KEY = "bitaites-research-v2";
+    const RESEARCH_KEY = "bitaites-research-v3";
     const ROOM_KEY = "bitaites-room-v1";
     const JOIN_MS = Number(new URLSearchParams(location.search).get("joinMs")) || 60000;
     const ME_KEY = "bitaites-me-v1";
@@ -851,6 +942,7 @@
     }
     function validWikiQ(q, wiki) {
       if (!q || String(q.stem || "").length < 12) return false;
+      if (/artigo|wikip[eé]dia|página da wiki/i.test(q.stem)) return false;
       if (!Array.isArray(q.options) || q.options.length !== 4) return false;
       if (q.correct !== 0) return false;
       if (!q.options.every(optionOk)) return false;
@@ -860,6 +952,15 @@
         if (decoyLeaks(q.options[i], wiki)) return false;
       }
       return true;
+    }
+    function tidyFact(s) {
+      return String(s || "")
+        .replace(/\[[^\]]*\]/g, " ")
+        .replace(/\([^)]*\)/g, " ")
+        .replace(/\s+/g, " ")
+        .replace(/^[,;:\s]+/, "")
+        .replace(/[,;.\s]+$/, "")
+        .trim();
     }
     const SAFE_DECOYS = [
       "Torre Eiffel", "Rio Amazonas", "Tabela periódica", "Piano de cauda",
@@ -880,58 +981,88 @@
     function questionsFromWiki(label, wiki) {
       const t = String(label || "").trim();
       const title = wiki.title || t;
-      let desc = String(wiki.description || "").trim();
+      const extract = String(wiki.extract || "");
+      const sents = wikiSentences(extract);
+      const first = sents[0] || "";
+      const second = sents[1] || "";
+      const third = sents[2] || "";
+      let desc = tidyFact(wiki.description);
       if (desc) desc = desc.charAt(0).toUpperCase() + desc.slice(1);
-      const sents = wikiSentences(wiki.extract);
-      const leadRaw = String(wiki.extract || "").split(/(?<=[.!?])\s+/)[0] || "";
-      const first = (leadRaw.length >= 24 ? clip(leadRaw, 64) : "") || sents[0] || "";
-      const second = sents[0] && fold(sents[0]) !== fold(first) ? sents[0] : (sents[1] || "");
       const img = "img/topic-special.svg";
       const slug = fold(t).replace(/\s+/g, "-").slice(0, 28) || "tema";
       const decoys = (wiki.decoys || []).filter((d) => wikiTitleOk(d.title) && fold(d.title) !== fold(title));
       const otherTitles = decoys.map((d) => clip(d.title, 42));
       const otherDescs = decoys.map((d) => {
-        const raw = String(d.description || "").trim();
+        const raw = tidyFact(d.description || d.title);
         if (!raw) return clip(d.title, 42);
         return clip(raw.charAt(0).toUpperCase() + raw.slice(1), 48);
       });
-      const otherSents = decoys.map((d) => clip(wikiSentences(d.extract)[0] || d.title, 64));
+      const otherBits = decoys.map((d) => clip(tidyFact(wikiSentences(d.extract)[0] || d.description || d.title), 56));
       const cands = [];
-      const push = (id, band, teenN, stem, opts, explain) => {
-        if (!opts || opts.length !== 4) return;
-        cands.push(makeQ("wiki-" + slug + "-" + id, t, "open", img, t, band, teenN, stem, opts, clip(explain, 180)));
+      const push = (id, band, teenN, stem, correct, pool, explain) => {
+        const ans = clip(tidyFact(correct), 56);
+        if (!optionOk(ans) || fold(ans) === fold(title)) return;
+        const d = threeDecoys((pool || []).concat(otherDescs, otherTitles, otherBits, SAFE_DECOYS), ans);
+        if (d.length !== 3) return;
+        cands.push(makeQ(
+          "wiki-" + slug + "-" + id,
+          t, "open", img, t, band, teenN, stem,
+          [ans].concat(d),
+          clip(explain || first || ans, 180)
+        ));
       };
-      if (desc) {
-        const d = threeDecoys(otherDescs, desc);
-        if (d.length === 3) push("d", "child", 4, "«" + title + "» é sobretudo…", [clip(desc, 48)].concat(d), first || desc);
-      } else if (first) {
-        const about = clip(first, 48);
-        const d = threeDecoys(otherDescs.concat(otherTitles), about);
-        if (d.length === 3) push("lead", "child", 4, "«" + title + "» é sobretudo…", [about].concat(d), first);
-      }
-      {
-        const d = threeDecoys(otherTitles, title);
-        if (d.length === 3) push("t", "family", 3, "O artigo em português sobre «" + t + "» chama-se…", [clip(title, 42)].concat(d), first || title);
-      }
-      if (first && optionOk(clip(first, 64))) {
-        const d = threeDecoys(otherSents, first);
-        if (d.length === 3) push("s1", "adult", 3, "Qual destas frases é do artigo sobre «" + title + "»?", [clip(first, 64)].concat(d), first);
-      }
-      if (second && optionOk(clip(second, 64))) {
-        const d = threeDecoys(otherSents, second);
-        if (d.length === 3) push("s2", "family", 4, "O artigo sobre «" + title + "» também diz que…", [clip(second, 64)].concat(d), second);
-      }
       if (desc && fold(desc) !== fold(title)) {
-        const d = threeDecoys(otherTitles.concat(otherDescs), desc);
-        if (d.length === 3) push("dx", "child", 4, "Como se descreve «" + t + "» em poucas palavras?", [clip(desc, 48)].concat(d), desc);
+        push("def", "child", 4, "O que é «" + title + "»?", desc, otherDescs, desc);
+      }
+      const isa = extract.match(/\bé (o|a|os|as|um|uma) ([^.]{8,90})/i);
+      if (isa) {
+        const fact = tidyFact(isa[1] + " " + isa[2]);
+        if (fact.length >= 8) push("isa", "family", 3, "«" + title + "» é sobretudo…", fact, otherDescs, first);
+      }
+      const aka = extract.match(/também conhecid[aos]* como ([^.,;]{3,48})/i);
+      if (aka) {
+        push("aka", "family", 4, "«" + title + "» também é conhecid" + (/a\b/i.test(title) ? "a" : "o") + " como…", aka[1], otherTitles, first);
+      }
+      const sci = extract.match(/\bnome científico[:\s]+([A-Z][a-z]+ [a-z]+)/);
+      if (sci) {
+        push("sci", "adult", 3, "Qual é o nome científico de «" + title + "»?", sci[1], otherTitles, first);
+      }
+      const born = extract.match(/\bnasc(?:eu|ido)(?: em)? ([^.,]{3,42})/i);
+      if (born) {
+        push("born", "adult", 3, "Onde ou quando nasceu «" + title + "»?", born[1], otherTitles.concat(["Lisboa", "Paris", "Roma", "Londres"]), first);
+      }
+      const place = extract.match(/\b(?:situad[oa]|localizad[oa]|originári[oa] d[eoaos]*|natural de|fica em|fica no|fica na) ([^.,]{3,48})/i);
+      if (place) {
+        push("place", "family", 3, "«" + title + "» está ligado sobretudo a…", place[1], otherTitles.concat(["Brasil", "França", "Espanha", "Itália"]), first);
+      }
+      const yearClause = extract.match(/\b(?:em|no ano de|desde)\s+(1[0-9]{3}|20[0-2][0-9])\b/i);
+      if (yearClause) {
+        push("year", "adult", 3, "Que ano fica ligado a «" + title + "»?", yearClause[1], ["1492", "1755", "1820", "1910", "1974", "1998", "2004"], first);
+      }
+      function stemFact(sent, id, band) {
+        if (!sent) return;
+        let bit = tidyFact(sent);
+        const reTitle = new RegExp("^" + title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*", "i");
+        bit = bit.replace(reTitle, "");
+        bit = clip(bit, 56);
+        if (bit.length < 12) return;
+        push(id, band, 3, "Sobre «" + title + "», o que é verdade?", bit, otherBits, sent);
+      }
+      stemFact(second, "f2", "adult");
+      stemFact(third, "f3", "adult");
+      if (desc && fold(desc) !== fold(title)) {
+        push("curto", "child", 4, "Como se resume «" + t + "» em poucas palavras?", desc, otherDescs, desc);
       }
       const ok = cands.filter((q) => validWikiQ(q, wiki));
       const uniq = [];
       const seenStem = new Set();
+      const seenAns = new Set();
       ok.forEach((q) => {
         const k = fold(q.stem);
-        if (seenStem.has(k)) return;
+        const a = fold(q.options[0]);
+        if (seenStem.has(k) || seenAns.has(a)) return;
         seenStem.add(k);
+        seenAns.add(a);
         uniq.push(q);
       });
       if (uniq.length < SPECIAL_LEN) throw new Error("thin");
@@ -948,7 +1079,7 @@
       if (!list.length) return [];
       const page = await wikiApi({
         action: "query", prop: "extracts|description", exintro: "1", explaintext: "1",
-        exchars: "700", titles: list.join("|")
+        exchars: "1200", titles: list.join("|")
       });
       const pages = page.query && page.query.pages;
       if (!pages) return [];
@@ -1130,6 +1261,28 @@
       const src = (pool || []).filter(catalogOk);
       return fresh.concat(used).slice(0, Math.min(count, src.length));
     }
+    function pickRamped(pool, count, seen) {
+      const by = { child: [], family: [], adult: [] };
+      (pool || []).filter(catalogOk).forEach((q) => {
+        const b = q.band === "child" || q.band === "adult" ? q.band : "family";
+        by[b].push(q);
+      });
+      const take = (arr, n) => {
+        if (n <= 0) return [];
+        const fresh = shuffle(arr.filter((q) => !seen.includes(q.id)));
+        const used = shuffle(arr.filter((q) => seen.includes(q.id)));
+        return fresh.concat(used).slice(0, n);
+      };
+      if (count >= 3) {
+        const c = take(by.child, 1);
+        const a = take(by.adult, Math.max(1, count - 2));
+        const f = take(by.family, count - c.length - a.length);
+        let out = rampByBand(c.concat(f).concat(a));
+        if (out.length < count) out = out.concat(take(by.child.concat(by.family, by.adult), count - out.length));
+        return out.slice(0, count);
+      }
+      return take(by.adult.concat(by.family, by.child), count);
+    }
     function seedPacks() {
       return [
         { key: "flags", qs: packOf("flags") },
@@ -1182,6 +1335,14 @@
     function byBand(qs) {
       return qs.slice().sort((a, b) => BAND_RANK[a.band] - BAND_RANK[b.band]);
     }
+    function rampByBand(qs) {
+      const groups = { child: [], family: [], adult: [] };
+      (qs || []).forEach((q) => {
+        const b = (q.band === "child" || q.band === "adult") ? q.band : "family";
+        groups[b].push(q);
+      });
+      return groups.child.concat(groups.family).concat(groups.adult);
+    }
     function maskFor(correct, n) {
       const rest = shuffle([0, 1, 2, 3].filter((i) => i !== correct)).slice(0, n - 1);
       return rest.concat([correct]).sort((a, b) => a - b);
@@ -1208,7 +1369,7 @@
       const seen = loadSeen();
       let picked;
       if (kind === "japao") {
-        picked = byBand(pickFrom(BANK.japao, SEED_LEN, seen)).map((q) => dealQuestion(q, "Semente"));
+        picked = rampByBand(pickFrom(BANK.japao, SEED_LEN, seen)).map((q) => dealQuestion(q, "Semente"));
       } else {
         const packs = seedPacks();
         const used = new Set();
@@ -1220,7 +1381,7 @@
         const rest = shuffle(packs.filter((g) => used.has(g.key)));
         const chosen = open.concat(rest).slice(0, SEED_TOPICS);
         const chunks = chosen.map((g) =>
-          byBand(pickFrom(g.qs, SEED_EACH, seen)).map((q) => dealQuestion(q, "Semente"))
+          pickRamped(g.qs, SEED_EACH, seen).map((q) => dealQuestion(q, "Semente"))
         );
         const seeds = interleave(chunks);
         const specialChunks = specialPeople().map((p) => {
@@ -1235,7 +1396,7 @@
             return d;
           });
         }).filter((chunk) => chunk.length);
-        picked = interleave(chunks.concat(specialChunks));
+        picked = rampByBand(interleave(chunks.concat(specialChunks)));
         seeds.forEach((q) => { q.oven = true; });
       }
       const nextSeen = seen.concat(picked.map((q) => q.id));
@@ -1302,7 +1463,7 @@
     const SAFE_NIGHTS = { mesa: 1, japao: 1 };
     const SAFE_BANDS = { child: 1, family: 1, adult: 1 };
     const SAFE_GATHER = { off: 1, wait: 1, final: 1 };
-    const SAFE_TYPES = { join: 1, gather: 1, last: 1, ask: 1, play: 1, start: 1, end: 1, special: 1, sync: 1, score: 1 };
+    const SAFE_TYPES = { join: 1, gather: 1, last: 1, ask: 1, play: 1, start: 1, end: 1, podium: 1, winner: 1, special: 1, sync: 1, score: 1 };
     const SAFE_IMG = /^img\/[a-z0-9._-]+\.(jpg|jpeg|png|svg)(\?v=\d+)?$/i;
     function clipText(value, n) {
       return String(value ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").slice(0, n);
@@ -1591,9 +1752,14 @@
       }
       else if (m.type === "start" && state.view === "phone") startRound(false);
       else if (m.type === "end" && state.view === "phone") endRound(false);
+      else if (m.type === "podium") { state.phase = "podium"; state.startedAt = performance.now(); paint(); }
+      else if (m.type === "winner") { state.phase = "winner"; stopLoop(); paint(); }
       else if (m.type === "special") { persistGather(); persistLobby(); paint(); }
       else if (m.type === "sync") { state.phase = "idle"; clearLock(); paint(); }
-      else if (m.type === "score") { applyScoreRow(m); paint(); }
+      else if (m.type === "score") {
+        applyScoreRow(m);
+        if (state.phase === "reveal" || state.phase === "podium" || state.phase === "winner") paint();
+      }
     }
     if (bus) bus.onmessage = (ev) => applyMsg(ev.data);
     function sendRoom(msg) {
@@ -1857,15 +2023,75 @@
         name.textContent = row.name;
         const pts = document.createElement("span");
         pts.className = "pts";
-        pts.textContent = String(row.total);
+        pts.textContent = String(row.lastScore || 0);
         el.append(img, name, pts);
         wrap.append(el);
       });
       return wrap;
     }
+    function viewPodium(finale) {
+      const list = boardList();
+      const wrap = document.createElement("div");
+      wrap.className = "podium" + (finale ? " finale" : "");
+      const title = document.createElement("h2");
+      if (finale) {
+        const win = list[0];
+        title.textContent = win ? ("Ganhou " + win.name + "!") : "Fim da partida";
+      } else {
+        title.textContent = "Pontos";
+      }
+      wrap.append(title);
+      list.forEach((row, i) => {
+        const el = document.createElement("div");
+        el.className = "podium-row" + (i === 0 ? " gold" : "");
+        const rank = document.createElement("span");
+        rank.className = "podium-rank";
+        rank.textContent = (i + 1) + "º";
+        const ch = character(row.char);
+        const img = document.createElement("img");
+        img.src = safeImg(ch.img);
+        img.alt = ch.name;
+        const name = document.createElement("span");
+        name.textContent = row.name;
+        const pts = document.createElement("span");
+        pts.className = "pts";
+        pts.textContent = String(row.total);
+        el.append(rank, img, name, pts);
+        wrap.append(el);
+      });
+      if (finale) {
+        const again = homeBtn();
+        again.className = "primary giant";
+        again.textContent = "Voltar ao início";
+        wrap.append(again);
+      }
+      return wrap;
+    }
+    function viewCorrectAnswer() {
+      const r = rounds()[state.round];
+      const box = document.createElement("div");
+      const label = document.createElement("p");
+      label.className = "tv-answer-label";
+      label.textContent = "A certa";
+      const ans = document.createElement("p");
+      ans.className = "tv-answer";
+      ans.textContent = (r.options && r.options[r.correct]) || "";
+      const opts = document.createElement("div");
+      opts.className = "resolve-opts";
+      (r.options || []).slice(0, 4).forEach((text, i) => {
+        const s = document.createElement("span");
+        if (i === r.correct) s.className = "correct";
+        s.textContent = LETTERS[i] + " · " + text;
+        opts.append(s);
+      });
+      box.append(label, ans, opts);
+      return box;
+    }
     function remaining() {
       if (state.phase === "read") return { kind: "read", ms: Math.max(0, READ_MS - (performance.now() - state.startedAt)) };
       if (state.phase === "answer") return { kind: "answer", ms: Math.max(0, ANSWER_MS - (performance.now() - state.startedAt)) };
+      if (state.phase === "reveal") return { kind: "reveal", ms: Math.max(0, REVEAL_MS - (performance.now() - state.startedAt)) };
+      if (state.phase === "podium") return { kind: "podium", ms: Math.max(0, PODIUM_MS - (performance.now() - state.startedAt)) };
       return { kind: state.phase, ms: 0 };
     }
     function clearLock() { state.picked = null; state.lockAt = null; }
@@ -1896,28 +2122,37 @@
       render();
     }
     function endRound(broadcast) {
-      if (state.phase === "reveal") return;
+      if (state.phase === "reveal" || state.phase === "podium" || state.phase === "winner") return;
       if (state.picked === null && (state.view === "phone" || (state.me && state.me.id))) {
         recordScore("miss", 0);
       }
       state.phase = "reveal";
+      state.startedAt = performance.now();
       if (broadcast) sendRoom({ type: "end", round: state.round, dealt: state.dealt, night: state.night, lobby: state.lobby });
-      stopLoop();
       render();
-      clearTimeout(revealTimer);
-      revealTimer = setTimeout(advanceRound, REVEAL_MS);
+      loop();
+    }
+    function goPodium(broadcast) {
+      if (state.phase === "podium" || state.phase === "winner") return;
+      state.phase = "podium";
+      state.startedAt = performance.now();
+      if (broadcast) sendRoom({ type: "podium", round: state.round });
+      render();
+      loop();
+    }
+    function goWinner(broadcast) {
+      state.phase = "winner";
+      stopLoop();
+      if (broadcast) sendRoom({ type: "winner", round: state.round });
+      render();
     }
     function advanceRound() {
-      if (state.view === "home") return;
+      if (state.view === "home" || state.phase === "winner") return;
       if (state.round < lastIndex()) {
         state.round += 1;
         startRound(state.view !== "phone");
       } else {
-        stopLoop();
-        state.view = "home";
-        state.phase = "idle";
-        clearLock();
-        render();
+        goWinner(isHostDevice());
       }
     }
     function loop() {
@@ -1926,9 +2161,15 @@
         const r = remaining();
         if (state.phase === "read" && r.ms <= 0) goAnswer();
         else if (state.phase === "answer" && r.ms <= 0) endRound(true);
-        else {
+        else if (state.phase === "reveal" && r.ms <= 0) {
+          if (isHostDevice()) goPodium(true);
+        } else if (state.phase === "podium" && r.ms <= 0) {
+          if (isHostDevice()) advanceRound();
+        } else {
           const el = document.getElementById("clock");
-          if (el) el.textContent = (r.ms / 1000).toFixed(1);
+          if (el && (state.phase === "read" || state.phase === "answer" || state.phase === "reveal")) {
+            el.textContent = (r.ms / 1000).toFixed(1);
+          }
         }
         tick = requestAnimationFrame(frame);
       });
@@ -2596,7 +2837,7 @@
     function tvBand() {
       const r = rounds()[state.round];
       const wrap = document.createElement("div");
-      wrap.className = "tv-band";
+      wrap.className = "tv-band" + (state.phase === "reveal" ? " resolving" : "");
       const img = document.createElement("img");
       img.className = "topic-art";
       img.src = safeImg(r.img);
@@ -2621,11 +2862,7 @@
       stem.textContent = r.stem || "";
       mid.append(stem);
       if (state.phase === "reveal") {
-        const line = document.createElement("p");
-        line.className = "muted";
-        line.style.margin = "0.35rem 0 0";
-        line.textContent = "Respostas só no telemóvel.";
-        mid.append(line);
+        mid.append(viewCorrectAnswer());
       }
       wrap.append(mid);
       const right = document.createElement("div");
@@ -2633,7 +2870,9 @@
       clock.className = "clock";
       clock.id = "clock";
       const rem = remaining();
-      clock.textContent = (state.phase === "read" || state.phase === "answer") ? (rem.ms / 1000).toFixed(1) : (state.phase === "reveal" ? "—" : "10.0");
+      clock.textContent = (state.phase === "read" || state.phase === "answer" || state.phase === "reveal")
+        ? (rem.ms / 1000).toFixed(1)
+        : (state.phase === "podium" || state.phase === "winner" ? "—" : "10.0");
       right.append(clock);
       const faces = document.createElement("div");
       faces.className = "faces";
@@ -2691,6 +2930,13 @@
       s.style.flexDirection = "column";
       s.style.flex = "1";
       s.style.minHeight = "0";
+      if (state.phase === "winner" || state.phase === "podium") {
+        const bar = document.createElement("div");
+        bar.className = "chrome";
+        bar.append(homeBtn());
+        s.append(bar, viewPodium(state.phase === "winner"));
+        return s;
+      }
       s.append(chromeBar(), tvBand());
       const fill = document.createElement("div");
       fill.style.flex = "1";
@@ -2705,8 +2951,9 @@
       hint.style.fontSize = "1.15rem";
       hint.textContent = state.phase === "read"
         ? "A ler — hipóteses só nos telemóveis."
-        : (state.phase === "reveal" ? "Próxima pergunta a seguir." : "Olha para o telemóvel.");
-      fill.append(hint, viewBoard("tv"));
+        : (state.phase === "reveal" ? "Olha para a certa. Depois vêm os pontos de todos." : "Olha para o telemóvel.");
+      fill.append(hint);
+      if (state.phase === "reveal") fill.append(viewBoard("tv"));
       s.append(fill);
       return s;
     }
@@ -2718,8 +2965,18 @@
       clock.className = "phone-clock";
       clock.id = "clock";
       const rem = remaining();
-      clock.textContent = (state.phase === "read" || state.phase === "answer") ? (rem.ms / 1000).toFixed(1) : "";
+      clock.textContent = (state.phase === "read" || state.phase === "answer" || state.phase === "reveal")
+        ? (rem.ms / 1000).toFixed(1)
+        : "";
       s.append(clock);
+      if (state.phase === "winner") {
+        s.append(viewPodium(true));
+        return s;
+      }
+      if (state.phase === "podium") {
+        s.append(viewPodium(false));
+        return s;
+      }
       if (state.phase === "reveal") {
         const r = rounds()[state.round];
         const miss = state.picked === null;
@@ -2736,21 +2993,19 @@
         who.className = "who-line";
         const me = state.me && state.gather.players.find((p) => p.id === state.me.id);
         who.textContent = me ? me.name : (SEAT_LABEL[state.seat] || "Tu");
-        const mine = state.board[meId()] || { total: 0, lastScore: 0 };
+        const mine = state.board[meId()] || { lastScore: 0 };
         const detail = document.createElement("p");
         detail.className = "detail";
-        if (miss) detail.textContent = "Esta pergunta: 0 pontos. Total: " + mine.total + ".";
-        else if (ok) detail.textContent = "Esta pergunta: +" + mine.lastScore + ". Total: " + mine.total + ".";
-        else detail.textContent = "Esta pergunta: 0 pontos. Total: " + mine.total + ".";
+        detail.textContent = ok
+          ? ("+" + mine.lastScore + " nesta pergunta")
+          : "0 nesta pergunta";
         wrap.append(verdict, who, detail);
-        if (!ok) {
-          const ans = document.createElement("p");
-          ans.className = "muted detail";
-          ans.textContent = "A certa: " + ((r.options && r.options[r.correct]) || "");
-          wrap.append(ans);
-        }
+        const ans = document.createElement("p");
+        ans.className = "detail";
+        ans.style.fontWeight = "800";
+        ans.textContent = "A certa: " + ((r.options && r.options[r.correct]) || "");
+        wrap.append(ans);
         s.append(wrap);
-        s.append(viewBoard("phone"));
         return s;
       }
       if (state.phase !== "answer") {
@@ -2760,7 +3015,6 @@
       }
       if (state.phase === "answer") {
         s.append(pad(state.seat, state.picked === null, true, false, true));
-        s.append(viewBoard("phone"));
       } else {
         const wait = document.createElement("div");
         wait.className = "phone-wait";
@@ -2769,7 +3023,6 @@
         p.textContent = state.phase === "read" ? "Olha para a TV." : "A ronda começa sozinha.";
         wait.append(p);
         s.append(wait);
-        s.append(viewBoard("phone"));
       }
       return s;
     }
@@ -2782,7 +3035,16 @@
       s.style.minHeight = "0";
       s.style.height = "100%";
       const r = rounds()[state.round];
-      s.append(chromeBar(), tvBand(), viewBoard(""));
+      s.append(chromeBar());
+      if (state.phase === "winner") {
+        s.append(viewPodium(true));
+        return s;
+      }
+      if (state.phase === "podium") {
+        s.append(viewPodium(false));
+        return s;
+      }
+      s.append(tvBand());
       const grid = document.createElement("div");
       grid.className = "lab-grid";
       const enabled = state.phase === "answer" && state.picked === null;
@@ -2806,7 +3068,8 @@
           line.textContent = "Especial: " + theme;
           card.append(line);
         }
-        if (showPads) card.append(pad(seat, enabled, true, false, false));
+        if (state.phase === "reveal") card.append(pad(seat, false, true, false, false));
+        else if (showPads) card.append(pad(seat, enabled, true, false, false));
         else {
           const wait = document.createElement("p");
           wait.className = "muted";
@@ -2841,7 +3104,7 @@
       state.view = "home";
     }
     if (new URLSearchParams(location.search).get("test") === "1") {
-      window.__mb = { dealNight, seedPacks, fetchWikiTopic, questionsFromWiki, validWikiQ, catalogOk, interleave, state, render, BANK, beginMatch, startNow, JOIN_MS, needsAsk };
+      window.__mb = { dealNight, seedPacks, fetchWikiTopic, questionsFromWiki, validWikiQ, catalogOk, interleave, rampByBand, pickRamped, state, render, BANK, beginMatch, startNow, JOIN_MS, needsAsk, REVEAL_MS, PODIUM_MS };
     }
     render();
   </script>

@@ -28,7 +28,7 @@ export function validPin(pin) {
   return PIN_RE.test(String(pin || ""));
 }
 
-const MSG_TYPES = new Set(["join", "gather", "last", "ask", "play", "start", "end", "special", "sync", "score"]);
+const MSG_TYPES = new Set(["join", "gather", "last", "ask", "play", "start", "end", "podium", "winner", "special", "sync", "score"]);
 const SEATS = new Set(["child", "teen", "adult"]);
 const CHARS = new Set(["certeza", "quase", "eco", "nuvem", "leme", "pebble"]);
 const NIGHTS = new Set(["mesa", "japao"]);

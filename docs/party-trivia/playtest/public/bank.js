@@ -19,13 +19,13 @@
 
   global.BANK = {
     seeds: [
-      q("flag-pt", "Bandeiras", "flags", IMG.flags, "bandeiras", "child", 3, "A bandeira de Portugal é sobretudo verde e que outra cor?", ["Vermelha", "Azul", "Amarela", "Preta"], "Verde e vermelha, com as armas ao centro."),
-      q("flag-japan", "Bandeiras", "flags", IMG.flags, "bandeiras", "child", 4, "A bandeira do Japão tem um círculo de que cor?", ["Vermelho", "Azul", "Verde", "Amarelo"], "É branca com um círculo vermelho — o sol nascente."),
+      q("flag-pt", "Bandeiras", "flags", IMG.flags, "bandeiras", "family", 3, "Na bandeira de Portugal, a esfera amarela atrás das armas é uma…", ["Esfera armilar", "Bússola", "Lua cheia", "Moeda romana"], "A esfera armilar, símbolo dos Descobrimentos."),
+      q("flag-japan", "Bandeiras", "flags", IMG.flags, "bandeiras", "family", 4, "Como se chama em japonês a bandeira nacional, o disco do sol?", ["Hinomaru", "Union Jack", "Tricolor", "Kanji"], "Hinomaru: «círculo do sol»."),
       q("flag-canada", "Bandeiras", "flags", IMG.flags, "bandeiras", "family", 4, "Que país tem uma bandeira com uma folha de bordo vermelha?", ["Canadá", "EUA", "México", "Brasil"], "A folha de bordo está na bandeira do Canadá."),
       q("flag-usa", "Bandeiras", "flags", IMG.flags, "bandeiras", "family", 4, "A bandeira dos EUA tem estrelas e o quê?", ["Listas", "Um dragão", "Um sol", "Uma cruz"], "Estrelas no canto azul e listas vermelhas e brancas."),
       q("flag-brazil", "Bandeiras", "flags", IMG.flags, "bandeiras", "family", 3, "O losango amarelo está na bandeira de que país?", ["Brasil", "Espanha", "Alemanha", "Itália"], "Verde, losango amarelo e círculo azul: Brasil."),
       q("flag-uk", "Bandeiras", "flags", IMG.flags, "bandeiras", "adult", 3, "Como se chama a bandeira do Reino Unido?", ["Union Jack", "Stars and Stripes", "Tricolor", "Hinomaaru"], "Union Jack junta as cruzes de Inglaterra, Escócia e Irlanda."),
-      q("flag-spain", "Bandeiras", "flags", IMG.flags, "bandeiras", "child", 4, "A bandeira de Espanha é sobretudo vermelha e que outra cor?", ["Amarela", "Verde", "Azul", "Branca"], "Faixas vermelhas com uma faixa amarela ao meio."),
+      q("flag-spain", "Bandeiras", "flags", IMG.flags, "bandeiras", "family", 4, "Na bandeira de Espanha, a faixa do meio (amarela) em relação às vermelhas é…", ["Mais larga", "Mais estreita", "Igual", "Invisível"], "A faixa amarela tem o dobro da altura de cada faixa vermelha."),
       q("flag-italy", "Bandeiras", "flags", IMG.flags, "bandeiras", "family", 4, "A bandeira de Itália é verde, branca e que outra cor?", ["Vermelha", "Azul", "Preta", "Dourada"], "Verde, branca e vermelha, em faixas verticais."),
       q("flag-france", "Bandeiras", "flags", IMG.flags, "bandeiras", "family", 3, "A bandeira de França é azul, branca e que outra cor?", ["Vermelha", "Verde", "Amarela", "Preta"], "O tricolor francês: azul, branco, vermelho."),
       q("flag-germany", "Bandeiras", "flags", IMG.flags, "bandeiras", "family", 3, "A faixa de cima da bandeira da Alemanha é de que cor?", ["Preta", "Vermelha", "Dourada", "Azul"], "Preta, vermelha e dourada, de cima para baixo."),
@@ -34,7 +34,7 @@
       q("flag-greece", "Bandeiras", "flags", IMG.flags, "bandeiras", "adult", 3, "A bandeira da Grécia é azul e branca. O que tem no canto?", ["Uma cruz", "Um sol", "Uma estrela", "Uma coroa"], "Cruz branca no canto, com listas azuis e brancas."),
       q("flag-china", "Bandeiras", "flags", IMG.flags, "bandeiras", "family", 4, "A bandeira da China é vermelha com estrelas de que cor?", ["Amarelas", "Brancas", "Azuis", "Verdes"], "Uma estrela grande e quatro pequenas, amarelas."),
 
-      q("city-washington", "Cidades das Américas", "cities", IMG.cities, "Américas", "child", 4, "Qual é a capital dos Estados Unidos?", ["Washington", "Nova Iorque", "Los Angeles", "Chicago"], "A capital é Washington, D.C. Nova Iorque é a maior cidade."),
+      q("city-washington", "Cidades das Américas", "cities", IMG.cities, "Américas", "family", 4, "A capital dos EUA não é Nova Iorque: é…", ["Washington, D.C.", "Filadélfia", "Boston", "Chicago"], "Washington, D.C., no Distrito de Columbia."),
       q("city-brasilia", "Cidades das Américas", "cities", IMG.cities, "Américas", "family", 3, "Qual é a capital do Brasil?", ["Brasília", "Rio de Janeiro", "São Paulo", "Salvador"], "Brasília é a capital. O Rio foi capital até 1960."),
       q("city-ba", "Cidades das Américas", "cities", IMG.cities, "Américas", "family", 4, "Em que país fica Buenos Aires?", ["Argentina", "Chile", "Uruguai", "Peru"], "Buenos Aires é a capital da Argentina."),
       q("city-mexico", "Cidades das Américas", "cities", IMG.cities, "Américas", "family", 3, "Qual é a capital do México?", ["Cidade do México", "Guadalajara", "Cancún", "Monterrey"], "A Cidade do México é a capital."),
@@ -47,8 +47,8 @@
       q("city-quito", "Cidades das Américas", "cities", IMG.cities, "Américas", "adult", 3, "Qual é a capital do Equador?", ["Quito", "Guayaquil", "Lima", "Bogotá"], "Quito é a capital. Guayaquil é a maior cidade."),
       q("city-caracas", "Cidades das Américas", "cities", IMG.cities, "Américas", "adult", 3, "Qual é a capital da Venezuela?", ["Caracas", "Maracaibo", "Bogotá", "Panamá"], "Caracas é a capital da Venezuela."),
 
-      q("eu-lisboa", "Capitais da Europa", "europa", IMG.cities, "Europa", "child", 4, "Qual é a capital de Portugal?", ["Lisboa", "Porto", "Coimbra", "Faro"], "Lisboa é a capital. O Porto é a segunda cidade."),
-      q("eu-paris", "Capitais da Europa", "europa", IMG.cities, "Europa", "child", 4, "Qual é a capital de França?", ["Paris", "Lyon", "Marselha", "Nice"], "Paris é a capital de França."),
+      q("eu-lisboa", "Capitais da Europa", "europa", IMG.cities, "Europa", "family", 4, "Lisboa é capital de Portugal. Qual destas NÃO é capital de um país europeu?", ["Barcelona", "Viena", "Oslo", "Atenas"], "Barcelona é cidade de Espanha; a capital é Madrid."),
+      q("eu-paris", "Capitais da Europa", "europa", IMG.cities, "Europa", "family", 4, "Paris é capital de França. Em que rio assenta o centro histórico?", ["Sena", "Tejo", "Tâmisa", "Danúbio"], "O Sena atravessa Paris."),
       q("eu-madrid", "Capitais da Europa", "europa", IMG.cities, "Europa", "family", 4, "Qual é a capital de Espanha?", ["Madrid", "Barcelona", "Sevilha", "Valência"], "Madrid é a capital. Barcelona é outra cidade grande."),
       q("eu-rome", "Capitais da Europa", "europa", IMG.cities, "Europa", "family", 4, "Qual é a capital de Itália?", ["Roma", "Milão", "Nápoles", "Florença"], "Roma é a capital. Milão é um centro de moda e negócios."),
       q("eu-berlin", "Capitais da Europa", "europa", IMG.cities, "Europa", "family", 3, "Qual é a capital da Alemanha?", ["Berlim", "Munique", "Hamburgo", "Frankfurt"], "Berlim é a capital desde a reunificação."),
@@ -60,8 +60,8 @@
       q("eu-dublin", "Capitais da Europa", "europa", IMG.cities, "Europa", "family", 4, "Qual é a capital da Irlanda?", ["Dublin", "Belfast", "Cork", "Londres"], "Dublin é a capital da República da Irlanda."),
       q("eu-oslo", "Capitais da Europa", "europa", IMG.cities, "Europa", "adult", 3, "Qual é a capital da Noruega?", ["Oslo", "Estocolmo", "Copenhaga", "Helsínquia"], "Oslo é a Noruega; Estocolmo a Suécia; Copenhaga a Dinamarca; Helsínquia a Finlândia."),
 
-      q("pt-lisboa", "Portugal", "portugal", IMG.flags, "Portugal", "child", 4, "Qual é a capital de Portugal?", ["Lisboa", "Porto", "Braga", "Funchal"], "Lisboa, à beira do Tejo."),
-      q("pt-continente", "Portugal", "portugal", IMG.flags, "Portugal", "child", 4, "Portugal fica em que continente?", ["Europa", "África", "América", "Ásia"], "Na Europa, na Península Ibérica."),
+      q("pt-lisboa", "Portugal", "portugal", IMG.flags, "Portugal", "family", 4, "Lisboa fica à beira de que rio?", ["Tejo", "Douro", "Mondego", "Guadiana"], "O Tejo desagua em Lisboa."),
+      q("pt-continente", "Portugal", "portugal", IMG.flags, "Portugal", "family", 4, "Portugal partilha a Península Ibérica com que outro país?", ["Espanha", "França", "Itália", "Marrocos"], "Península Ibérica: Portugal e Espanha (e Andorra, Gibraltar)."),
       q("pt-tejo", "Portugal", "portugal", IMG.flags, "Portugal", "family", 4, "Que rio passa por Lisboa?", ["Tejo", "Douro", "Mondego", "Guadiana"], "O Tejo desagua em Lisboa. O Douro passa no Porto."),
       q("pt-porto", "Portugal", "portugal", IMG.flags, "Portugal", "family", 3, "Em que cidade portuguesa desagua o Douro?", ["Porto", "Lisboa", "Coimbra", "Évora"], "O Douro chega ao mar no Porto / Gaia."),
       q("pt-acores", "Portugal", "portugal", IMG.flags, "Portugal", "family", 3, "Os Açores são o quê?", ["Um arquipélago português", "Uma serra do Alentejo", "Um rio", "Uma cidade de Espanha"], "Nove ilhas no Atlântico, região autónoma."),
@@ -73,14 +73,14 @@
       q("pt-golo", "Portugal", "portugal", IMG.flags, "Portugal", "family", 4, "Cristiano Ronaldo é conhecido sobretudo por que desporto?", ["Futebol", "Andebol", "Ténis", "Natação"], "Avançado português, recorde de golos pela seleção."),
       q("pt-escudo", "Portugal", "portugal", IMG.flags, "Portugal", "adult", 3, "Antes do euro, a moeda de Portugal chamava-se…", ["Escudo", "Peseta", "Franco", "Lira"], "O escudo foi substituído pelo euro em 2002."),
 
-      q("animal-spider", "Animais", "animals", IMG.animals, "animais", "child", 4, "Quantas patas tem uma aranha?", ["Oito", "Seis", "Dez", "Quatro"], "As aranhas são aracnídeos: oito patas."),
-      q("animal-insect", "Animais", "animals", IMG.animals, "animais", "child", 4, "Quantas patas tem um inseto, como uma formiga?", ["Seis", "Oito", "Quatro", "Dez"], "Os insetos têm seis patas. As aranhas têm oito."),
-      q("animal-penguin", "Animais", "animals", IMG.animals, "animais", "child", 4, "Os pinguins voam?", ["Não", "Sim", "Só os bebés", "Só de noite"], "Os pinguins nadam; as asas são para a água."),
+      q("animal-spider", "Animais", "animals", IMG.animals, "animais", "family", 4, "As aranhas não são insetos: quantas patas têm?", ["Oito", "Seis", "Dez", "Quatro"], "Aracnídeos: oito patas. Insetos: seis."),
+      q("animal-insect", "Animais", "animals", IMG.animals, "animais", "family", 4, "Uma formiga é um inseto. Quantas patas tem um inseto?", ["Seis", "Oito", "Quatro", "Dez"], "Três pares: seis patas."),
+      q("animal-penguin", "Animais", "animals", IMG.animals, "animais", "family", 4, "Os pinguins usam as asas sobretudo para quê?", ["Nadar", "Voar alto", "Cavar tocas", "Fazer ninho no Ártico"], "Asas em forma de barbatana; ursos polares no Ártico, pinguins no sul."),
       q("animal-whale", "Animais", "animals", IMG.animals, "animais", "family", 3, "A baleia é um peixe ou um mamífero?", ["Mamífero", "Peixe", "Réptil", "Anfíbio"], "As baleias são mamíferos: respiram ar e amamentam."),
       q("animal-lion", "Animais", "animals", IMG.animals, "animais", "family", 4, "O leão vive sobretudo em que continente?", ["África", "Europa", "Austrália", "Antártida"], "Os leões selvagens vivem sobretudo em África."),
       q("animal-dolphin", "Animais", "animals", IMG.animals, "animais", "family", 3, "O golfinho é um peixe ou um mamífero?", ["Mamífero", "Peixe", "Réptil", "Ave"], "Os golfinhos são mamíferos marinhos."),
       q("animal-koala", "Animais", "animals", IMG.animals, "animais", "family", 4, "O koala é originário de que país?", ["Austrália", "Brasil", "Índia", "China"], "O koala vive nas eucaliptais da Austrália."),
-      q("animal-bee", "Animais", "animals", IMG.animals, "animais", "child", 4, "Que inseto é famoso por fazer mel?", ["Abelha", "Formiga", "Mosca", "Borboleta"], "As abelhas produzem mel a partir do néctar."),
+      q("animal-bee", "Animais", "animals", IMG.animals, "animais", "family", 4, "As abelhas produzem mel a partir de quê?", ["Néctar das flores", "Seiva de pinheiro", "Leite", "Sal marinho"], "Néctar transformado no favo."),
       q("animal-elephant", "Animais", "animals", IMG.animals, "animais", "family", 4, "Qual é o maior animal terrestre?", ["Elefante", "Girafa", "Hipopótamo", "Rinoceronte"], "O elefante-africano é o maior da terra. A baleia-azul é maior, mas vive no mar."),
       q("animal-shark", "Animais", "animals", IMG.animals, "animais", "family", 3, "O tubarão é um peixe ou um mamífero?", ["Peixe", "Mamífero", "Réptil", "Molusco"], "Os tubarões são peixes; respiram por brânquias."),
       q("animal-polar", "Animais", "animals", IMG.animals, "animais", "family", 4, "O urso polar vive sobretudo em que região?", ["Ártico", "Antártida", "Amazónia", "Saara"], "No Ártico. Na Antártida há pinguins, não ursos."),
@@ -88,8 +88,8 @@
       q("animal-cheetah", "Animais", "animals", IMG.animals, "animais", "adult", 3, "Qual destes é, em terra, o mamífero mais rápido numa corrida curta?", ["Guepardo", "Leão", "Cavalo", "Lobo"], "O guepardo (cheetah) ultrapassa os 90 km/h em sprints."),
       q("animal-owl", "Animais", "animals", IMG.animals, "animais", "child", 3, "A coruja é sobretudo ativa a que horas?", ["De noite", "Ao meio-dia", "Só de manhã", "Só debaixo de água"], "Muitas corujas são noturnas."),
 
-      q("food-sushi", "Comida", "food", IMG.food, "comida", "child", 4, "Com que país se associa tradicionalmente o sushi?", ["Japão", "China", "Coreia do Sul", "Tailândia"], "O sushi associa-se ao Japão."),
-      q("food-pizza", "Comida", "food", IMG.food, "comida", "child", 4, "A pizza é um prato típico de que país?", ["Itália", "França", "Grécia", "Turquia"], "A pizza nasceu em Nápoles, Itália."),
+      q("food-sushi", "Comida", "food", IMG.food, "comida", "family", 4, "O nigiri clássico é sobretudo arroz com…", ["Peixe cru ou marisco", "Chocolate", "Feijão preto", "Batata frita"], "Arroz temperado e uma fatia de peixe ou marisco, tradição japonesa."),
+      q("food-pizza", "Comida", "food", IMG.food, "comida", "family", 4, "A pizza moderna nasceu em que cidade?", ["Nápoles", "Roma", "Milão", "Florença"], "Nápoles, Itália — a margherita é o ícone."),
       q("food-pastel", "Comida", "food", IMG.food, "comida", "family", 3, "O pastel de nata é uma doçaria típica de que país?", ["Portugal", "Espanha", "França", "Itália"], "O pastel de nata é português, famoso em Belém."),
       q("food-croissant", "Comida", "food", IMG.food, "comida", "family", 4, "O croissant associa-se sobretudo a que país?", ["França", "Bélgica", "Suíça", "Áustria"], "É o ícone das padarias francesas."),
       q("food-taco", "Comida", "food", IMG.food, "comida", "family", 3, "Os tacos são típicos de que país?", ["México", "Espanha", "Peru", "Brasil"], "O taco é um prato mexicano."),
@@ -153,8 +153,8 @@
     ],
 
     japao: [
-      q("jp-flag", "Japão", "japan", IMG.japan, "Japão", "child", 4, "A bandeira do Japão tem um círculo de que cor?", ["Vermelho", "Azul", "Verde", "Amarelo"], "Círculo vermelho no branco — o sol nascente."),
-      q("jp-sushi", "Japão", "japan", IMG.japan, "Japão", "child", 4, "Com que país se associa tradicionalmente o sushi?", ["Japão", "China", "Coreia do Sul", "Tailândia"], "O sushi associa-se ao Japão."),
+      q("jp-flag", "Japão", "japan", IMG.japan, "Japão", "family", 4, "O Hinomaru da bandeira japonesa representa o…", ["Sol", "Monte Fuji", "Chá verde", "Oceano"], "Disco vermelho: o sol nascente."),
+      q("jp-sushi", "Japão", "japan", IMG.japan, "Japão", "family", 4, "O wasabi que acompanha o sushi é sobretudo…", ["Um rábano picante", "Alga nori", "Molho de soja", "Gengibre doce"], "Pasta verde picante; o gengibre em pickle limpa o paladar."),
       q("jp-tokyo", "Japão", "japan", IMG.japan, "Japão", "family", 3, "Qual é a capital do Japão?", ["Tóquio", "Quioto", "Osaka", "Nagóia"], "Tóquio é a capital. Quioto foi capital durante séculos."),
       q("jp-fuji", "Japão", "japan", IMG.japan, "Japão", "child", 3, "Qual é a montanha mais famosa do Japão?", ["Fuji", "Evereste", "Kilimanjaro", "Mont Blanc"], "O Monte Fuji é o símbolo mais reconhecível do Japão."),
       q("jp-yen", "Japão", "japan", IMG.japan, "Japão", "family", 4, "Como se chama a moeda do Japão?", ["Iene", "Won", "Yuan", "Baht"], "A moeda é o iene. Won é da Coreia; yuan da China; baht da Tailândia."),
@@ -170,7 +170,7 @@
     ],
 
     natal: [
-      q("xmas-month", "Natal", "natal", IMG.natal, "Natal", "child", 4, "Em que mês se festeja o Natal?", ["Dezembro", "Julho", "Março", "Setembro"], "A 25 de dezembro."),
+      q("xmas-month", "Natal", "natal", IMG.natal, "Natal", "family", 4, "O Advento, que prepara o Natal, dura tradicionalmente quantas semanas?", ["Quatro", "Uma", "Doze", "Vinte"], "Quatro domingos até à consoada."),
       q("xmas-day", "Natal", "natal", IMG.natal, "Natal", "family", 4, "O Natal celebra-se em que dia de dezembro?", ["25", "1", "31", "15"], "25 de dezembro."),
       q("xmas-pai", "Natal", "natal", IMG.natal, "Natal", "child", 4, "Quem é a figura de barba branca que traz os presentes?", ["O Pai Natal", "O Zé Povinho", "O Galo de Barcelos", "O Adamastor"], "O Pai Natal, de fato vermelho."),
       q("xmas-tree", "Natal", "natal", IMG.natal, "Natal", "child", 4, "Que árvore se enfeita em casa no Natal?", ["O pinheiro / árvore de Natal", "A oliveira", "O cacto", "A bananeira"], "Luzes, bolas e muitas vezes uma estrela no topo."),
@@ -204,9 +204,9 @@
     ],
 
     geral: [
-      q("geral-semana", "Cultura geral", "geral", IMG.special, "geral", "child", 4, "Quantos dias tem uma semana?", ["Sete", "Cinco", "Dez", "Doze"], "Segunda a domingo: sete dias."),
-      q("geral-hora", "Cultura geral", "geral", IMG.special, "geral", "child", 4, "Uma hora tem quantos minutos?", ["60", "24", "100", "12"], "60 minutos, 60 segundos."),
-      q("geral-sol", "Cultura geral", "geral", IMG.special, "geral", "child", 4, "A Terra dá voltas à volta de quê?", ["Do Sol", "Da Lua", "De Marte", "Da Estrela Polar"], "É o movimento de translação, um ano."),
+      q("geral-semana", "Cultura geral", "geral", IMG.special, "geral", "family", 4, "Um ano comum tem 365 dias. Um ano bissexto tem…", ["366", "364", "360", "400"], "Fevereiro ganha um dia, de quatro em quatro anos (com excepções)."),
+      q("geral-hora", "Cultura geral", "geral", IMG.special, "geral", "family", 4, "Quantos graus tem uma volta completa (um círculo)?", ["360", "100", "180", "90"], "360 graus; um ângulo recto tem 90."),
+      q("geral-sol", "Cultura geral", "geral", IMG.special, "geral", "family", 4, "A translação da Terra à volta do Sol demora cerca de…", ["Um ano", "Um dia", "Uma semana", "Um século"], "Cerca de 365 dias; a rotação dá o dia."),
       q("geral-sol-estrela", "Cultura geral", "geral", IMG.special, "geral", "family", 4, "O Sol é sobretudo…", ["Uma estrela", "Um planeta", "Um satélite", "Um cometa"], "É a estrela do nosso sistema."),
       q("geral-lua", "Cultura geral", "geral", IMG.special, "geral", "family", 3, "A Lua é sobretudo…", ["O satélite natural da Terra", "Uma estrela", "Um planeta como Júpiter", "Uma nuvem"], "Dá voltas à Terra e ilumina-se com o Sol."),
       q("geral-jupiter", "Cultura geral", "geral", IMG.special, "geral", "family", 3, "Qual é o maior planeta do sistema solar?", ["Júpiter", "Terra", "Marte", "Mercúrio"], "Júpiter é um gigante gasoso."),
@@ -223,8 +223,8 @@
     ],
 
     futebol: [
-      q("foot-11", "Futebol", "futebol", IMG.special, "futebol", "child", 4, "Quantos jogadores de cada equipa estão em campo no futebol de 11?", ["11", "5", "15", "2"], "Onze de cada lado, mais suplentes no banco."),
-      q("foot-goal", "Futebol", "futebol", IMG.special, "futebol", "child", 4, "Marca-se um golo quando a bola…", ["Entra na baliza", "Sai pela linha lateral", "Toca no árbitro", "Pára no meio-campo"], "Toda a bola ultrapassa a linha de golo."),
+      q("foot-11", "Futebol", "futebol", IMG.special, "futebol", "family", 4, "No futebol de 11, quantos jogadores de cada equipa estão em campo ao mesmo tempo?", ["11", "7", "15", "5"], "Onze, incluindo o guarda-redes; há ainda suplentes."),
+      q("foot-goal", "Futebol", "futebol", IMG.special, "futebol", "family", 4, "Há golo quando toda a bola ultrapassa…", ["A linha de golo", "O meio-campo", "A linha de falta", "O banco"], "A bola tem de passar a linha na totalidade."),
       q("foot-cr7", "Futebol", "futebol", IMG.special, "futebol", "family", 4, "Cristiano Ronaldo é internacional por que país?", ["Portugal", "Espanha", "Brasil", "França"], "Capitão e avançado da seleção portuguesa."),
       q("foot-red", "Futebol", "futebol", IMG.special, "futebol", "family", 3, "Um cartão vermelho significa sobretudo…", ["Expulsão", "Um golo", "Um canto", "Intervalo"], "O jogador tem de sair de campo."),
       q("foot-fifa", "Futebol", "futebol", IMG.special, "futebol", "adult", 3, "O Mundial de futebol é organizado sobretudo por que entidade?", ["FIFA", "UEFA", "NBA", "IOC só de natação"], "A FIFA organiza a Taça do Mundo."),

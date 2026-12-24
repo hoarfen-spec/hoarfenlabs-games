@@ -28,4 +28,8 @@ if (scoreXss.last) throw new Error("bad last should drop");
 if (scoreXss.total !== 0) throw new Error("neg total should clamp");
 const proto = sanitizeMsg({ type: "play", dealt: { mesa: [{ img: "https://evil.test/x.jpg", options: ["a","b","c","d"], correct: 0 }] } }, pin);
 if (proto.dealt.mesa[0].img !== "img/topic-special.svg") throw new Error("remote img should drop");
+const podium = sanitizeMsg({ type: "podium", round: 3 }, pin);
+if (!podium || podium.type !== "podium" || podium.round !== 3) throw new Error("podium type");
+const winner = sanitizeMsg({ type: "winner", round: 12 }, pin);
+if (!winner || winner.type !== "winner") throw new Error("winner type");
 console.log("sanitize-check ok");

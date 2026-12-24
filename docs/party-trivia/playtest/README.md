@@ -2,7 +2,7 @@
 
 Trivia de família. A TV mostra um **código de 6 números**. No telemóvel abres o mesmo URL, instalas (Adicionar ao ecrã inicial), escreves o código, e estás na mesa — como no Kahoot, de qualquer lado.
 
-**Mesa pede:** 1 minuto depois de cada pessoa entrar. Quando a última entra, 1 minuto final e o jogo arranca — ou **Começar já** se ninguém mais vem. Cada um escolhe um especial novo (não do catálogo). A mesa procura 3 perguntas com respostas. Depois um mix de sementes, depois o especial de cada um.
+**Mesa pede:** 1 minuto depois de cada pessoa entrar. Quando a última entra, 1 minuto final e o jogo arranca — ou **Começar já** se ninguém mais vem. Cada um escolhe um especial novo (não do catálogo). A mesa procura 3 perguntas **sobre esse tema**. Depois um mix de sementes, depois o especial de cada um. A TV só mostra o enunciado; a certa aparece ~8 s no fim do relógio, depois o pódio de todos, e no fim quem ganhou.
 
 Para testar os relógios sem esperar: `http://localhost:8765/?joinMs=4000`
 
