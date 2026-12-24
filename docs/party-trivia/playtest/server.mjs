@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocketServer } from "ws";
 import { handleApi } from "./http-api.mjs";
+import { sanitizeMsg, validPin, verifyToken } from "./rooms.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = process.env.STATIC_ROOT || path.resolve(__dirname, "public");
@@ -86,15 +87,38 @@ const rooms = new Map();
 wss.on("connection", (socket, req) => {
   const url = new URL(req.url, "http://localhost");
   const room = url.searchParams.get("room") || "";
-  if (!/^\d{6}$/.test(room)) {
-    socket.close();
+  const token = url.searchParams.get("token") || "";
+  if (!validPin(room) || !token) {
+    socket.close(4401);
     return;
   }
-  if (!rooms.has(room)) rooms.set(room, new Set());
-  rooms.get(room).add(socket);
+  let joined = false;
+  verifyToken(room, token)
+    .then((ok) => {
+      if (!ok || socket.readyState !== 1) {
+        socket.close(4401);
+        return;
+      }
+      if (!rooms.has(room)) rooms.set(room, new Set());
+      rooms.get(room).add(socket);
+      joined = true;
+    })
+    .catch(() => {
+      socket.close(4401);
+    });
   socket.on("message", (raw) => {
-    for (const peer of rooms.get(room)) {
-      if (peer !== socket && peer.readyState === 1) peer.send(String(raw));
+    if (!joined) return;
+    let parsed;
+    try {
+      parsed = JSON.parse(String(raw));
+    } catch {
+      return;
+    }
+    const clean = sanitizeMsg(parsed, room);
+    if (!clean) return;
+    const payload = JSON.stringify(clean);
+    for (const peer of rooms.get(room) || []) {
+      if (peer !== socket && peer.readyState === 1) peer.send(payload);
     }
   });
   socket.on("close", () => {

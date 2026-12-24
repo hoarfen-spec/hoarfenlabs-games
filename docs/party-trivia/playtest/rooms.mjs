@@ -28,6 +28,147 @@ export function validPin(pin) {
   return PIN_RE.test(String(pin || ""));
 }
 
+const MSG_TYPES = new Set(["join", "gather", "last", "ask", "play", "start", "end", "special", "sync"]);
+const SEATS = new Set(["child", "teen", "adult"]);
+const CHARS = new Set(["certeza", "quase", "eco", "nuvem", "leme", "pebble"]);
+const NIGHTS = new Set(["mesa", "japao"]);
+const BANDS = new Set(["child", "family", "adult"]);
+const GATHER_MODES = new Set(["off", "wait", "final"]);
+const IMG_RE = /^img\/[a-z0-9._-]+\.(jpg|jpeg|png|svg)(\?v=\d+)?$/i;
+const TOKEN_RE = /^[a-f0-9]{24,64}$/;
+
+export function validToken(token) {
+  return TOKEN_RE.test(String(token || ""));
+}
+
+function clipStr(value, n) {
+  return String(value ?? "")
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "")
+    .slice(0, n);
+}
+
+function cleanImg(src) {
+  const t = String(src || "");
+  return IMG_RE.test(t) ? t : "img/topic-special.svg";
+}
+
+function cleanMask(arr) {
+  if (!Array.isArray(arr)) return [0, 1];
+  const nums = arr.map(Number).filter((n) => n === 0 || n === 1 || n === 2 || n === 3);
+  const uniq = [...new Set(nums)].slice(0, 4);
+  return uniq.length ? uniq.sort((a, b) => a - b) : [0, 1];
+}
+
+export function cleanPlayer(p) {
+  if (!p || typeof p !== "object") return null;
+  const id = clipStr(p.id, 40);
+  if (!id) return null;
+  return {
+    id,
+    name: clipStr(p.name, 24) || "Jogador",
+    seat: SEATS.has(p.seat) ? p.seat : "adult",
+    char: CHARS.has(p.char) ? p.char : "nuvem",
+    said: clipStr(p.said, 80),
+  };
+}
+
+function cleanGather(g) {
+  if (!g || typeof g !== "object") return null;
+  const players = Array.isArray(g.players) ? g.players.slice(0, 8).map(cleanPlayer).filter(Boolean) : [];
+  const endsAt = Number(g.endsAt);
+  return {
+    mode: GATHER_MODES.has(g.mode) ? g.mode : "wait",
+    endsAt: Number.isFinite(endsAt) ? endsAt : 0,
+    players,
+  };
+}
+
+function cleanLobby(lobby) {
+  if (!lobby || typeof lobby !== "object") return null;
+  const out = {};
+  for (const seat of SEATS) {
+    const row = lobby[seat] && typeof lobby[seat] === "object" ? lobby[seat] : {};
+    out[seat] = {
+      char: CHARS.has(row.char) ? row.char : "nuvem",
+      said: clipStr(row.said, 80),
+    };
+  }
+  return out;
+}
+
+function cleanQuestion(q) {
+  if (!q || typeof q !== "object") return null;
+  const options = Array.isArray(q.options) ? q.options.slice(0, 4).map((o) => clipStr(o, 120)) : [];
+  while (options.length < 4) options.push("—");
+  const correct = Number(q.correct);
+  const teenN = Number(q.teenN);
+  const out = {
+    id: clipStr(q.id, 48),
+    topic: clipStr(q.topic, 80),
+    topicKey: clipStr(q.topicKey, 40),
+    img: cleanImg(q.img),
+    nav: clipStr(q.nav, 40),
+    whose: clipStr(q.whose, 48),
+    owner: clipStr(q.owner, 48),
+    band: BANDS.has(q.band) ? q.band : "family",
+    teenN: teenN === 3 || teenN === 4 ? teenN : 4,
+    stem: clipStr(q.stem, 280),
+    options,
+    correct: Number.isInteger(correct) && correct >= 0 && correct < 4 ? correct : 0,
+    explain: clipStr(q.explain, 200),
+    mask: {
+      child: cleanMask(q.mask && q.mask.child),
+      teen: cleanMask(q.mask && q.mask.teen),
+      adult: cleanMask(q.mask && q.mask.adult),
+    },
+  };
+  if (q.oven === true) out.oven = true;
+  return out;
+}
+
+function cleanDealt(dealt) {
+  if (!dealt || typeof dealt !== "object") return null;
+  const out = { mesa: [], japao: [] };
+  for (const night of NIGHTS) {
+    if (!Array.isArray(dealt[night])) continue;
+    out[night] = dealt[night].slice(0, 40).map(cleanQuestion).filter(Boolean);
+  }
+  return out;
+}
+
+export function sanitizeMsg(raw, pin) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  if (!MSG_TYPES.has(raw.type)) return null;
+  const out = { type: raw.type };
+  if (validPin(pin)) out.pin = pin;
+  else if (validPin(raw.pin)) out.pin = raw.pin;
+  if (NIGHTS.has(raw.night)) out.night = raw.night;
+  if (Number.isInteger(raw.round) && raw.round >= 0 && raw.round < 200) out.round = raw.round;
+  if (raw.gather) {
+    const gather = cleanGather(raw.gather);
+    if (gather) out.gather = gather;
+  }
+  if (raw.lobby) {
+    const lobby = cleanLobby(raw.lobby);
+    if (lobby) out.lobby = lobby;
+  }
+  if (raw.player) {
+    const player = cleanPlayer(raw.player);
+    if (player) out.player = player;
+  }
+  if (raw.dealt) {
+    const dealt = cleanDealt(raw.dealt);
+    if (dealt) out.dealt = dealt;
+  }
+  return out;
+}
+
+export async function verifyToken(pin, token) {
+  if (!validPin(pin) || !validToken(token)) return false;
+  const ok = await sql("select 1 from game_tokens where token = $1 and pin = $2", [token, pin]);
+  return ok.length > 0;
+}
+
 function newPin() {
   return String(100000 + crypto.randomInt(900000));
 }
@@ -79,23 +220,28 @@ export async function joinRoom(pin) {
 }
 
 export async function getEvents(pin, after, token) {
-  if (!validPin(pin) || !token) return { status: 401, error: "auth" };
-  const ok = await sql("select role from game_tokens where token = $1 and pin = $2", [token, pin]);
-  if (!ok.length) return { status: 401, error: "auth" };
+  if (!validPin(pin) || !validToken(token)) return { status: 401, error: "auth" };
+  if (!(await verifyToken(pin, token))) return { status: 401, error: "auth" };
   const seq = Number.isFinite(after) ? Math.max(0, after) : 0;
   const events = await sql(
     "select seq, body from game_events where pin = $1 and seq > $2 order by seq asc limit 80",
     [pin, seq],
   );
   return {
-    events: events.map((row) => ({ seq: row.seq, msg: row.body })),
+    events: events
+      .map((row) => {
+        const msg = sanitizeMsg(row.body, pin);
+        return msg ? { seq: row.seq, msg } : null;
+      })
+      .filter(Boolean),
   };
 }
 
 export async function pushEvent(pin, token, msg) {
-  if (!validPin(pin) || !token) return { status: 401, error: "auth" };
-  const ok = await sql("select role from game_tokens where token = $1 and pin = $2", [token, pin]);
-  if (!ok.length) return { status: 401, error: "auth" };
+  if (!validPin(pin) || !validToken(token)) return { status: 401, error: "auth" };
+  if (!(await verifyToken(pin, token))) return { status: 401, error: "auth" };
+  const clean = sanitizeMsg(msg, pin);
+  if (!clean) return { status: 400, error: "msg" };
   const count = await sql("select count(*)::int as n from game_events where pin = $1", [pin]);
   if ((count[0]?.n || 0) >= MAX_EVENTS) return { status: 429, error: "full" };
   const seqRows = await sql("select coalesce(max(seq), 0)::int as n from game_events where pin = $1", [pin]);
@@ -103,7 +249,7 @@ export async function pushEvent(pin, token, msg) {
   await sql("insert into game_events (pin, seq, body) values ($1, $2, $3)", [
     pin,
     seq,
-    msg,
+    clean,
   ]);
   return { seq };
 }

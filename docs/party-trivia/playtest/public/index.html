@@ -865,6 +865,97 @@
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       }[c]));
     }
+    const SAFE_SEATS = { child: 1, teen: 1, adult: 1 };
+    const SAFE_CHARS = { certeza: 1, quase: 1, eco: 1, nuvem: 1, leme: 1, pebble: 1 };
+    const SAFE_NIGHTS = { mesa: 1, japao: 1 };
+    const SAFE_BANDS = { child: 1, family: 1, adult: 1 };
+    const SAFE_GATHER = { off: 1, wait: 1, final: 1 };
+    const SAFE_TYPES = { join: 1, gather: 1, last: 1, ask: 1, play: 1, start: 1, end: 1, special: 1, sync: 1 };
+    const SAFE_IMG = /^img\/[a-z0-9._-]+\.(jpg|jpeg|png|svg)(\?v=\d+)?$/i;
+    function clipText(value, n) {
+      return String(value ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").slice(0, n);
+    }
+    function safeImg(src) {
+      const t = String(src || "");
+      return SAFE_IMG.test(t) ? t : "img/topic-special.svg";
+    }
+    function cleanMask(arr) {
+      if (!Array.isArray(arr)) return [0, 1];
+      const nums = arr.map(Number).filter((n) => n === 0 || n === 1 || n === 2 || n === 3);
+      const uniq = [...new Set(nums)].slice(0, 4);
+      return uniq.length ? uniq.sort((a, b) => a - b) : [0, 1];
+    }
+    function cleanPlayer(p) {
+      if (!p || typeof p !== "object") return null;
+      const id = clipText(p.id, 40);
+      if (!id) return null;
+      return {
+        id,
+        name: clipText(p.name, 24) || "Jogador",
+        seat: SAFE_SEATS[p.seat] ? p.seat : "adult",
+        char: SAFE_CHARS[p.char] ? p.char : "nuvem",
+        said: clipText(p.said, 80)
+      };
+    }
+    function cleanGather(g) {
+      if (!g || typeof g !== "object") return null;
+      const endsAt = Number(g.endsAt);
+      return {
+        mode: SAFE_GATHER[g.mode] ? g.mode : "wait",
+        endsAt: Number.isFinite(endsAt) ? endsAt : 0,
+        players: Array.isArray(g.players) ? g.players.slice(0, 8).map(cleanPlayer).filter(Boolean) : []
+      };
+    }
+    function cleanLobby(lobby) {
+      if (!lobby || typeof lobby !== "object") return null;
+      const out = {};
+      ["child", "teen", "adult"].forEach((seat) => {
+        const row = lobby[seat] && typeof lobby[seat] === "object" ? lobby[seat] : {};
+        out[seat] = {
+          char: SAFE_CHARS[row.char] ? row.char : "nuvem",
+          said: clipText(row.said, 80)
+        };
+      });
+      return out;
+    }
+    function cleanQuestion(q) {
+      if (!q || typeof q !== "object") return null;
+      const options = Array.isArray(q.options) ? q.options.slice(0, 4).map((o) => clipText(o, 120)) : ["—", "—", "—", "—"];
+      while (options.length < 4) options.push("—");
+      const correct = Number(q.correct);
+      const teenN = Number(q.teenN);
+      const out = {
+        id: clipText(q.id, 48),
+        topic: clipText(q.topic, 80),
+        topicKey: clipText(q.topicKey, 40),
+        img: safeImg(q.img),
+        nav: clipText(q.nav, 40),
+        whose: clipText(q.whose, 48),
+        owner: clipText(q.owner, 48),
+        band: SAFE_BANDS[q.band] ? q.band : "family",
+        teenN: teenN === 3 || teenN === 4 ? teenN : 4,
+        stem: clipText(q.stem, 280),
+        options,
+        correct: Number.isInteger(correct) && correct >= 0 && correct < 4 ? correct : 0,
+        explain: clipText(q.explain, 200),
+        mask: {
+          child: cleanMask(q.mask && q.mask.child),
+          teen: cleanMask(q.mask && q.mask.teen),
+          adult: cleanMask(q.mask && q.mask.adult)
+        }
+      };
+      if (q.oven === true) out.oven = true;
+      return out;
+    }
+    function cleanDealt(dealt) {
+      if (!dealt || typeof dealt !== "object") return null;
+      const out = { mesa: [], japao: [] };
+      ["mesa", "japao"].forEach((night) => {
+        if (!Array.isArray(dealt[night])) return;
+        out[night] = dealt[night].slice(0, 40).map(cleanQuestion).filter(Boolean);
+      });
+      return out;
+    }
     function fmtPin(pin) {
       const p = String(pin || "").replace(/\D/g, "");
       if (p.length !== 6) return p;
@@ -916,8 +1007,11 @@
       if (!state.pin) return;
       const proto = location.protocol === "https:" ? "wss:" : "ws:";
       try {
-        sock = new WebSocket(proto + "//" + location.host + "/ws?room=" + encodeURIComponent(state.pin));
-        sock.onmessage = (ev) => applyMsg(JSON.parse(ev.data));
+        if (!state.roomToken) return;
+        sock = new WebSocket(proto + "//" + location.host + "/ws?room=" + encodeURIComponent(state.pin) + "&token=" + encodeURIComponent(state.roomToken));
+        sock.onmessage = (ev) => {
+          try { applyMsg(JSON.parse(ev.data)); } catch (e) { /* ignore */ }
+        };
         sock.onerror = function () {};
       } catch (e) { /* no ws */ }
     }
@@ -990,22 +1084,29 @@
     }
     function applyMsg(m, silent) {
       if (!m || typeof m !== "object") return;
+      if (!SAFE_TYPES[m.type]) return;
       if (state.pin && m.pin && m.pin !== state.pin) return;
-      if (m.dealt) state.dealt = m.dealt;
-      if (m.night) state.night = m.night;
-      if (m.lobby) state.lobby = m.lobby;
-      if (m.gather) {
-        state.gather = {
-          mode: m.gather.mode || "wait",
-          endsAt: m.gather.endsAt || 0,
-          players: (m.gather.players || []).slice()
-        };
-        keepMe();
+      if (m.dealt) {
+        const next = cleanDealt(m.dealt);
+        if (next) state.dealt = next;
       }
-      if (typeof m.round === "number") state.round = m.round;
+      if (SAFE_NIGHTS[m.night]) state.night = m.night;
+      if (m.lobby) {
+        const next = cleanLobby(m.lobby);
+        if (next) state.lobby = next;
+      }
+      if (m.gather) {
+        const next = cleanGather(m.gather);
+        if (next) {
+          state.gather = next;
+          keepMe();
+        }
+      }
+      if (Number.isInteger(m.round) && m.round >= 0 && m.round < 200) state.round = m.round;
       const paint = function () { if (!silent) render(); };
       if (m.type === "join" && m.player) {
-        if (!m.gather) addPlayer(m.player, false);
+        const player = cleanPlayer(m.player);
+        if (!m.gather && player) addPlayer(player, false);
         persistGather();
         persistLobby();
         if (state.view === "gather" || state.view === "tv" || state.view === "phone") {
@@ -1390,7 +1491,7 @@
       chars.className = "chars";
       CHARACTERS.forEach((ch) => {
         const img = document.createElement("img");
-        img.src = ch.img;
+        img.src = safeImg(ch.img);
         img.alt = ch.name;
         img.title = ch.name;
         if (seatPick.char === ch.id) img.className = "on";
@@ -1505,7 +1606,20 @@
         chip.className = "player-chip";
         const hit = resolveTopic(p.said, p);
         const theme = hit.ok ? hit.label : "";
-        chip.innerHTML = `<img src="${esc(ch.img)}" alt="${esc(ch.name)}"><div><strong>${esc(p.name)}</strong><div class="muted">${esc(SEAT_LABEL[p.seat])} · ${esc(ch.name)}</div><div class="chip-theme ${theme ? "theme" : "muted"}">${theme ? "Especial: " + esc(theme) : "Ainda sem especial"}</div></div>`;
+        const face = document.createElement("img");
+        face.src = safeImg(ch.img);
+        face.alt = ch.name;
+        const box = document.createElement("div");
+        const strong = document.createElement("strong");
+        strong.textContent = p.name;
+        const who = document.createElement("div");
+        who.className = "muted";
+        who.textContent = (SEAT_LABEL[p.seat] || "") + " · " + ch.name;
+        const line = document.createElement("div");
+        line.className = "chip-theme " + (theme ? "theme" : "muted");
+        line.textContent = theme ? "Especial: " + theme : "Ainda sem especial";
+        box.append(strong, who, line);
+        chip.append(face, box);
         chip.setAttribute("data-chip-id", p.id);
         chipsById[p.id] = chip;
         list.append(chip);
@@ -1522,7 +1636,9 @@
           const card = document.createElement("div");
           card.className = "card";
           const ch = character(p.char);
-          card.innerHTML = `<h2>${esc(p.name)}</h2>`;
+          const head = document.createElement("h2");
+          head.textContent = p.name;
+          card.append(head);
           const input = document.createElement("input");
           input.className = "topic";
           input.type = "text";
@@ -1602,7 +1718,7 @@
         chars.className = "chars";
         CHARACTERS.forEach((ch) => {
           const img = document.createElement("img");
-          img.src = ch.img;
+          img.src = safeImg(ch.img);
           img.alt = ch.name;
           img.title = ch.name;
           if (seatPick.char === ch.id) img.className = "on";
@@ -1697,7 +1813,7 @@
         head.textContent = p.label + " · " + ch.name;
         card.append(head);
         const face = document.createElement("img");
-        face.src = ch.img;
+        face.src = safeImg(ch.img);
         face.alt = ch.name;
         face.style.width = "4.6rem";
         face.style.height = "4.6rem";
@@ -1781,22 +1897,34 @@
       wrap.className = "tv-band";
       const img = document.createElement("img");
       img.className = "topic-art";
-      img.src = r.img;
-      img.alt = r.topic;
+      img.src = safeImg(r.img);
+      img.alt = String(r.topic || "");
       wrap.append(img);
       const mid = document.createElement("div");
       const meta = document.createElement("p");
       meta.className = "muted";
       meta.style.margin = "0 0 0.2rem";
       const prog = topicProgress(state.round);
-      meta.innerHTML = `${r.whose} · ${r.topic} ${prog.pos}/${prog.total} · <span class="band band-${r.band}">${BAND_LABEL[r.band]}</span>`;
+      const bandKey = SAFE_BANDS[r.band] ? r.band : "family";
+      meta.append(
+        document.createTextNode((r.whose || "") + " · " + (r.topic || "") + " " + prog.pos + "/" + prog.total + " · ")
+      );
+      const band = document.createElement("span");
+      band.className = "band band-" + bandKey;
+      band.textContent = BAND_LABEL[bandKey] || "";
+      meta.append(band);
       mid.append(meta);
       const stem = document.createElement("p");
       stem.className = "stem";
       if (state.phase === "reveal") {
-        stem.innerHTML = `Certo: ${r.options[r.correct]}. <span class="muted">${r.explain}</span>`;
+        const ans = (r.options && r.options[r.correct]) || "";
+        stem.append(document.createTextNode("Certo: " + ans + ". "));
+        const exp = document.createElement("span");
+        exp.className = "muted";
+        exp.textContent = String(r.explain || "");
+        stem.append(exp);
       } else {
-        stem.textContent = r.stem;
+        stem.textContent = r.stem || "";
       }
       mid.append(stem);
       if (state.phase === "reveal") {
@@ -1820,7 +1948,7 @@
       specialPeople().forEach((p) => {
         const ch = character(p.char);
         const img = document.createElement("img");
-        img.src = ch.img;
+        img.src = safeImg(ch.img);
         img.alt = ch.name;
         img.title = p.label + (themeOf(p) ? " · " + themeOf(p) : " · " + ch.name);
         if (r.owner && r.owner === ownerKey(p)) img.classList.add("owner");
@@ -1936,7 +2064,16 @@
         const mine = r.owner && r.owner === ownerKey(p);
         if (mine) card.classList.add("owner");
         const theme = themeOf(p);
-        card.innerHTML = `<h2>${title} · ${n}</h2>${theme ? `<p class="muted" style="margin:0">Especial: ${theme}</p>` : ""}`;
+        const head = document.createElement("h2");
+        head.textContent = title + " · " + n;
+        card.append(head);
+        if (theme) {
+          const line = document.createElement("p");
+          line.className = "muted";
+          line.style.margin = "0";
+          line.textContent = "Especial: " + theme;
+          card.append(line);
+        }
         if (showPads) card.append(pad(seat, enabled, true, false, false));
         else {
           const wait = document.createElement("p");
