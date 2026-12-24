@@ -3,7 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Mestre Bitaites — playtest</title>
+  <title>Mestre Bitaites</title>
+  <meta name="description" content="Trivia de família. A TV mostra um código, o telemóvel entra.">
+  <meta name="theme-color" content="#e8c36a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Bitaites">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta property="og:title" content="Mestre Bitaites">
+  <meta property="og:image" content="/og.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <style>
     :root {
       --bg: #12141c;
@@ -276,6 +288,36 @@
     .hint { font-size: 0.78rem; margin: 0.35rem 0 0; color: var(--muted); }
     .hint.ok { color: #8fbf8a; }
     .hint.bad { color: #d98980; }
+    .pin-huge {
+      font-size: clamp(2.8rem, 12vw, 6rem);
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      margin: 0.15rem 0 0.4rem;
+      color: #e8c36a;
+    }
+    .kahoot { display: grid; gap: 0.65rem; margin: 1rem 0; }
+    button.giant {
+      font-size: 1.2rem;
+      min-height: 3.4rem;
+      padding: 0.9rem 1rem;
+      font-weight: 700;
+    }
+    input.pin {
+      font-size: 2rem;
+      letter-spacing: 0.28em;
+      text-align: center;
+      width: 100%;
+      max-width: 16rem;
+      padding: 0.55rem;
+      background: var(--bg);
+      color: var(--fg);
+      border: 1px solid var(--line);
+      border-radius: 0.4rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .install-hint { font-size: 0.85rem; color: var(--muted); }
     .ask-hero { font-size: clamp(1.25rem, 2.8vw, 1.9rem); font-weight: 750; margin: 0.2rem 0 0.5rem; }
     .gather-clock {
       font-size: clamp(2.8rem, 8vw, 5.2rem);
@@ -337,6 +379,7 @@
     const LOBBY_KEY = "bitaites-lobby-v2";
     const GATHER_KEY = "bitaites-gather-v1";
     const RESEARCH_KEY = "bitaites-research-v1";
+    const ROOM_KEY = "bitaites-room-v1";
     const JOIN_MS = Number(new URLSearchParams(location.search).get("joinMs")) || 120000;
     const SEEN_MAX = 80;
     const SEED_LEN = 5;
@@ -378,7 +421,13 @@
       gather: { mode: "off", endsAt: 0, players: [] },
       me: null,
       logs: [],
-      research: {}
+      research: {},
+      pin: "",
+      roomToken: "",
+      hostKey: "",
+      seq: 0,
+      netOk: false,
+      joinDraft: ""
     };
     let tick = null;
     let revealTimer = null;
@@ -802,14 +851,168 @@
     const app = document.getElementById("app");
     const bus = ("BroadcastChannel" in window) ? new BroadcastChannel("mestre-bitaites") : null;
     let sock = null;
-    function applyMsg(m) {
+    let pollTimer = null;
+    let deferredInstall = null;
+    window.addEventListener("beforeinstallprompt", (ev) => {
+      ev.preventDefault();
+      deferredInstall = ev;
+    });
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    }
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+    function fmtPin(pin) {
+      const p = String(pin || "").replace(/\D/g, "");
+      if (p.length !== 6) return p;
+      return p.slice(0, 3) + " " + p.slice(3);
+    }
+    function persistRoom() {
+      try {
+        sessionStorage.setItem(ROOM_KEY, JSON.stringify({
+          pin: state.pin,
+          token: state.roomToken,
+          hostKey: state.hostKey,
+          seq: state.seq
+        }));
+      } catch (e) { /* ignore */ }
+    }
+    function loadRoom() {
+      const q = new URLSearchParams(location.search).get("pin") || "";
+      const digits = String(q).replace(/\D/g, "").slice(0, 6);
+      if (digits.length === 6) state.joinDraft = digits;
+      try {
+        const d = JSON.parse(sessionStorage.getItem(ROOM_KEY) || "null");
+        if (d && d.pin && d.token) {
+          state.pin = d.pin;
+          state.roomToken = d.token;
+          state.hostKey = d.hostKey || "";
+          state.seq = d.seq || 0;
+        }
+      } catch (e) { /* ignore */ }
+    }
+    function setPinInUrl(pin) {
+      const url = new URL(location.href);
+      if (pin) url.searchParams.set("pin", pin);
+      else url.searchParams.delete("pin");
+      history.replaceState(null, "", url.pathname + url.search + location.hash);
+    }
+    async function api(path, opt) {
+      const headers = Object.assign({ "content-type": "application/json" }, (opt && opt.headers) || {});
+      if (state.roomToken) headers.Authorization = "Bearer " + state.roomToken;
+      const res = await fetch(path, Object.assign({}, opt, { headers }));
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(data.error || "http");
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    }
+    function wireSock() {
+      if (!state.pin) return;
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      try {
+        sock = new WebSocket(proto + "//" + location.host + "/ws?room=" + encodeURIComponent(state.pin));
+        sock.onmessage = (ev) => applyMsg(JSON.parse(ev.data));
+        sock.onerror = function () {};
+      } catch (e) { /* no ws */ }
+    }
+    async function hostRoom() {
+      const data = await api("/api/rooms", { method: "POST" });
+      state.pin = data.pin;
+      state.roomToken = data.token;
+      state.hostKey = data.hostKey || "";
+      state.seq = 0;
+      state.netOk = true;
+      persistRoom();
+      setPinInUrl(state.pin);
+      wireSock();
+      startPoll();
+      return data;
+    }
+    async function enterRoom(pin) {
+      const digits = String(pin || "").replace(/\D/g, "").slice(0, 6);
+      const data = await api("/api/rooms/" + digits + "/join", { method: "POST" });
+      state.pin = data.pin;
+      state.roomToken = data.token;
+      state.seq = 0;
+      state.netOk = true;
+      persistRoom();
+      setPinInUrl(state.pin);
+      wireSock();
+      startPoll();
+      return data;
+    }
+    function pushRoom(msg) {
+      if (!state.pin || !state.roomToken) return;
+      fetch("/api/rooms/" + state.pin, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          Authorization: "Bearer " + state.roomToken
+        },
+        body: JSON.stringify({ msg })
+      }).catch(function () {});
+    }
+    function startPoll() {
+      if (pollTimer || !state.pin) return;
+      pollTimer = setInterval(pollRoom, 450);
+      pollRoom();
+    }
+    function keepMe() {
+      if (!state.me || !state.me.id) return;
+      const mine = (state.gather.players || []).find((p) => p.id === state.me.id);
+      if (mine) return;
+      if (state.me.player) {
+        state.gather.players = (state.gather.players || []).concat([state.me.player]);
+      }
+    }
+    async function pollRoom() {
+      if (!state.pin || !state.roomToken) return;
+      try {
+        const data = await api("/api/rooms/" + state.pin + "?after=" + state.seq);
+        const events = data.events || [];
+        events.forEach((ev) => {
+          state.seq = ev.seq;
+          applyMsg(ev.msg, true);
+        });
+        if (events.length) {
+          persistRoom();
+          persistGather();
+          render();
+        }
+        state.netOk = true;
+      } catch (e) { /* retry */ }
+    }
+    function applyMsg(m, silent) {
+      if (!m || typeof m !== "object") return;
+      if (state.pin && m.pin && m.pin !== state.pin) return;
       if (m.dealt) state.dealt = m.dealt;
       if (m.night) state.night = m.night;
       if (m.lobby) state.lobby = m.lobby;
-      if (m.gather) state.gather = m.gather;
+      if (m.gather) {
+        state.gather = {
+          mode: m.gather.mode || "wait",
+          endsAt: m.gather.endsAt || 0,
+          players: (m.gather.players || []).slice()
+        };
+        keepMe();
+      }
       if (typeof m.round === "number") state.round = m.round;
+      const paint = function () { if (!silent) render(); };
       if (m.type === "join" && m.player) {
-        addPlayer(m.player, false);
+        if (!m.gather) addPlayer(m.player, false);
+        persistGather();
+        persistLobby();
+        if (state.view === "gather" || state.view === "tv" || state.view === "phone") {
+          if (state.view !== "phone") state.view = "gather";
+        }
+        ensureGatherClock();
+        paint();
         return;
       }
       if (m.type === "gather") {
@@ -819,51 +1022,46 @@
           state.view = "gather";
         }
         ensureGatherClock();
-        render();
+        paint();
       } else if (m.type === "last") {
         persistGather();
         ensureGatherClock();
-        render();
-      } else if (m.type === "ask") { state.view = "ask"; state.phase = "idle"; persistLobby(); render(); }
+        paint();
+      } else if (m.type === "ask") { state.view = "ask"; state.phase = "idle"; persistLobby(); paint(); }
       else if (m.type === "play") {
         state.view = roleView();
         state.phase = "idle";
         persistLobby();
         persistDealt();
         persistGather();
-        render();
+        paint();
       }
       else if (m.type === "start" && state.view === "phone") startRound(false);
       else if (m.type === "end" && state.view === "phone") endRound(false);
-      else if (m.type === "special") { persistGather(); persistLobby(); render(); }
-      else if (m.type === "sync") { state.phase = "idle"; clearLock(); render(); }
+      else if (m.type === "special") { persistGather(); persistLobby(); paint(); }
+      else if (m.type === "sync") { state.phase = "idle"; clearLock(); paint(); }
     }
     if (bus) bus.onmessage = (ev) => applyMsg(ev.data);
     function sendRoom(msg) {
-      if (bus) bus.postMessage(msg);
-      if (sock && sock.readyState === 1) sock.send(JSON.stringify(msg));
+      const payload = Object.assign({ pin: state.pin || "" }, msg);
+      if (bus) bus.postMessage(payload);
+      if (sock && sock.readyState === 1) sock.send(JSON.stringify(payload));
+      pushRoom(payload);
     }
-    fetch("/health")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => {
-        if (!j || !j.name) return;
-        sock = new WebSocket((location.protocol === "https:" ? "wss:" : "ws:") + "//" + location.host + "/ws?room=sala");
-        sock.onmessage = (ev) => applyMsg(JSON.parse(ev.data));
-        sock.onerror = function () {};
-      })
-      .catch(function () {});
 
     function addPlayer(p, emit) {
       if (!p || !p.id) return;
       if (state.gather.players.some((x) => x.id === p.id)) return;
       if (state.gather.players.length >= 8) return;
-      state.gather.players.push({
+      const row = {
         id: p.id,
-        name: p.name || SEAT_LABEL[p.seat] || "Jogador",
+        name: String(p.name || SEAT_LABEL[p.seat] || "Jogador").replace(/[<>]/g, "").trim().slice(0, 24) || "Jogador",
         seat: p.seat || "adult",
         char: p.char || "nuvem",
-        said: p.said || ""
-      });
+        said: String(p.said || "").slice(0, 80)
+      };
+      state.gather.players.push(row);
+      if (state.me && state.me.id === row.id) state.me.player = row;
       if (p.seat && state.lobby[p.seat]) {
         state.lobby[p.seat].char = p.char || state.lobby[p.seat].char;
       }
@@ -999,10 +1197,11 @@
     function render() {
       ensureDealt();
       app.innerHTML = "";
-      const fit = state.view !== "home" && state.view !== "ask" && state.view !== "gather";
+      const fit = state.view !== "home" && state.view !== "ask" && state.view !== "gather" && state.view !== "join";
       document.body.classList.toggle("fit", fit);
       app.className = state.view === "phone" ? "phone" : (fit ? "stage" : "");
       if (state.view === "home") app.append(viewHome());
+      else if (state.view === "join") app.append(viewJoin());
       else if (state.view === "gather") app.append(viewGather());
       else if (state.view === "ask") app.append(viewAsk());
       else if (state.view === "tv") app.append(viewTv());
@@ -1020,7 +1219,7 @@
         if (state.phase === "idle" && state.view !== "home" && state.view !== "ask" && state.view !== "gather") startRound(broadcast);
       });
     }
-    function goGather(next, reset) {
+    async function goGather(next, reset) {
       stopLoop();
       clearTimeout(revealTimer);
       state.afterAsk = next;
@@ -1031,6 +1230,10 @@
         state.gather = { mode: "wait", endsAt: 0, players: [] };
         state.me = null;
       }
+      if (reset && next === "tv" && !state.pin) {
+        try { await hostRoom(); } catch (e) { /* local tabs still work */ }
+      }
+      if (state.pin) startPoll();
       persistGather();
       sendRoom({ type: "gather", gather: state.gather, lobby: state.lobby, night: state.night });
       ensureGatherClock();
@@ -1083,8 +1286,37 @@
       s.innerHTML = `
         <p class="muted">HoarfenLabs · Mesa pede · 10 segundos</p>
         <h1>Mestre Bitaites</h1>
-        <p>A mesa abre à espera de pessoas: <strong>2 minutos</strong> após cada uma. Quando a última entra, contam-se <strong>2 minutos finais</strong> e o jogo arranca. Antes das perguntas, cada um diz o especial.</p>
+        <p>Joga de qualquer lado. A <strong>TV</strong> mostra um código. No telemóvel abres o mesmo sítio, instalas, escreves o código — e estás na mesa.</p>
       `;
+      const kahoot = document.createElement("div");
+      kahoot.className = "kahoot";
+      const tvBtn = document.createElement("button");
+      tvBtn.className = "primary giant";
+      tvBtn.textContent = "Sou a sala (TV)";
+      tvBtn.addEventListener("click", async () => {
+        location.hash = "tv";
+        state.pin = "";
+        state.roomToken = "";
+        state.hostKey = "";
+        state.seq = 0;
+        persistLobby();
+        persistRoom();
+        tvBtn.disabled = true;
+        tvBtn.textContent = "A criar código…";
+        await goGather("tv", true);
+        render();
+      });
+      const joinBtn = document.createElement("button");
+      joinBtn.className = "primary giant";
+      joinBtn.textContent = "Entrar com código";
+      joinBtn.addEventListener("click", () => {
+        location.hash = "p";
+        state.afterAsk = "phone";
+        state.view = "join";
+        render();
+      });
+      kahoot.append(tvBtn, joinBtn);
+      s.append(kahoot);
       const nights = document.createElement("div");
       nights.className = "row";
       [["mesa", "Mesa pede"], ["japao", "Noite Japão"]].forEach(([id, label]) => {
@@ -1095,50 +1327,132 @@
         nights.append(b);
       });
       s.append(nights);
-      const lobby = document.createElement("div");
-      lobby.className = "lobby";
-      ["child", "teen", "adult"].forEach((seat) => {
-        const card = document.createElement("div");
-        card.className = "card";
-        card.innerHTML = `<h2>${SEAT_LABEL[seat]}</h2>`;
-        const chars = document.createElement("div");
-        chars.className = "chars";
-        CHARACTERS.forEach((ch) => {
-          const img = document.createElement("img");
-          img.src = ch.img;
-          img.alt = ch.name;
-          img.title = ch.name;
-          if (state.lobby[seat].char === ch.id) img.className = "on";
-          img.addEventListener("click", () => {
-            state.lobby[seat].char = ch.id;
-            persistLobby();
-            render();
-          });
-          chars.append(img);
-        });
-        card.append(chars);
-        const pick = character(state.lobby[seat].char);
-        const who = document.createElement("p");
-        who.className = "muted";
-        who.textContent = pick.name;
-        card.append(who);
-        lobby.append(card);
-      });
-      s.append(lobby);
+      const local = document.createElement("p");
+      local.className = "muted";
+      local.textContent = "Em casa, no mesmo ecrã:";
+      s.append(local);
       const row = document.createElement("div");
       row.className = "row";
-      [
-        ["Abrir a mesa (um ecrã)", () => goGather("table", true)],
-        ["Ecrã da sala", () => goGather("tv", true)],
-        ["Telemóvel", () => goGather("phone", false)]
-      ].forEach(([label, fn]) => {
-        const b = document.createElement("button");
-        b.className = "primary";
-        b.textContent = label;
-        b.addEventListener("click", () => { persistLobby(); fn(); render(); });
-        row.append(b);
+      const one = document.createElement("button");
+      one.textContent = "Abrir a mesa (um ecrã)";
+      one.addEventListener("click", async () => {
+        persistLobby();
+        await goGather("table", true);
+        render();
       });
+      row.append(one);
       s.append(row);
+      return s;
+    }
+
+    function viewJoin() {
+      const s = document.createElement("section");
+      const bar = document.createElement("div");
+      bar.className = "chrome";
+      bar.append(homeBtn());
+      s.append(bar);
+      const hero = document.createElement("p");
+      hero.className = "ask-hero";
+      hero.textContent = "Escreve o código da TV";
+      s.append(hero);
+      const pin = document.createElement("input");
+      pin.className = "pin";
+      pin.inputMode = "numeric";
+      pin.autocomplete = "one-time-code";
+      pin.maxLength = 6;
+      pin.placeholder = "000000";
+      pin.value = state.joinDraft || "";
+      pin.setAttribute("aria-label", "Código da sala");
+      pin.addEventListener("input", () => {
+        state.joinDraft = pin.value.replace(/\D/g, "").slice(0, 6);
+        pin.value = state.joinDraft;
+      });
+      s.append(pin);
+      const name = document.createElement("input");
+      name.className = "topic";
+      name.placeholder = "O teu nome";
+      name.style.maxWidth = "16rem";
+      const seatPick = { seat: "adult", char: "nuvem" };
+      const seats = document.createElement("div");
+      seats.className = "row";
+      ["child", "teen", "adult"].forEach((seat) => {
+        const b = document.createElement("button");
+        b.textContent = SEAT_LABEL[seat];
+        if (seatPick.seat === seat) b.className = "primary";
+        b.addEventListener("click", () => {
+          seatPick.seat = seat;
+          seats.querySelectorAll("button").forEach((x) => { x.className = ""; });
+          b.className = "primary";
+        });
+        seats.append(b);
+      });
+      const chars = document.createElement("div");
+      chars.className = "chars";
+      CHARACTERS.forEach((ch) => {
+        const img = document.createElement("img");
+        img.src = ch.img;
+        img.alt = ch.name;
+        img.title = ch.name;
+        if (seatPick.char === ch.id) img.className = "on";
+        img.addEventListener("click", () => {
+          seatPick.char = ch.id;
+          chars.querySelectorAll("img").forEach((x) => { x.className = ""; });
+          img.className = "on";
+        });
+        chars.append(img);
+      });
+      const err = document.createElement("p");
+      err.className = "hint bad";
+      err.textContent = "";
+      const go = document.createElement("button");
+      go.className = "primary giant";
+      go.textContent = "Entrar";
+      go.addEventListener("click", async () => {
+        const digits = (state.joinDraft || pin.value).replace(/\D/g, "").slice(0, 6);
+        if (digits.length !== 6) {
+          err.textContent = "O código tem 6 números. Está na TV.";
+          return;
+        }
+        go.disabled = true;
+        go.textContent = "A ligar…";
+        try {
+          await enterRoom(digits);
+          const id = newPlayerId();
+          state.me = { id };
+          state.afterAsk = "phone";
+          state.view = "gather";
+          addPlayer({
+            id,
+            name: (name.value.trim() || "Eu").slice(0, 24),
+            seat: seatPick.seat,
+            char: seatPick.char,
+            said: ""
+          }, true);
+          render();
+        } catch (e) {
+          go.disabled = false;
+          go.textContent = "Entrar";
+          err.textContent = e.status === 404
+            ? "Não há sala com esse código. Confirma os 6 números na TV."
+            : "Não consegui ligar. Confirma o URL e tenta outra vez.";
+        }
+      });
+      const install = document.createElement("p");
+      install.className = "install-hint";
+      install.textContent = "No telemóvel: Safari ou Chrome → Partilhar / menu → Adicionar ao ecrã inicial. Depois é um ícone, como uma app.";
+      if (deferredInstall) {
+        const add = document.createElement("button");
+        add.textContent = "Instalar no telemóvel";
+        add.addEventListener("click", async () => {
+          deferredInstall.prompt();
+          await deferredInstall.userChoice;
+          deferredInstall = null;
+          render();
+        });
+        s.append(pin, name, seats, chars, err, go, add, install);
+        return s;
+      }
+      s.append(pin, name, seats, chars, err, go, install);
       return s;
     }
 
@@ -1149,6 +1463,18 @@
       bar.append(homeBtn());
       s.append(bar);
       const n = state.gather.players.length;
+      if (state.pin) {
+        const pinHero = document.createElement("p");
+        pinHero.className = "pin-huge";
+        pinHero.textContent = fmtPin(state.pin);
+        s.append(pinHero);
+        const pinHelp = document.createElement("p");
+        pinHelp.className = "muted";
+        pinHelp.textContent = isHostDevice()
+          ? "No telemóvel abre o mesmo sítio, instala, e escreve este código."
+          : "Estás nesta sala. Olha para a TV.";
+        s.append(pinHelp);
+      }
       const hero = document.createElement("p");
       hero.className = "ask-hero";
       if (state.gather.mode === "final") {
@@ -1167,7 +1493,7 @@
       const sub = document.createElement("p");
       sub.className = "muted";
       sub.textContent = n === 0
-        ? "Ninguém ainda. No telemóvel abre #p e carrega Juntar-me."
+        ? (state.pin ? "Ninguém ainda. Quem tiver o código, entra." : "Ninguém ainda. No telemóvel entra com o código.")
         : (n + (n === 1 ? " pessoa na mesa." : " pessoas na mesa."));
       s.append(sub);
       const list = document.createElement("div");
@@ -1179,7 +1505,7 @@
         chip.className = "player-chip";
         const hit = resolveTopic(p.said, p);
         const theme = hit.ok ? hit.label : "";
-        chip.innerHTML = `<img src="${ch.img}" alt="${ch.name}"><div><strong>${p.name}</strong><div class="muted">${SEAT_LABEL[p.seat]} · ${ch.name}</div><div class="chip-theme ${theme ? "theme" : "muted"}">${theme ? "Especial: " + theme : "Ainda sem especial"}</div></div>`;
+        chip.innerHTML = `<img src="${esc(ch.img)}" alt="${esc(ch.name)}"><div><strong>${esc(p.name)}</strong><div class="muted">${esc(SEAT_LABEL[p.seat])} · ${esc(ch.name)}</div><div class="chip-theme ${theme ? "theme" : "muted"}">${theme ? "Especial: " + esc(theme) : "Ainda sem especial"}</div></div>`;
         chip.setAttribute("data-chip-id", p.id);
         chipsById[p.id] = chip;
         list.append(chip);
@@ -1196,7 +1522,7 @@
           const card = document.createElement("div");
           card.className = "card";
           const ch = character(p.char);
-          card.innerHTML = `<h2>${p.name}</h2>`;
+          card.innerHTML = `<h2>${esc(p.name)}</h2>`;
           const input = document.createElement("input");
           input.className = "topic";
           input.type = "text";
@@ -1630,13 +1956,18 @@
 
     loadLobby();
     loadGather();
+    loadRoom();
     state.dealt = loadDealt();
     const hash = location.hash.replace("#", "");
-    if (hash === "tv" || hash === "p" || hash === "table") {
+    if (hash === "p" && !state.me) {
+      state.afterAsk = "phone";
+      state.view = "join";
+    } else if (hash === "tv" || hash === "p" || hash === "table") {
       state.afterAsk = hash === "p" ? "phone" : hash;
       const gathering = state.gather.mode === "wait" || state.gather.mode === "final";
       if (gathering) state.view = "gather";
       else state.view = (state.night === "mesa" && needsAsk()) ? "ask" : (hash === "p" ? "phone" : hash);
+      if (state.pin) startPoll();
     } else {
       state.view = "home";
     }

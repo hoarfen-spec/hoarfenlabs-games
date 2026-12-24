@@ -17,6 +17,25 @@ CREATE TABLE IF NOT EXISTS rooms (
   closed_at TIMESTAMPTZ
 );
 
+CREATE TABLE IF NOT EXISTS game_rooms (
+  pin TEXT PRIMARY KEY,
+  host_key TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS game_tokens (
+  token TEXT PRIMARY KEY,
+  pin TEXT NOT NULL REFERENCES game_rooms(pin) ON DELETE CASCADE,
+  role TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS game_events (
+  pin TEXT NOT NULL REFERENCES game_rooms(pin) ON DELETE CASCADE,
+  seq INT NOT NULL,
+  body JSONB NOT NULL,
+  PRIMARY KEY (pin, seq)
+);
+
 INSERT INTO packs (id, title, kind) VALUES
   ('flags', 'Bandeiras', 'seed'),
   ('cities', 'Cidades das Américas', 'seed'),

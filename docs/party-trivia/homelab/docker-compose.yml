@@ -14,7 +14,7 @@ services:
       db:
         condition: service_healthy
     volumes:
-      - ../playtest:/app/playtest:ro
+      - ../playtest/public:/app/playtest:ro
 
   db:
     image: postgres:16-alpine
