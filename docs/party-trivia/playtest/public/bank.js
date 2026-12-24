@@ -203,6 +203,25 @@
       q("xmas-kings", "Natal", "natal", IMG.natal, "Natal", "family", 4, "Os Reis Magos aparecem no presépio a oferecer…", ["Ouro, incenso e mirra", "Pão, vinho e queijo", "Sal, pimenta e azeite", "Leite, mel e figos"], "Três ofertas clássicas da tradição."),
     ],
 
+    geral: [
+      q("geral-semana", "Cultura geral", "geral", IMG.special, "geral", "child", 4, "Quantos dias tem uma semana?", ["Sete", "Cinco", "Dez", "Doze"], "Segunda a domingo: sete dias."),
+      q("geral-hora", "Cultura geral", "geral", IMG.special, "geral", "child", 4, "Uma hora tem quantos minutos?", ["60", "24", "100", "12"], "60 minutos, 60 segundos."),
+      q("geral-sol", "Cultura geral", "geral", IMG.special, "geral", "child", 4, "A Terra dá voltas à volta de quê?", ["Do Sol", "Da Lua", "De Marte", "Da Estrela Polar"], "É o movimento de translação, um ano."),
+      q("geral-sol-estrela", "Cultura geral", "geral", IMG.special, "geral", "family", 4, "O Sol é sobretudo…", ["Uma estrela", "Um planeta", "Um satélite", "Um cometa"], "É a estrela do nosso sistema."),
+      q("geral-lua", "Cultura geral", "geral", IMG.special, "geral", "family", 3, "A Lua é sobretudo…", ["O satélite natural da Terra", "Uma estrela", "Um planeta como Júpiter", "Uma nuvem"], "Dá voltas à Terra e ilumina-se com o Sol."),
+      q("geral-jupiter", "Cultura geral", "geral", IMG.special, "geral", "family", 3, "Qual é o maior planeta do sistema solar?", ["Júpiter", "Terra", "Marte", "Mercúrio"], "Júpiter é um gigante gasoso."),
+      q("geral-agua", "Cultura geral", "geral", IMG.special, "geral", "family", 4, "A água ferve, ao nível do mar, a cerca de…", ["100 °C", "0 °C", "37 °C", "1000 °C"], "0 °C é o gelo; 37 °C é a temperatura do corpo."),
+      q("geral-verde", "Cultura geral", "geral", IMG.special, "geral", "child", 4, "Se misturarmos azul e amarelo, a cor que aparece é…", ["Verde", "Roxo", "Laranja", "Castanho só"], "Azul + amarelo → verde."),
+      q("geral-oceano", "Cultura geral", "geral", IMG.special, "geral", "child", 4, "O Atlântico é um…", ["Oceano", "País", "Rio", "Deserto"], "Oceano entre a Europa/África e as Américas."),
+      q("geral-guitarra", "Cultura geral", "geral", IMG.special, "geral", "family", 4, "Uma guitarra clássica tem normalmente quantas cordas?", ["Seis", "Três", "Doze só", "Uma"], "Mi-lá-ré-sol-si-mi."),
+      q("geral-termometro", "Cultura geral", "geral", IMG.special, "geral", "child", 4, "O termómetro serve para medir…", ["A temperatura", "O peso", "A distância", "O tempo no relógio"], "Febre, forno, meteorologia."),
+      q("geral-hogwarts", "Cultura geral", "geral", IMG.special, "geral", "family", 4, "Na história do Harry Potter, a escola chama-se…", ["Hogwarts", "Nárnia", "Mordor", "Neverland"], "Escola de Magia e Feitiçaria."),
+      q("geral-capitao", "Cultura geral", "geral", IMG.special, "geral", "family", 3, "Que super-herói da Marvel é famoso pelo escudo redondo?", ["Capitão América", "Homem de Ferro", "Hulk", "Thor"], "Steve Rogers, escudo de vibranium."),
+      q("geral-oxigenio", "Cultura geral", "geral", IMG.special, "geral", "adult", 3, "O gás que os seres humanos precisam de respirar é sobretudo…", ["Oxigénio", "Hélio", "Azoto puro só", "Ozono da rua"], "O ar tem azoto e oxigénio; respiramos o oxigénio."),
+      q("geral-equador", "Cultura geral", "geral", IMG.special, "geral", "adult", 3, "A linha imaginária que divide a Terra em norte e sul chama-se…", ["Equador", "Trópico de Capricórnio", "Meridiano de Greenwich", "Círculo Polar"], "O equador está a 0° de latitude."),
+      q("geral-piramide", "Cultura geral", "geral", IMG.special, "geral", "family", 4, "As pirâmides de Gizé ficam em que país?", ["Egipto", "México", "Grécia", "China"], "Junto ao Cairo, no Egipto."),
+    ],
+
     futebol: [
       q("foot-11", "Futebol", "futebol", IMG.special, "futebol", "child", 4, "Quantos jogadores de cada equipa estão em campo no futebol de 11?", ["11", "5", "15", "2"], "Onze de cada lado, mais suplentes no banco."),
       q("foot-goal", "Futebol", "futebol", IMG.special, "futebol", "child", 4, "Marca-se um golo quando a bola…", ["Entra na baliza", "Sai pela linha lateral", "Toca no árbitro", "Pára no meio-campo"], "Toda a bola ultrapassa a linha de golo."),

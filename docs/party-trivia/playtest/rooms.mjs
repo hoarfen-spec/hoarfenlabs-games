@@ -28,7 +28,7 @@ export function validPin(pin) {
   return PIN_RE.test(String(pin || ""));
 }
 
-const MSG_TYPES = new Set(["join", "gather", "last", "ask", "play", "start", "end", "special", "sync"]);
+const MSG_TYPES = new Set(["join", "gather", "last", "ask", "play", "start", "end", "special", "sync", "score"]);
 const SEATS = new Set(["child", "teen", "adult"]);
 const CHARS = new Set(["certeza", "quase", "eco", "nuvem", "leme", "pebble"]);
 const NIGHTS = new Set(["mesa", "japao"]);
@@ -159,6 +159,16 @@ export function sanitizeMsg(raw, pin) {
   if (raw.dealt) {
     const dealt = cleanDealt(raw.dealt);
     if (dealt) out.dealt = dealt;
+  }
+  if (raw.type === "score") {
+    const who = clipStr(raw.who, 40);
+    if (who) out.who = who;
+    const last = String(raw.last || "");
+    if (last === "ok" || last === "bad" || last === "miss") out.last = last;
+    const total = Number(raw.total);
+    if (Number.isFinite(total)) out.total = Math.max(0, Math.min(99999, Math.round(total)));
+    const lastScore = Number(raw.lastScore);
+    if (Number.isFinite(lastScore)) out.lastScore = Math.max(0, Math.min(9999, Math.round(lastScore)));
   }
   return out;
 }

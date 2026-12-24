@@ -161,6 +161,101 @@
       font-weight: 650;
       margin: 0;
     }
+    .tv-band .stem {
+      font-size: clamp(2.35rem, 5.8vw, 4.7rem);
+      line-height: 1.14;
+      font-weight: 750;
+      max-width: 52rem;
+    }
+    .tv-band {
+      align-items: start;
+    }
+    .tv-band .topic-art {
+      width: 6.4rem;
+      height: 6.4rem;
+    }
+    .board {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      align-items: stretch;
+    }
+    .board-row {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 0.45rem;
+      padding: 0.3rem 0.55rem;
+      min-width: 9.5rem;
+      font-weight: 650;
+    }
+    .board-row img {
+      width: 2.1rem;
+      height: 2.1rem;
+      object-fit: cover;
+      border-radius: 0.3rem;
+      background: #0e1220;
+    }
+    .board-row .pts {
+      margin-left: auto;
+      font-variant-numeric: tabular-nums;
+      color: #e8c36a;
+      font-size: 1.15rem;
+      padding-left: 0.4rem;
+    }
+    .board-row.last-ok { border-color: #3d9a6a; }
+    .board-row.last-bad { border-color: #c45c58; }
+    .board-row.last-miss { border-color: #8a8440; }
+    .board.tv {
+      gap: 0.55rem;
+      padding: 0.2rem 0.1rem;
+    }
+    .board.tv .board-row {
+      min-width: 14rem;
+      padding: 0.45rem 0.7rem;
+      font-size: clamp(1.15rem, 2.3vw, 1.7rem);
+    }
+    .board.tv .board-row img {
+      width: 2.8rem;
+      height: 2.8rem;
+    }
+    .board.tv .pts {
+      font-size: clamp(1.5rem, 3.2vw, 2.3rem);
+    }
+    .board.phone {
+      flex-shrink: 0;
+      padding: 0.35rem 0.45rem 0.55rem;
+    }
+    .phone-result {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 1.1rem 0.9rem 0.6rem;
+      text-align: center;
+      gap: 0.35rem;
+      min-height: 0;
+    }
+    .phone-result .verdict {
+      font-size: clamp(2.1rem, 11vw, 3.3rem);
+      font-weight: 800;
+      margin: 0;
+      line-height: 1.05;
+    }
+    .phone-result .who-line {
+      font-size: 1.15rem;
+      font-weight: 650;
+      margin: 0;
+    }
+    .phone-result .detail {
+      font-size: 1.05rem;
+      margin: 0;
+    }
+    .phone-result.win { background: #163427; }
+    .phone-result.lose { background: #3a1b1b; }
+    .phone-result.miss { background: #2a2a18; }
     .topic-art {
       width: 5.2rem;
       height: 5.2rem;
@@ -502,15 +597,17 @@
     const READ_MS = 2000;
     const ANSWER_MS = 10000;
     const REVEAL_MS = 3500;
-    const SEEN_KEY = "mesa-pede-seen-v3";
-    const DEAL_KEY = "bitaites-dealt-v2";
+    const SEEN_KEY = "mesa-pede-seen-v4";
+    const DEAL_KEY = "bitaites-dealt-v3";
     const LOBBY_KEY = "bitaites-lobby-v2";
     const GATHER_KEY = "bitaites-gather-v1";
-    const RESEARCH_KEY = "bitaites-research-v1";
+    const RESEARCH_KEY = "bitaites-research-v2";
     const ROOM_KEY = "bitaites-room-v1";
     const JOIN_MS = Number(new URLSearchParams(location.search).get("joinMs")) || 120000;
     const SEEN_MAX = 80;
     const SEED_LEN = 5;
+    const SEED_TOPICS = 5;
+    const SEED_EACH = 3;
     const SPECIAL_LEN = 3;
     const BANK = window.BANK;
     const CHARACTERS = window.CHARACTERS;
@@ -555,7 +652,8 @@
       hostKey: "",
       seq: 0,
       netOk: false,
-      joinDraft: ""
+      joinDraft: "",
+      board: {}
     };
     let tick = null;
     let revealTimer = null;
@@ -690,63 +788,202 @@
       return String(extract || "")
         .split(/(?<=[.!?])\s+/)
         .map((s) => s.trim())
-        .filter((s) => s.length > 24);
+        .filter((s) => s.length > 24 && s.length < 90 && !/\.\.\.$/.test(s) && !/…$/.test(s));
+    }
+    function wikiTitleOk(t) {
+      const s = String(t || "").trim();
+      if (!s) return false;
+      if (/^(Anexo|Categoria|Wikipédia|Ficheiro|Ajuda|Portal|Predefinição|Livro):/i.test(s)) return false;
+      if (/desambigua/i.test(s)) return false;
+      return true;
+    }
+    function wikiBlob(wiki) {
+      return fold([wiki.title, wiki.description, wiki.extract].join(" "));
+    }
+    function optionOk(s) {
+      const t = String(s || "").replace(/\s+/g, " ").trim();
+      if (t.length < 2 || t.length > 72) return false;
+      if (/hdmi|cimento portland|imposto de selo/i.test(t)) return false;
+      return true;
+    }
+    function uniqueOptions(opts) {
+      const folds = opts.map(fold);
+      return folds.every(Boolean) && new Set(folds).size === opts.length;
+    }
+    function groundedIn(text, wiki) {
+      const n = fold(text);
+      if (!n || n.length < 2) return false;
+      const blob = wikiBlob(wiki);
+      if (blob.indexOf(n) !== -1) return true;
+      if (n.length >= 8 && blob.indexOf(n.slice(0, 12)) !== -1) return true;
+      return false;
+    }
+    function decoyLeaks(opt, wiki) {
+      const n = fold(opt);
+      if (!n || n.length < 5) return false;
+      const blob = fold([wiki.description, wiki.extract].join(" "));
+      return blob.indexOf(n) !== -1;
+    }
+    function validWikiQ(q, wiki) {
+      if (!q || String(q.stem || "").length < 12) return false;
+      if (!Array.isArray(q.options) || q.options.length !== 4) return false;
+      if (q.correct !== 0) return false;
+      if (!q.options.every(optionOk)) return false;
+      if (!uniqueOptions(q.options)) return false;
+      if (!groundedIn(q.options[0], wiki)) return false;
+      for (let i = 1; i < 4; i++) {
+        if (decoyLeaks(q.options[i], wiki)) return false;
+      }
+      return true;
+    }
+    const SAFE_DECOYS = [
+      "Torre Eiffel", "Rio Amazonas", "Tabela periódica", "Piano de cauda",
+      "Deserto do Saara", "Catedral de Notre-Dame", "Monte Evereste", "Ópera de Sydney"
+    ];
+    function threeDecoys(pool, correct) {
+      const out = [];
+      const seen = new Set([fold(correct)]);
+      shuffle((pool || []).concat(SAFE_DECOYS)).forEach((x) => {
+        if (out.length >= 3) return;
+        const n = fold(x);
+        if (!n || seen.has(n) || !optionOk(x)) return;
+        out.push(x);
+        seen.add(n);
+      });
+      return out;
     }
     function questionsFromWiki(label, wiki) {
       const t = String(label || "").trim();
       const title = wiki.title || t;
-      const desc = String(wiki.description || "").trim();
+      let desc = String(wiki.description || "").trim();
+      if (desc) desc = desc.charAt(0).toUpperCase() + desc.slice(1);
       const sents = wikiSentences(wiki.extract);
-      const first = sents[0] || (title + " é um tema da cultura geral.");
-      const second = sents[1] || first;
+      const leadRaw = String(wiki.extract || "").split(/(?<=[.!?])\s+/)[0] || "";
+      const first = (leadRaw.length >= 24 ? clip(leadRaw, 64) : "") || sents[0] || "";
+      const second = sents[0] && fold(sents[0]) !== fold(first) ? sents[0] : (sents[1] || "");
       const img = "img/topic-special.svg";
       const slug = fold(t).replace(/\s+/g, "-").slice(0, 28) || "tema";
-      const decoys = (wiki.decoys || []).filter((d) => fold(d.title) !== fold(title)).slice(0, 3);
-      while (decoys.length < 3) {
-        decoys.push({ title: ["Imposto de selo", "Cimento Portland", "Cabo HDMI"][decoys.length], extract: "", description: "" });
+      const decoys = (wiki.decoys || []).filter((d) => wikiTitleOk(d.title) && fold(d.title) !== fold(title));
+      const otherTitles = decoys.map((d) => clip(d.title, 42));
+      const otherDescs = decoys.map((d) => {
+        const raw = String(d.description || "").trim();
+        if (!raw) return clip(d.title, 42);
+        return clip(raw.charAt(0).toUpperCase() + raw.slice(1), 48);
+      });
+      const otherSents = decoys.map((d) => clip(wikiSentences(d.extract)[0] || d.title, 64));
+      const cands = [];
+      const push = (id, band, teenN, stem, opts, explain) => {
+        if (!opts || opts.length !== 4) return;
+        cands.push(makeQ("wiki-" + slug + "-" + id, t, "open", img, t, band, teenN, stem, opts, clip(explain, 180)));
+      };
+      if (desc) {
+        const d = threeDecoys(otherDescs, desc);
+        if (d.length === 3) push("d", "child", 4, "«" + title + "» é sobretudo…", [clip(desc, 48)].concat(d), first || desc);
+      } else if (first) {
+        const about = clip(first, 48);
+        const d = threeDecoys(otherDescs.concat(otherTitles), about);
+        if (d.length === 3) push("lead", "child", 4, "«" + title + "» é sobretudo…", [about].concat(d), first);
       }
-      const about = desc
-        ? desc.charAt(0).toUpperCase() + desc.slice(1)
-        : title;
-      const childOpts = [clip(about, 42)].concat(decoys.map((d) => clip(d.title, 42)));
-      const familyOpts = [clip(first, 56)].concat(decoys.map((d) => clip(wikiSentences(d.extract)[0] || d.title, 56)));
-      const adultOpts = [title].concat(decoys.map((d) => d.title));
-      return [
-        makeQ("wiki-" + slug + "-1", t, "open", img, t, "child", 4, "«" + t + "» é sobretudo…", childOpts, clip(first, 160)),
-        makeQ("wiki-" + slug + "-2", t, "open", img, t, "family", 3, "Qual destas frases sobre «" + t + "» está certa?", familyOpts, first),
-        makeQ("wiki-" + slug + "-3", t, "open", img, t, "adult", 3, "O artigo em português sobre «" + t + "» chama-se sobretudo…", adultOpts, clip(second, 180) || title)
-      ];
+      {
+        const d = threeDecoys(otherTitles, title);
+        if (d.length === 3) push("t", "family", 3, "O artigo em português sobre «" + t + "» chama-se…", [clip(title, 42)].concat(d), first || title);
+      }
+      if (first && optionOk(clip(first, 64))) {
+        const d = threeDecoys(otherSents, first);
+        if (d.length === 3) push("s1", "adult", 3, "Qual destas frases é do artigo sobre «" + title + "»?", [clip(first, 64)].concat(d), first);
+      }
+      if (second && optionOk(clip(second, 64))) {
+        const d = threeDecoys(otherSents, second);
+        if (d.length === 3) push("s2", "family", 4, "O artigo sobre «" + title + "» também diz que…", [clip(second, 64)].concat(d), second);
+      }
+      if (desc && fold(desc) !== fold(title)) {
+        const d = threeDecoys(otherTitles.concat(otherDescs), desc);
+        if (d.length === 3) push("dx", "child", 4, "Como se descreve «" + t + "» em poucas palavras?", [clip(desc, 48)].concat(d), desc);
+      }
+      const ok = cands.filter((q) => validWikiQ(q, wiki));
+      const uniq = [];
+      const seenStem = new Set();
+      ok.forEach((q) => {
+        const k = fold(q.stem);
+        if (seenStem.has(k)) return;
+        seenStem.add(k);
+        uniq.push(q);
+      });
+      if (uniq.length < SPECIAL_LEN) throw new Error("thin");
+      return byBand(uniq.slice(0, Math.max(SPECIAL_LEN, 4)));
+    }
+    async function wikiApi(params) {
+      const p = new URLSearchParams(Object.assign({ format: "json", origin: "*", utf8: "1" }, params));
+      const res = await fetch("https://pt.wikipedia.org/w/api.php?" + p);
+      if (!res.ok) throw new Error("wiki");
+      return res.json();
+    }
+    async function wikiPages(titles) {
+      const list = titles.filter(wikiTitleOk).slice(0, 12);
+      if (!list.length) return [];
+      const page = await wikiApi({
+        action: "query", prop: "extracts|description", exintro: "1", explaintext: "1",
+        exchars: "700", titles: list.join("|")
+      });
+      const pages = page.query && page.query.pages;
+      if (!pages) return [];
+      return Object.keys(pages).map((k) => pages[k]).filter((row) => row && !row.missing && wikiTitleOk(row.title));
+    }
+    function wikiTokens(s) {
+      const raw = fold(s).split(" ").filter(Boolean);
+      const out = [];
+      raw.forEach((w) => {
+        out.push(w);
+        if (w.length > 4 && /s$/.test(w)) out.push(w.slice(0, -1));
+      });
+      return out;
+    }
+    function scoreWikiHit(h, label, rank) {
+      const n = fold(h.title);
+      const q = fold(label);
+      if (!n || !q) return -1;
+      let s = Math.max(0, 10 - (rank || 0));
+      if (n === q) s += 120;
+      if (n.indexOf(q) !== -1 || q.indexOf(n) !== -1) s += 70;
+      wikiTokens(label).forEach((w) => {
+        if (w.length >= 4 && n.indexOf(w) !== -1) s += 32;
+        else if (w.length >= 2 && n.split(" ").indexOf(w) !== -1) s += 6;
+      });
+      const snip = fold(h.snippet || "");
+      wikiTokens(label).forEach((w) => {
+        if (w.length >= 4 && snip.indexOf(w) !== -1) s += 12;
+      });
+      if (/jogo/.test(q) && /jogo/.test(n)) s += 40;
+      if (/^(lista de|anexo|sindrome|doenca|album |filme |single |canca|biografia)/.test(n) && !/(lista|sindrome|album|filme)/.test(q)) s -= 55;
+      return s;
     }
     async function fetchWikiTopic(label) {
-      const q = new URLSearchParams({
-        action: "query", list: "search", srsearch: label, srlimit: "5",
-        format: "json", origin: "*", utf8: "1"
+      const search = await wikiApi({
+        action: "query", list: "search", srsearch: label, srlimit: "8", srnamespace: "0"
       });
-      const search = await fetch("https://pt.wikipedia.org/w/api.php?" + q).then((r) => r.json());
-      const hits = (search.query && search.query.search) || [];
-      const hit = hits.find((h) => !/desambigua/i.test(h.title)) || hits[0];
-      if (!hit) throw new Error("none");
-      const alts = hits.filter((h) => h.title !== hit.title && !/desambigua/i.test(h.title)).slice(0, 3);
-      const titles = [hit.title].concat(alts.map((h) => h.title)).join("|");
-      const p = new URLSearchParams({
-        action: "query", prop: "extracts|description", exintro: "1", explaintext: "1",
-        titles: titles, format: "json", origin: "*", utf8: "1"
+      const hits = ((search.query && search.query.search) || []).filter((h) => wikiTitleOk(h.title));
+      const ranked = hits.slice().sort((a, b) => scoreWikiHit(b, label, hits.indexOf(b)) - scoreWikiHit(a, label, hits.indexOf(a)));
+      const hit = ranked[0];
+      if (!hit || scoreWikiHit(hit, label, hits.indexOf(hit)) < 12) throw new Error("none");
+      const rnd = await wikiApi({
+        action: "query", list: "random", rnnamespace: "0", rnlimit: "10"
       });
-      const page = await fetch("https://pt.wikipedia.org/w/api.php?" + p).then((r) => r.json());
-      const pages = page.query && page.query.pages;
-      if (!pages) throw new Error("none");
-      const rows = Object.keys(pages).map((k) => pages[k]).filter((row) => row && !row.missing);
+      const randomTitles = ((rnd.query && rnd.query.random) || []).map((r) => r.title).filter(wikiTitleOk);
+      const titles = [hit.title].concat(randomTitles).filter((t, i, a) => a.indexOf(t) === i);
+      const rows = await wikiPages(titles);
       const main = rows.find((row) => row.title === hit.title) || rows[0];
-      if (!main) throw new Error("none");
+      if (!main || !(main.extract || main.description)) throw new Error("none");
+      const decoys = rows.filter((row) => row.title !== main.title).map((row) => ({
+        title: row.title,
+        extract: row.extract || "",
+        description: row.description || ""
+      }));
+      if (decoys.length < 3) throw new Error("thin");
       return {
         title: main.title,
         extract: main.extract || "",
         description: main.description || "",
-        decoys: rows.filter((row) => row.title !== main.title).map((row) => ({
-          title: row.title,
-          extract: row.extract || "",
-          description: row.description || ""
-        }))
+        decoys
       };
     }
     const researchTimers = {};
@@ -851,15 +1088,60 @@
     function character(id) {
       return CHARACTERS.find((c) => c.id === id) || CHARACTERS[0];
     }
+    function catalogOk(q) {
+      if (!q || String(q.stem || "").length < 8) return false;
+      if (!Array.isArray(q.options) || q.options.length < 4) return false;
+      const opts = q.options.slice(0, 4);
+      if (opts.some((o) => !String(o || "").trim())) return false;
+      const folds = opts.map(fold);
+      if (new Set(folds).size !== 4) return false;
+      const ci = Number.isInteger(q.correct) ? q.correct : 0;
+      return ci >= 0 && ci <= 3;
+    }
     function pickFrom(pool, count, seen) {
-      const fresh = shuffle(pool.filter((q) => !seen.includes(q.id)));
+      const fresh = shuffle((pool || []).filter(catalogOk).filter((q) => !seen.includes(q.id)));
       if (fresh.length >= count) return fresh.slice(0, count);
-      const used = shuffle(pool.filter((q) => seen.includes(q.id)));
-      return fresh.concat(used).slice(0, Math.min(count, pool.length));
+      const used = shuffle((pool || []).filter(catalogOk).filter((q) => seen.includes(q.id)));
+      const src = (pool || []).filter(catalogOk);
+      return fresh.concat(used).slice(0, Math.min(count, src.length));
+    }
+    function seedPacks() {
+      return [
+        { key: "flags", qs: packOf("flags") },
+        { key: "cities", qs: packOf("cities") },
+        { key: "europa", qs: packOf("europa") },
+        { key: "portugal", qs: packOf("portugal") },
+        { key: "animals", qs: packOf("animals") },
+        { key: "food", qs: packOf("food") },
+        { key: "computers", qs: BANK.informatica || [] },
+        { key: "boardgames", qs: BANK.tabuleiro || [] },
+        { key: "anime", qs: BANK.anime || [] },
+        { key: "japan", qs: BANK.japao || [] },
+        { key: "natal", qs: BANK.natal || [] },
+        { key: "futebol", qs: BANK.futebol || [] },
+        { key: "geral", qs: BANK.geral || [] }
+      ].filter((g) => g.qs && g.qs.length >= SEED_EACH);
+    }
+    function interleave(groups) {
+      const out = [];
+      let i = 0;
+      let more = true;
+      while (more) {
+        more = false;
+        groups.forEach((g) => {
+          if (i < g.length) {
+            out.push(g[i]);
+            more = true;
+          }
+        });
+        i += 1;
+      }
+      return out;
     }
     function pickSpecial(pool, seen) {
-      const src = shuffle(pool.filter((q) => !seen.includes(q.id))).concat(
-        shuffle(pool.filter((q) => seen.includes(q.id)))
+      const ok = (pool || []).filter(catalogOk);
+      const src = shuffle(ok.filter((q) => !seen.includes(q.id))).concat(
+        shuffle(ok.filter((q) => seen.includes(q.id)))
       );
       const chosen = [];
       ["child", "family", "adult"].forEach((band) => {
@@ -903,25 +1185,22 @@
       if (kind === "japao") {
         picked = byBand(pickFrom(BANK.japao, SEED_LEN, seen)).map((q) => dealQuestion(q, "Semente"));
       } else {
-        const byKey = {};
-        BANK.seeds.forEach((q) => {
-          (byKey[q.topicKey] ||= []).push(q);
-        });
+        const packs = seedPacks();
         const used = new Set();
         specialPeople().forEach((p) => {
           const hit = resolveTopic(p.said, p);
           if (hit.ok && hit.key && hit.key.indexOf("open:") !== 0) used.add(hit.key);
         });
-        const keys = shuffle(Object.keys(byKey).filter((k) => !used.has(k))).slice(0, 2);
-        if (keys.length < 2) {
-          shuffle(Object.keys(byKey)).forEach((k) => { if (keys.length < 2 && !keys.includes(k)) keys.push(k); });
-        }
-        const seeds = keys.flatMap((k) =>
-          byBand(pickFrom(byKey[k], SEED_LEN, seen)).map((q) => dealQuestion(q, "Semente"))
+        const open = shuffle(packs.filter((g) => !used.has(g.key)));
+        const rest = shuffle(packs.filter((g) => used.has(g.key)));
+        const chosen = open.concat(rest).slice(0, SEED_TOPICS);
+        const chunks = chosen.map((g) =>
+          byBand(pickFrom(g.qs, SEED_EACH, seen)).map((q) => dealQuestion(q, "Semente"))
         );
-        const specials = specialPeople().flatMap((p) => {
+        const seeds = interleave(chunks);
+        const specialChunks = specialPeople().map((p) => {
           const hit = resolveTopic(p.said, p);
-          const pool = hit.ok ? hit.pool : packOf("animals");
+          const pool = (hit.ok && hit.pool && hit.pool.length) ? hit.pool : packOf("animals");
           return pickSpecial(pool, seen).map((q) => {
             const label = hit.label || themeOf(p) || q.topic;
             const d = dealQuestion(q, "Especial de " + p.label);
@@ -931,8 +1210,8 @@
             return d;
           });
         });
-        picked = seeds.concat(specials);
-        picked.slice(0, SEED_LEN * 2).forEach((q) => { q.oven = true; });
+        picked = interleave(chunks.concat(specialChunks));
+        seeds.forEach((q) => { q.oven = true; });
       }
       const nextSeen = seen.concat(picked.map((q) => q.id));
       saveSeen(nextSeen);
@@ -998,7 +1277,7 @@
     const SAFE_NIGHTS = { mesa: 1, japao: 1 };
     const SAFE_BANDS = { child: 1, family: 1, adult: 1 };
     const SAFE_GATHER = { off: 1, wait: 1, final: 1 };
-    const SAFE_TYPES = { join: 1, gather: 1, last: 1, ask: 1, play: 1, start: 1, end: 1, special: 1, sync: 1 };
+    const SAFE_TYPES = { join: 1, gather: 1, last: 1, ask: 1, play: 1, start: 1, end: 1, special: 1, sync: 1, score: 1 };
     const SAFE_IMG = /^img\/[a-z0-9._-]+\.(jpg|jpeg|png|svg)(\?v=\d+)?$/i;
     function clipText(value, n) {
       return String(value ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").slice(0, n);
@@ -1263,6 +1542,8 @@
       else if (m.type === "play") {
         state.view = roleView();
         state.phase = "idle";
+        state.board = {};
+        state.logs = [];
         persistLobby();
         persistDealt();
         persistGather();
@@ -1272,6 +1553,7 @@
       else if (m.type === "end" && state.view === "phone") endRound(false);
       else if (m.type === "special") { persistGather(); persistLobby(); paint(); }
       else if (m.type === "sync") { state.phase = "idle"; clearLock(); paint(); }
+      else if (m.type === "score") { applyScoreRow(m); paint(); }
     }
     if (bus) bus.onmessage = (ev) => applyMsg(ev.data);
     function sendRoom(msg) {
@@ -1426,6 +1708,67 @@
       if (SEAT_RANK[seat] > BAND_RANK[band] + 1) bonus = Math.round(bonus * 0.5);
       return 100 + bonus;
     }
+    function meId() {
+      if (state.me && state.me.id) return state.me.id;
+      const p = specialPeople().find((x) => x.seat === state.seat);
+      return p ? p.id : "";
+    }
+    function applyScoreRow(m) {
+      if (!m) return;
+      const id = clipText(m.who, 40);
+      if (!id) return;
+      const total = Number(m.total);
+      const lastScore = Number(m.lastScore);
+      const last = m.last === "ok" || m.last === "bad" || m.last === "miss" ? m.last : "";
+      state.board[id] = {
+        total: Number.isFinite(total) ? Math.max(0, Math.min(99999, total)) : 0,
+        lastScore: Number.isFinite(lastScore) ? Math.max(0, lastScore) : 0,
+        last,
+        round: Number.isInteger(m.round) ? m.round : state.round
+      };
+    }
+    function recordScore(last, lastScore) {
+      const id = meId();
+      if (!id) return;
+      const prev = state.board[id] || { total: 0 };
+      const total = (prev.total || 0) + (lastScore || 0);
+      state.board[id] = { total, last, lastScore: lastScore || 0, round: state.round };
+      sendRoom({ type: "score", who: id, total, last, lastScore: lastScore || 0, round: state.round });
+    }
+    function boardList() {
+      return specialPeople().map((p) => {
+        const b = state.board[p.id] || { total: 0, last: "", lastScore: 0 };
+        return {
+          id: p.id,
+          name: p.label || p.name,
+          seat: p.seat,
+          char: p.char,
+          total: b.total || 0,
+          last: b.last || "",
+          lastScore: b.lastScore || 0
+        };
+      }).sort((a, b) => b.total - a.total || String(a.name).localeCompare(String(b.name), "pt"));
+    }
+    function viewBoard(kind) {
+      const wrap = document.createElement("div");
+      wrap.className = "board" + (kind ? " " + kind : "");
+      boardList().forEach((row) => {
+        const el = document.createElement("div");
+        el.className = "board-row" + (row.last ? " last-" + row.last : "");
+        const ch = character(row.char);
+        const img = document.createElement("img");
+        img.src = safeImg(ch.img);
+        img.alt = ch.name;
+        const name = document.createElement("span");
+        name.textContent = row.name;
+        const pts = document.createElement("span");
+        pts.className = "pts";
+        pts.textContent = String(row.total);
+        el.append(img, name, pts);
+        wrap.append(el);
+      });
+      return wrap;
+    }
     function remaining() {
       if (state.phase === "read") return { kind: "read", ms: Math.max(0, READ_MS - (performance.now() - state.startedAt)) };
       if (state.phase === "answer") return { kind: "answer", ms: Math.max(0, ANSWER_MS - (performance.now() - state.startedAt)) };
@@ -1453,10 +1796,16 @@
       state.picked = idx;
       state.lockAt = (performance.now() - state.startedAt) / 1000;
       const correct = idx === r.correct;
-      state.logs.push({ round: state.round, seat: state.seat, t: state.lockAt, correct, score: scoreOf(state.seat, state.lockAt, correct, r.band) });
+      const score = scoreOf(state.seat, state.lockAt, correct, r.band);
+      state.logs.push({ round: state.round, seat: state.seat, t: state.lockAt, correct, score });
+      recordScore(correct ? "ok" : "bad", score);
       render();
     }
     function endRound(broadcast) {
+      if (state.phase === "reveal") return;
+      if (state.picked === null && (state.view === "phone" || (state.me && state.me.id))) {
+        recordScore("miss", 0);
+      }
       state.phase = "reveal";
       if (broadcast) sendRoom({ type: "end", round: state.round, dealt: state.dealt, night: state.night, lobby: state.lobby });
       stopLoop();
@@ -1579,6 +1928,8 @@
       state.dealt.mesa = dealNight("mesa");
       persistDealt();
       persistLobby();
+      state.board = {};
+      state.logs = [];
       state.round = 0;
       state.phase = "idle";
       const next = roleView();
@@ -2163,23 +2514,13 @@
       mid.append(meta);
       const stem = document.createElement("p");
       stem.className = "stem";
-      if (state.phase === "reveal") {
-        const ans = (r.options && r.options[r.correct]) || "";
-        stem.append(document.createTextNode("Certo: " + ans + ". "));
-        const exp = document.createElement("span");
-        exp.className = "muted";
-        exp.textContent = String(r.explain || "");
-        stem.append(exp);
-      } else {
-        stem.textContent = r.stem || "";
-      }
+      stem.textContent = r.stem || "";
       mid.append(stem);
       if (state.phase === "reveal") {
-        const ch = character(state.lobby[state.seat].char);
-        const ok = state.lockAt !== null && state.picked === r.correct;
         const line = document.createElement("p");
-        line.className = "banter";
-        line.textContent = ch.name + " — " + (state.lockAt === null ? ch.reveal : (ok ? ch.correct : ch.wrong));
+        line.className = "muted";
+        line.style.margin = "0.35rem 0 0";
+        line.textContent = "Respostas só no telemóvel.";
         mid.append(line);
       }
       wrap.append(mid);
@@ -2249,14 +2590,19 @@
       s.append(chromeBar(), tvBand());
       const fill = document.createElement("div");
       fill.style.flex = "1";
-      fill.className = "muted";
+      fill.style.minHeight = "0";
       fill.style.display = "flex";
-      fill.style.alignItems = "center";
-      fill.style.justifyContent = "center";
-      fill.style.fontSize = "1.2rem";
-      fill.textContent = state.phase === "read"
+      fill.style.flexDirection = "column";
+      fill.style.justifyContent = "flex-end";
+      fill.style.gap = "0.45rem";
+      const hint = document.createElement("p");
+      hint.className = "muted";
+      hint.style.margin = "0";
+      hint.style.fontSize = "1.15rem";
+      hint.textContent = state.phase === "read"
         ? "A ler — hipóteses só nos telemóveis."
-        : (state.phase === "reveal" ? "A ronda seguinte começa sozinha." : "Olha para o telemóvel.");
+        : (state.phase === "reveal" ? "Próxima pergunta a seguir." : "Olha para o telemóvel.");
+      fill.append(hint, viewBoard("tv"));
       s.append(fill);
       return s;
     }
@@ -2270,21 +2616,56 @@
       const rem = remaining();
       clock.textContent = (state.phase === "read" || state.phase === "answer") ? (rem.ms / 1000).toFixed(1) : "";
       s.append(clock);
+      if (state.phase === "reveal") {
+        const r = rounds()[state.round];
+        const miss = state.picked === null;
+        const ok = !miss && state.picked === r.correct;
+        const wrap = document.createElement("div");
+        wrap.className = "phone-result " + (miss ? "miss" : ok ? "win" : "lose");
+        const home = homeBtn();
+        home.className = "phone-home";
+        wrap.append(home);
+        const verdict = document.createElement("p");
+        verdict.className = "verdict";
+        verdict.textContent = miss ? "Não respondeste." : (ok ? "Acertaste!" : "Falhaste.");
+        const who = document.createElement("p");
+        who.className = "who-line";
+        const me = state.me && state.gather.players.find((p) => p.id === state.me.id);
+        who.textContent = me ? me.name : (SEAT_LABEL[state.seat] || "Tu");
+        const mine = state.board[meId()] || { total: 0, lastScore: 0 };
+        const detail = document.createElement("p");
+        detail.className = "detail";
+        if (miss) detail.textContent = "Esta pergunta: 0 pontos. Total: " + mine.total + ".";
+        else if (ok) detail.textContent = "Esta pergunta: +" + mine.lastScore + ". Total: " + mine.total + ".";
+        else detail.textContent = "Esta pergunta: 0 pontos. Total: " + mine.total + ".";
+        wrap.append(verdict, who, detail);
+        if (!ok) {
+          const ans = document.createElement("p");
+          ans.className = "muted detail";
+          ans.textContent = "A certa: " + ((r.options && r.options[r.correct]) || "");
+          wrap.append(ans);
+        }
+        s.append(wrap);
+        s.append(viewBoard("phone"));
+        return s;
+      }
       if (state.phase !== "answer") {
         const home = homeBtn();
         home.className = "phone-home";
         s.append(home);
       }
-      if (state.phase === "answer" || state.phase === "reveal") {
-        s.append(pad(state.seat, state.phase === "answer" && state.picked === null, true, false, true));
+      if (state.phase === "answer") {
+        s.append(pad(state.seat, state.picked === null, true, false, true));
+        s.append(viewBoard("phone"));
       } else {
         const wait = document.createElement("div");
         wait.className = "phone-wait";
         wait.append(seatNav());
         const p = document.createElement("p");
-        p.textContent = state.phase === "read" ? "Olha para a TV." : (state.phase === "reveal" ? "Certo: " + rounds()[state.round].options[rounds()[state.round].correct] : "A ronda começa sozinha.");
+        p.textContent = state.phase === "read" ? "Olha para a TV." : "A ronda começa sozinha.";
         wait.append(p);
         s.append(wait);
+        s.append(viewBoard("phone"));
       }
       return s;
     }
@@ -2297,7 +2678,7 @@
       s.style.minHeight = "0";
       s.style.height = "100%";
       const r = rounds()[state.round];
-      s.append(chromeBar(), tvBand());
+      s.append(chromeBar(), tvBand(), viewBoard(""));
       const grid = document.createElement("div");
       grid.className = "lab-grid";
       const enabled = state.phase === "answer" && state.picked === null;
@@ -2354,6 +2735,9 @@
       if (state.pin) startPoll();
     } else {
       state.view = "home";
+    }
+    if (new URLSearchParams(location.search).get("test") === "1") {
+      window.__mb = { dealNight, seedPacks, fetchWikiTopic, questionsFromWiki, validWikiQ, catalogOk, interleave, state, render, BANK };
     }
     render();
   </script>
