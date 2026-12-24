@@ -318,6 +318,58 @@
       font-variant-numeric: tabular-nums;
     }
     .install-hint { font-size: 0.85rem; color: var(--muted); }
+    main.phone.handset {
+      padding: 0.55rem 0.8rem calc(0.85rem + env(safe-area-inset-bottom));
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .hand-sticky {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background: var(--bg);
+      padding-bottom: 0.3rem;
+    }
+    .hand-top {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .hand-top .hand-pin { margin-left: auto; }
+    .hand-pin {
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: #e8c36a;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.95rem;
+    }
+    .hand-clock {
+      font-size: 1.45rem;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      min-width: 3.5rem;
+      text-align: right;
+    }
+    .hand-me {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      margin: 0.7rem 0 0.25rem;
+    }
+    .hand-me img {
+      width: 3.2rem;
+      height: 3.2rem;
+      object-fit: cover;
+      border-radius: 0.4rem;
+      background: #0e1220;
+    }
+    input.hand-special {
+      font-size: 1.2rem;
+      padding: 0.85rem 0.75rem;
+      min-height: 3.15rem;
+      width: 100%;
+      max-width: none;
+    }
     .ask-hero { font-size: clamp(1.25rem, 2.8vw, 1.9rem); font-weight: 750; margin: 0.2rem 0 0.5rem; }
     .gather-clock {
       font-size: clamp(2.8rem, 8vw, 5.2rem);
@@ -1098,8 +1150,10 @@
       if (m.gather) {
         const next = cleanGather(m.gather);
         if (next) {
+          const prevEnd = state.gather && state.gather.endsAt;
           state.gather = next;
           keepMe();
+          if (!state.gather.endsAt && prevEnd) state.gather.endsAt = prevEnd;
         }
       }
       if (Number.isInteger(m.round) && m.round >= 0 && m.round < 200) state.round = m.round;
@@ -1297,10 +1351,16 @@
 
     function render() {
       ensureDealt();
+      const ae = document.activeElement;
+      const keepWho = ae && ae.getAttribute ? ae.getAttribute("data-special-input") : "";
+      const keepStart = keepWho && typeof ae.selectionStart === "number" ? ae.selectionStart : null;
+      const keepVal = keepWho ? ae.value : null;
       app.innerHTML = "";
       const fit = state.view !== "home" && state.view !== "ask" && state.view !== "gather" && state.view !== "join";
+      const hand = (state.view === "gather" || state.view === "join") && !isHostDevice();
       document.body.classList.toggle("fit", fit);
-      app.className = state.view === "phone" ? "phone" : (fit ? "stage" : "");
+      app.className = state.view === "phone" || hand ? "phone" : (fit ? "stage" : "");
+      if (hand && state.view === "gather") app.classList.add("handset");
       if (state.view === "home") app.append(viewHome());
       else if (state.view === "join") app.append(viewJoin());
       else if (state.view === "gather") app.append(viewGather());
@@ -1309,6 +1369,16 @@
       else if (state.view === "phone") app.append(viewPhone());
       else app.append(viewTable());
       if (state.view === "gather") ensureGatherClock();
+      if (keepWho) {
+        const el = app.querySelector('input[data-special-input="' + keepWho.replace(/"/g, "") + '"]');
+        if (el) {
+          el.focus();
+          if (keepVal != null) el.value = keepVal;
+          if (keepStart != null) {
+            try { el.setSelectionRange(keepStart, keepStart); } catch (e) { /* ignore */ }
+          }
+        }
+      }
       kickIfIdle();
     }
     function kickIfIdle() {
@@ -1557,7 +1627,106 @@
       return s;
     }
 
+    function viewGatherHand() {
+      const s = document.createElement("section");
+      s.className = "hand";
+      const top = document.createElement("div");
+      top.className = "hand-sticky";
+      const bar = document.createElement("div");
+      bar.className = "hand-top";
+      bar.append(homeBtn());
+      if (state.pin) {
+        const pin = document.createElement("span");
+        pin.className = "hand-pin";
+        pin.textContent = fmtPin(state.pin);
+        bar.append(pin);
+      }
+      const clock = document.createElement("span");
+      clock.className = "hand-clock";
+      clock.id = "gather-clock";
+      clock.textContent = state.gather.endsAt ? fmtMs(state.gather.endsAt - Date.now()) : "—";
+      bar.append(clock);
+      top.append(bar);
+      const status = document.createElement("p");
+      status.className = "muted";
+      status.style.margin = "0.35rem 0 0";
+      status.textContent = state.gather.mode === "final"
+        ? "2 min finais — o jogo arranca. Olha para a TV."
+        : "Olha para a TV. Escolhe o teu especial.";
+      top.append(status);
+      s.append(top);
+
+      const me = state.me && state.gather.players.find((p) => p.id === state.me.id);
+      if (!me) {
+        const wait = document.createElement("p");
+        wait.textContent = "A ligar à mesa…";
+        s.append(wait);
+        return s;
+      }
+      const ch = character(me.char);
+      const meRow = document.createElement("div");
+      meRow.className = "hand-me";
+      const face = document.createElement("img");
+      face.src = safeImg(ch.img);
+      face.alt = ch.name;
+      const box = document.createElement("div");
+      const strong = document.createElement("strong");
+      strong.textContent = me.name;
+      const who = document.createElement("div");
+      who.className = "muted";
+      who.textContent = (SEAT_LABEL[me.seat] || "") + " · " + ch.name;
+      const themeLine = document.createElement("div");
+      const hit0 = resolveTopic(me.said, me);
+      themeLine.className = "chip-theme " + (hit0.ok ? "theme" : "muted");
+      themeLine.textContent = hit0.ok ? "Especial: " + hit0.label : "Ainda sem especial";
+      box.append(strong, who, themeLine);
+      meRow.append(face, box);
+      s.append(meRow);
+
+      const label = document.createElement("p");
+      label.style.fontWeight = "650";
+      label.style.margin = "0.55rem 0 0.25rem";
+      label.textContent = "O teu especial";
+      const input = document.createElement("input");
+      input.className = "topic hand-special";
+      input.type = "text";
+      input.autocomplete = "off";
+      input.enterKeyHint = "done";
+      input.placeholder = "Um tema teu, não do catálogo…";
+      input.value = me.said || "";
+      input.setAttribute("data-special-input", ownerKey(me));
+      input.setAttribute("aria-label", "O teu especial");
+      const hint = specialHint(resolveTopic(me.said, me), me.name);
+      hint.setAttribute("data-special-who", ownerKey(me));
+      input.addEventListener("input", () => {
+        me.said = input.value;
+        if (state.lobby[me.seat]) state.lobby[me.seat].said = me.said;
+        persistGather();
+        persistLobby();
+        sendRoom({ type: "special", gather: state.gather, lobby: state.lobby });
+        scheduleResearch(me.said, ownerKey(me));
+        const next = specialHint(resolveTopic(me.said, me), me.name);
+        hint.className = next.className;
+        hint.textContent = next.textContent;
+        const okHit = resolveTopic(me.said, me);
+        themeLine.className = "chip-theme " + (okHit.ok ? "theme" : "muted");
+        themeLine.textContent = okHit.ok ? "Especial: " + okHit.label : "Ainda sem especial";
+      });
+      s.append(label, input, hint);
+      if (themeOf(me) && !oursPack(fold(me.said))) scheduleResearch(me.said, ownerKey(me));
+
+      const others = state.gather.players.filter((p) => p.id !== me.id).length;
+      if (others) {
+        const more = document.createElement("p");
+        more.className = "muted";
+        more.textContent = others === 1 ? "Mais 1 na mesa." : ("Mais " + others + " na mesa.");
+        s.append(more);
+      }
+      return s;
+    }
+
     function viewGather() {
+      if (!isHostDevice()) return viewGatherHand();
       const s = document.createElement("section");
       const bar = document.createElement("div");
       bar.className = "chrome";
@@ -1645,6 +1814,7 @@
           input.autocomplete = "off";
           input.placeholder = "Um tema teu, não do catálogo…";
           input.value = p.said || "";
+          input.setAttribute("data-special-input", ownerKey(p));
           const hint = specialHint(resolveTopic(p.said, p), p.name);
           hint.setAttribute("data-special-who", ownerKey(p));
           input.addEventListener("input", () => {
