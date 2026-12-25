@@ -1,9 +1,9 @@
-const CACHE = "bitaites-shell-v1";
+const CACHE = "bitaites-shell-v3";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE).then((cache) =>
-      cache.addAll(["/index.html", "/bank.js", "/characters.js", "/manifest.webmanifest"]),
+      cache.addAll(["/", "/index.html", "/bank.js", "/characters.js", "/qrcode.js", "/manifest.webmanifest"]),
     ),
   );
   self.skipWaiting();

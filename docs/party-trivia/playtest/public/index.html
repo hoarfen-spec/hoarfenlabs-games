@@ -550,6 +550,32 @@
     .sala-head-wait .pin-huge {
       font-size: clamp(4.6rem, 14vw, 8.5rem);
     }
+    .sala-join {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1.2rem;
+      flex-wrap: wrap;
+    }
+    .sala-qr {
+      width: 10.5rem;
+      height: 10.5rem;
+      background: #fff;
+      border-radius: 0.45rem;
+      padding: 0.4rem;
+      flex-shrink: 0;
+    }
+    .sala-qr svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .sala-qr-hint {
+      margin: 0.25rem 0 0;
+      font-size: 1.05rem;
+      font-weight: 650;
+      color: #e8c36a;
+    }
     .kahoot { display: grid; gap: 0.65rem; margin: 1rem 0; }
     button.giant {
       font-size: 1.2rem;
@@ -676,6 +702,7 @@
   <main id="app"></main>
   <script src="bank.js"></script>
   <script src="characters.js"></script>
+  <script src="qrcode.js"></script>
   <script>
     const COLORS = ["a", "b", "c", "d"];
     const LETTERS = ["A", "B", "C", "D"];
@@ -745,7 +772,8 @@
       seq: 0,
       netOk: false,
       joinDraft: "",
-      board: {}
+      board: {},
+      gatherError: ""
     };
     let tick = null;
     let revealTimer = null;
@@ -1582,12 +1610,31 @@
       const url = new URL(location.href);
       if (pin) url.searchParams.set("pin", pin);
       else url.searchParams.delete("pin");
+      url.searchParams.delete("j");
       history.replaceState(null, "", url.pathname + url.search + location.hash);
+    }
+    function joinLink(pin) {
+      const u = new URL("/index.html", location.origin);
+      if (pin) u.searchParams.set("pin", pin);
+      u.searchParams.set("j", "1");
+      u.hash = "p";
+      return u.toString();
+    }
+    function qrSvg(text) {
+      if (typeof qrcode !== "function") return "";
+      try {
+        const qr = qrcode(0, "M");
+        qr.addData(text);
+        qr.make();
+        return qr.createSvgTag({ cellSize: 4, margin: 1, scalable: true });
+      } catch (e) {
+        return "";
+      }
     }
     async function api(path, opt) {
       const headers = Object.assign({ "content-type": "application/json" }, (opt && opt.headers) || {});
       if (state.roomToken) headers.Authorization = "Bearer " + state.roomToken;
-      const res = await fetch(path, Object.assign({}, opt, { headers }));
+      const res = await fetch(path, Object.assign({ credentials: "omit" }, opt, { headers }));
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         const err = new Error(data.error || "http");
@@ -2235,7 +2282,12 @@
         state.me = null;
       }
       if (reset && next === "tv" && !state.pin) {
-        try { await hostRoom(); } catch (e) { /* local tabs still work */ }
+        try {
+          await hostRoom();
+          state.gatherError = "";
+        } catch (e) {
+          state.gatherError = "Não consegui abrir a sala nesta TV. Recarrega a página.";
+        }
       }
       if (state.pin) startPoll();
       persistGather();
@@ -2589,10 +2641,40 @@
       const pinRow = document.createElement("div");
       pinRow.className = "sala-pinrow";
       if (state.pin) {
+        const joinBox = document.createElement("div");
+        joinBox.className = "sala-join";
+        const svg = qrSvg(joinLink(state.pin));
+        if (svg) {
+          const qr = document.createElement("div");
+          qr.className = "sala-qr";
+          qr.setAttribute("data-join-qr", "1");
+          qr.innerHTML = svg;
+          joinBox.append(qr);
+        }
         const pinHero = document.createElement("p");
         pinHero.className = "pin-huge";
         pinHero.textContent = fmtPin(state.pin);
-        pinRow.append(pinHero);
+        joinBox.append(pinHero);
+        pinRow.append(joinBox);
+      } else if (state.gatherError) {
+        const err = document.createElement("p");
+        err.className = "hint bad";
+        err.textContent = state.gatherError;
+        pinRow.append(err);
+        const retry = document.createElement("button");
+        retry.className = "primary giant";
+        retry.textContent = "Tentar outra vez";
+        retry.addEventListener("click", async () => {
+          retry.disabled = true;
+          try {
+            await hostRoom();
+            state.gatherError = "";
+          } catch (e) {
+            state.gatherError = "Ainda não deu. Recarrega.";
+          }
+          render();
+        });
+        pinRow.append(retry);
       }
       const clock = document.createElement("p");
       clock.className = "gather-clock";
@@ -2606,11 +2688,19 @@
       if (state.gather.mode === "final") {
         status.textContent = "Último minuto — depois o jogo arranca." + (n ? " " + n + (n === 1 ? " pessoa." : " pessoas.") : "");
       } else if (!n) {
-        status.textContent = "No telemóvel: mesmo sítio, código em cima. À espera de pessoas.";
+        status.textContent = state.pin
+          ? "No telemóvel: lê o QR, ou o mesmo sítio e o código."
+          : "À espera do código da sala.";
       } else {
         status.textContent = n + (n === 1 ? " pessoa na mesa. " : " pessoas na mesa. ") + "1 min para o próximo.";
       }
       head.append(status);
+      if (state.pin) {
+        const qrHint = document.createElement("p");
+        qrHint.className = "sala-qr-hint";
+        qrHint.textContent = "Lê o QR no telemóvel — entras na sala, sem escrever o sítio.";
+        head.append(qrHint);
+      }
       s.append(head);
 
       const body = document.createElement("div");
@@ -3091,10 +3181,14 @@
     loadRoom();
     state.dealt = loadDealt();
     const hash = location.hash.replace("#", "");
-    if (hash === "p" && !state.me) {
+    const wantJoin = hash === "p" || new URLSearchParams(location.search).get("j") === "1";
+    if (wantJoin) {
       state.afterAsk = "phone";
-      state.view = "join";
-    } else if (hash === "tv" || hash === "p" || hash === "table") {
+      if (!state.me) state.view = "join";
+      else if (state.gather.mode === "wait" || state.gather.mode === "final") state.view = "gather";
+      else state.view = "phone";
+      if (state.pin) startPoll();
+    } else if (hash === "tv" || hash === "table") {
       state.afterAsk = hash === "p" ? "phone" : hash;
       const gathering = state.gather.mode === "wait" || state.gather.mode === "final";
       if (gathering) state.view = "gather";
@@ -3104,7 +3198,7 @@
       state.view = "home";
     }
     if (new URLSearchParams(location.search).get("test") === "1") {
-      window.__mb = { dealNight, seedPacks, fetchWikiTopic, questionsFromWiki, validWikiQ, catalogOk, interleave, rampByBand, pickRamped, state, render, BANK, beginMatch, startNow, JOIN_MS, needsAsk, REVEAL_MS, PODIUM_MS };
+      window.__mb = { dealNight, seedPacks, fetchWikiTopic, questionsFromWiki, validWikiQ, catalogOk, interleave, rampByBand, pickRamped, state, render, BANK, beginMatch, startNow, JOIN_MS, needsAsk, REVEAL_MS, PODIUM_MS, joinLink, qrSvg };
     }
     render();
   </script>

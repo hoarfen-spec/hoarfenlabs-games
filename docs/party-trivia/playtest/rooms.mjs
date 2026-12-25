@@ -10,12 +10,14 @@ const ROOM_TTL_SQL = "interval '8 hours'";
 export function csrfOk(request) {
   const method = request.method || "GET";
   if (method === "GET" || method === "HEAD") return true;
-  const site = request.headers.get("sec-fetch-site");
+  const site = String(request.headers.get("sec-fetch-site") || "").toLowerCase();
   if (site === "same-origin" || site === "none") return true;
   if (site === "cross-site" || site === "same-site") return false;
   const origin = request.headers.get("origin");
-  if (!origin || origin === "null") return false;
-  return true;
+  if (origin && origin !== "null") return true;
+  // Smart TVs often omit Sec-Fetch-Site and send Origin: null on same-origin fetch.
+  // Room APIs do not use cookies; a cross-site page in a current browser sends cross-site.
+  return !site;
 }
 
 export function bearer(request) {
