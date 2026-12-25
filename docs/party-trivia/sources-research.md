@@ -1,6 +1,6 @@
 # Source and pricing research (2026-12-22)
 
-Official pages retrieved for the Bravata proposal. Do not treat secondary blogs as confirmation.
+Official pages retrieved for the Mestre Bitaites proposal. Do not treat secondary blogs as confirmation.
 
 ## Wikimedia / Wikipedia / Wikidata
 
