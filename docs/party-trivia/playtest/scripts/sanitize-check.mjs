@@ -38,6 +38,10 @@ if (!html.includes('new URL("/index.html", location.origin)')) {
 }
 if (!html.includes('searchParams.set("j", "1")')) throw new Error("join URL needs j=1");
 if (!html.includes('data-join-qr')) throw new Error("PIN screen needs QR");
+if (!html.includes("|| 15000")) throw new Error("questions need +5s (ANSWER_MS 15000)");
+if (!html.includes("if (host) endRound(true)")) throw new Error("only the TV clock may end the round");
+if (!html.includes("if (!isHostDevice()) return")) throw new Error("phones must not kickIfIdle");
+if (!html.includes("m.type === \"end\" && !isHostDevice()")) throw new Error("phones follow TV end");
 
 const qrSrc = fs.readFileSync(path.join(root, "public/qrcode.js"), "utf8");
 const ctx = { module: { exports: {} }, exports: {} };

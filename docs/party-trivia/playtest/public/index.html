@@ -712,7 +712,7 @@
     const BAND_LABEL = { child: "Pergunta de criança", family: "Pergunta de família", adult: "Pergunta de adulto" };
     const _q = new URLSearchParams(location.search);
     const READ_MS = Number(_q.get("readMs")) || 2000;
-    const ANSWER_MS = Number(_q.get("answerMs")) || 10000;
+    const ANSWER_MS = Number(_q.get("answerMs")) || 15000;
     const REVEAL_MS = Number(_q.get("revealMs")) || 8000;
     const PODIUM_MS = Number(_q.get("podiumMs")) || 5500;
     const SEEN_KEY = "mesa-pede-seen-v4";
@@ -1797,8 +1797,8 @@
         persistGather();
         paint();
       }
-      else if (m.type === "start" && state.view === "phone") startRound(false);
-      else if (m.type === "end" && state.view === "phone") endRound(false);
+      else if (m.type === "start" && !isHostDevice()) startRound(false);
+      else if (m.type === "end" && !isHostDevice()) endRound(false);
       else if (m.type === "podium") { state.phase = "podium"; state.startedAt = performance.now(); paint(); }
       else if (m.type === "winner") { state.phase = "winner"; stopLoop(); paint(); }
       else if (m.type === "special") { persistGather(); persistLobby(); paint(); }
@@ -2158,6 +2158,7 @@
     }
     function lock(idx) {
       if (state.phase !== "answer" || state.picked !== null) return;
+      if (remaining().ms <= 0) return;
       const r = rounds()[state.round];
       if (!r.mask[state.seat].includes(idx)) return;
       state.picked = idx;
@@ -2206,12 +2207,14 @@
       stopLoop();
       tick = requestAnimationFrame(function frame() {
         const r = remaining();
+        const host = isHostDevice();
         if (state.phase === "read" && r.ms <= 0) goAnswer();
-        else if (state.phase === "answer" && r.ms <= 0) endRound(true);
-        else if (state.phase === "reveal" && r.ms <= 0) {
-          if (isHostDevice()) goPodium(true);
+        else if (state.phase === "answer" && r.ms <= 0) {
+          if (host) endRound(true);
+        } else if (state.phase === "reveal" && r.ms <= 0) {
+          if (host) goPodium(true);
         } else if (state.phase === "podium" && r.ms <= 0) {
-          if (isHostDevice()) advanceRound();
+          if (host) advanceRound();
         } else {
           const el = document.getElementById("clock");
           if (el && (state.phase === "read" || state.phase === "answer" || state.phase === "reveal")) {
@@ -2262,12 +2265,14 @@
       kickIfIdle();
     }
     function kickIfIdle() {
+      if (!isHostDevice()) return;
       if (state.view === "home" || state.view === "ask" || state.view === "gather" || state.phase !== "idle" || kicking) return;
       kicking = true;
-      const broadcast = state.view !== "phone";
       requestAnimationFrame(() => {
         kicking = false;
-        if (state.phase === "idle" && state.view !== "home" && state.view !== "ask" && state.view !== "gather") startRound(broadcast);
+        if (state.phase === "idle" && isHostDevice() && state.view !== "home" && state.view !== "ask" && state.view !== "gather") {
+          startRound(true);
+        }
       });
     }
     async function goGather(next, reset) {
@@ -2362,7 +2367,7 @@
     function viewHome() {
       const s = document.createElement("section");
       s.innerHTML = `
-        <p class="muted">HoarfenLabs · Mesa pede · 10 segundos</p>
+        <p class="muted">HoarfenLabs · Mesa pede · 15 segundos</p>
         <h1>Mestre Bitaites</h1>
         <p>Joga de qualquer lado. A <strong>TV</strong> mostra um código. No telemóvel abres o mesmo sítio, instalas, escreves o código — e estás na mesa.</p>
       `;
@@ -2962,7 +2967,7 @@
       const rem = remaining();
       clock.textContent = (state.phase === "read" || state.phase === "answer" || state.phase === "reveal")
         ? (rem.ms / 1000).toFixed(1)
-        : (state.phase === "podium" || state.phase === "winner" ? "—" : "10.0");
+        : (state.phase === "podium" || state.phase === "winner" ? "—" : (ANSWER_MS / 1000).toFixed(1));
       right.append(clock);
       const faces = document.createElement("div");
       faces.className = "faces";
@@ -3104,7 +3109,7 @@
         s.append(home);
       }
       if (state.phase === "answer") {
-        s.append(pad(state.seat, state.picked === null, true, false, true));
+        s.append(pad(state.seat, state.picked === null && remaining().ms > 0, true, false, true));
       } else {
         const wait = document.createElement("div");
         wait.className = "phone-wait";
@@ -3137,7 +3142,7 @@
       s.append(tvBand());
       const grid = document.createElement("div");
       grid.className = "lab-grid";
-      const enabled = state.phase === "answer" && state.picked === null;
+      const enabled = state.phase === "answer" && state.picked === null && remaining().ms > 0;
       const showPads = state.phase === "answer" || state.phase === "reveal";
       specialPeople().forEach((p) => {
         const seat = p.seat;
@@ -3198,7 +3203,7 @@
       state.view = "home";
     }
     if (new URLSearchParams(location.search).get("test") === "1") {
-      window.__mb = { dealNight, seedPacks, fetchWikiTopic, questionsFromWiki, validWikiQ, catalogOk, interleave, rampByBand, pickRamped, state, render, BANK, beginMatch, startNow, JOIN_MS, needsAsk, REVEAL_MS, PODIUM_MS, joinLink, qrSvg };
+      window.__mb = { dealNight, seedPacks, fetchWikiTopic, questionsFromWiki, validWikiQ, catalogOk, interleave, rampByBand, pickRamped, state, render, BANK, beginMatch, startNow, JOIN_MS, needsAsk, ANSWER_MS, REVEAL_MS, PODIUM_MS, joinLink, qrSvg, isHostDevice };
     }
     render();
   </script>
