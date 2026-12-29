@@ -28,7 +28,7 @@ even when every player currently happens to get the same row. Changing from “o
 
 ### 2. The host screen holds the question; the phone is only a controller (rev 3)
 
-Founder clarification: the stem is **not** on the phone. The TV / host (“servidor”) shows the question, A–D labels, 10s clock, and characters. Phones show coloured letters only, with a **per-seat option mask** (child typically 3, adult 4).
+Founder clarification: the stem is **not** on the phone. The TV / host (“servidor”) shows the question, topic art, 10s clock, and characters — **not** the answers. After a 2s read beat, each phone shows its options. Per-seat mask: adult always 4; teen 3 or 4; child 2 on family/adult stems, 3 on child-tagged stems.
 
 Consequence: different stems in the same round are incompatible with this layout (the child can read the adult question on the TV). Model B remains in the schema for a later mode.
 
@@ -59,11 +59,11 @@ Canonical character rivalries (e.g. Dona Certeza vs Dr. Quase) and emergent play
 
 `TopicRequest { topics[], questionCount, langs[], audience | seat_profiles[], mixPolicy }` hits coverage, deals from cache, and enqueues **gap jobs**. Jobs must produce **clusters tagged across child / family / adult bands**, not 20 adult stems, or pillar 1 and pillar 3 fight each other.
 
-Family default (**Mesa pede**): each seat submits one special in the lobby; jobs start on submit; the match opens on **two seed rounds** already in the box; specials follow. A miss does not write the 10s clock — skip once, then related fallback. Verified rows stay in the house catalogue. The 1,000th night on that `topic_key` costs ~€0.
+Family default (**Mesa pede**): each seat submits one special in the lobby; jobs start on submit; the match opens on **two seed topics** already in the box (**5 questions** each, consecutive); each special is **3 questions**. A miss does not write the 10s clock — skip once, then related fallback. Verified rows stay in the house catalogue. The 1,000th night on that `topic_key` costs ~€0.
 
 ### 6. Match format is an enum from day one
 
-`free_for_all | family_table | intergenerational_duel | team` (team UI later). Scoring, dealer, and events do not assume eight-player FFA. `family_table` v1 is Mesa pede (`N = 2 + P`, cap 8).
+`free_for_all | family_table | intergenerational_duel | team` (team UI later). Scoring, dealer, and events do not assume eight-player FFA. `family_table` v1 is Mesa pede (`N = 5×2 + 3×P`).
 
 ## Consequences
 

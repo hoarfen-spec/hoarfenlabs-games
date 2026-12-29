@@ -1,5 +1,7 @@
 # Node / packages
 node_modules/
+.pglite/
+.next/
 
 # Build outputs
 dist/

@@ -1,0 +1,18 @@
+{
+  "name": "mestre-bitaites",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "build": "next build && node scripts/migrate.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.3.11",
+    "next": "^15.5.9",
+    "pg": "^8.13.1",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3",
+    "ws": "^8.18.0"
+  }
+}
